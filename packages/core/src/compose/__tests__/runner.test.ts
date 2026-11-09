@@ -1,7 +1,7 @@
 import { compose, Node$ } from "@compose"
 import { literal, optional } from "@computable"
 import { createTask, createWire, tag, type TaskStatus } from "@runnable"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { run } from "../runner"
 
 const alphaTask = createTask({ name: "alpha", run: { fn: () => ({ api: "alpha_api" }) } })
@@ -249,6 +249,38 @@ describe("runner", () => {
   })
 
   describe("concurrent execution", () => {
+    describe("unit execution", () => {
+      let lock: Promise<void>
+      let finished: "before-await" | "after-await" = "before-await"
+
+      const task = {
+        a: createTask({ name: "a", run: { fn: () => lock.then(() => (finished = "after-await")) } }),
+        b: createTask({ name: "b", run: { fn: () => finished } }),
+      }
+
+      beforeEach(() => (finished = "before-await"))
+
+      it("waits for previous members in seq mode", async () => {
+        const app = compose().step(task.a).step(task.b)
+
+        lock = new Promise((res) => setImmediate(res))
+        const scope = await app.run()
+
+        expect(scope.get(task.a.status)).toBe("done")
+        expect(scope.get(task.b.result)).toBe("after-await")
+      })
+
+      it("starts concurrent members simultaneously in con mode", async () => {
+        const app = compose.concurrent().step(task.a).step(task.b)
+
+        lock = new Promise((res) => setImmediate(res))
+        const scope = await app.run()
+
+        expect(scope.get(task.a.status)).toBe("done")
+        expect(scope.get(task.b.result)).toBe("before-await")
+      })
+    })
+
     it("runs tasks in a concurrent step in parallel", async () => {
       const log: string[] = []
       const lock = new Promise<void>(vi.fn())

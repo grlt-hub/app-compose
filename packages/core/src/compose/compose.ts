@@ -95,10 +95,7 @@ const builder = (node: ComposeNode.Seq | ComposeNode.Con): Composer => {
   }
 }
 
-const compose = (): Composer => {
-  const root: ComposeNode.Any = { type: "seq", meta: EMPTY_META, [Children$]: [], [Observer$]: [] }
-
-  return builder(root)
-}
+const compose = (): Composer => builder({ type: "seq", meta: EMPTY_META, [Children$]: [], [Observer$]: [] })
+compose.concurrent = (): Composer => builder({ type: "con", meta: EMPTY_META, [Children$]: [], [Observer$]: [] })
 
 export { compose, Node$, type Composable, type Composer }

@@ -313,6 +313,36 @@ describe("graph", () => {
   })
 
   describe("tree structure", () => {
+    it("graphs a named concurrent unit with an inline group", () => {
+      const beta = createTask({ name: "beta", run: { fn: vi.fn } })
+
+      const app = compose.concurrent().meta({ name: "app" }).step(alphaTask).step([beta])
+
+      const result = app.graph()
+
+      const expected = {
+        type: "con",
+        meta: { name: "app" },
+        children: [
+          { type: "run", id: 0, meta: { name: "alpha", kind: "task" }, dependencies: { required: [], optional: [] } },
+          {
+            type: "con",
+            meta: { name: undefined },
+            children: [
+              {
+                type: "run",
+                id: 1,
+                meta: { name: "beta", kind: "task" },
+                dependencies: { required: [], optional: [] },
+              },
+            ],
+          },
+        ],
+      }
+
+      expect(result).toStrictEqual(expected)
+    })
+
     it("produces a con node for concurrent step", () => {
       const betaTask = createTask({ name: "beta", run: { fn: vi.fn() } })
 
