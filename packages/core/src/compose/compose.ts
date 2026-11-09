@@ -1,6 +1,7 @@
 import { Execute$, type Runnable } from "@runnable"
 import { LIBRARY_NAME } from "@shared"
-import type { ComposeInner, ComposeMeta, ComposeNode, Scope } from "./definition"
+import type { ComposeObserver } from "./observer"
+import { Observer$, type ComposeInner, type ComposeNode, type ComposerMeta, type Scope } from "./definition"
 import { graph, type GraphNode } from "./graph"
 import { createGuard, type GuardHandler } from "./guard"
 import { run } from "./runner"
@@ -9,25 +10,49 @@ const Node$ = Symbol("$node")
 
 type Composable = Composer | Runnable
 
+/**
+ * A static description of application contents and their execution order.
+ */
 type Composer = {
   /**
-   * Execution Graph Node
    * @private
    * @internal
    */
   [Node$]: ComposeInner
 
   run: () => Promise<Scope>
+
+  /**
+   * Strictly check the app's configuration without running it.
+   */
   guard: () => void
+  /**
+   * Generate a plain-data tree of the app's configuration as graph of
+   * steps and their data dependencies.
+   */
   graph: () => GraphNode
 
-  meta: (meta: Partial<ComposeMeta>) => Composer
+  /**
+   * Attach extra metadata.
+   */
+  meta: (meta: Partial<ComposerMeta>) => Composer
+  /**
+   * Register an observer for lifecycle events of this and every nested {@linkcode Composer}.
+   */
+  observe: (observer: ComposeObserver) => Composer
+
+  /**
+   * Chain a step of work into this {@linkcode Composer}.
+   *
+   * Sequence of {@linkcode Composable}s run one after another, and
+   * entries in array run concurrently.
+   */
   step: (compose: Composable | Composable[]) => Composer
 }
 
-const normalize = (arg: Composable): ComposeNode => {
-  if (Node$ in arg) return arg[Node$]
-  else if (Execute$ in arg) return { type: "run", value: arg }
+const toNode = (arg: Composable): ComposeNode => {
+  if (Node$ in arg /* already a node */) return arg[Node$]
+  else if (Execute$ in arg /* executable node */) return { type: "run", value: arg }
   else throw new Error(`${LIBRARY_NAME} Invalid argument passed to step.`)
 }
 
@@ -40,11 +65,14 @@ const builder = (node: ComposeInner): Composer => {
     [Node$]: node,
 
     meta: (meta) => builder({ ...node, meta: { ...node.meta, ...meta } }),
+    observe: (fn) => builder({ ...node, [Observer$]: [...node[Observer$], fn] }),
 
     step: (arg) => {
-      if (Array.isArray(arg))
-        return builder({ ...node, children: [...node.children, { type: "con", children: arg.map(normalize) }] })
-      else return builder({ ...node, children: [...node.children, normalize(arg)] })
+      const child: ComposeNode = Array.isArray(arg)
+        ? { type: "con", children: arg.map(toNode), [Observer$]: [] }
+        : toNode(arg)
+
+      return builder({ ...node, children: [...node.children, child] })
     },
 
     run: () => {
@@ -66,7 +94,7 @@ const builder = (node: ComposeInner): Composer => {
 }
 
 const compose = (): Composer => {
-  const root: ComposeNode = { type: "seq", children: [] }
+  const root: ComposeNode = { type: "seq", children: [], [Observer$]: [] }
 
   return builder(root)
 }

@@ -1,4 +1,4 @@
-import type { ComposableKind, ComposeMeta, ComposeNode } from "./definition"
+import type { ComposableKind, ComposeNode, ComposerMeta } from "./definition"
 import { createAnalyzer } from "./analyze"
 
 type NotifyEntry = { index?: number; node: ComposeNode }
@@ -10,7 +10,7 @@ const UNKNOWN_NAME = "<unknown>"
 
 const TypeMap = { task: "Task", wire: "Wire" } satisfies Record<ComposableKind, string>
 
-const metaOf = <const K extends keyof ComposeMeta>(node: ComposeNode, key: K): ComposeMeta[K] =>
+const metaOf = <const K extends keyof ComposerMeta>(node: ComposeNode, key: K): ComposerMeta[K] =>
   "meta" in node && node.meta?.[key] ? node.meta[key] : undefined
 
 const stackToName = (stack: NotifyEntry[]): string =>

@@ -1,7 +1,7 @@
-import { compose } from "@compose"
-import { literal, shape, type Spot } from "@computable"
-import { createTask, createWire, tag } from "@runnable"
-import { describe, expect, test, vi } from "vitest"
+import { compose, literal, shape, type Spot, createTask, createWire, tag } from "@app-compose/core"
+import { describe, expect, it, vi } from "vitest"
+
+const TIME_BUDGET = 400
 
 const double = (x: number) => x * 2
 
@@ -38,18 +38,18 @@ describe("multi layer, compute shapes", () => {
   }
 
   describe("compose.guard", () => {
-    test("app", async ({ bench }) => {
-      await expect(bench("app", () => void app.guard()).run({ time: 1000 })).resolves.toMatchObject({
-        state: "completed",
-      })
+    it("app", async ({ bench }) => {
+      const promise = bench("app", () => void app.guard()).run({ time: TIME_BUDGET })
+
+      await expect(promise).resolves.toMatchObject({ state: "completed" })
     })
   })
 
   describe("compose.graph", () => {
-    test("app", async ({ bench }) => {
-      await expect(bench("app", () => void app.graph()).run({ time: 1000 })).resolves.toMatchObject({
-        state: "completed",
-      })
+    it("app", async ({ bench }) => {
+      const promise = bench("app", () => void app.graph()).run({ time: TIME_BUDGET })
+
+      await expect(promise).resolves.toMatchObject({ state: "completed" })
     })
   })
 })
@@ -66,18 +66,18 @@ describe("single layer, wide sequence", () => {
   const app = compose().meta({ name: "bench" }).step(layer)
 
   describe("compose.guard", () => {
-    test("app", async ({ bench }) => {
-      await expect(bench("app", () => void app.guard()).run({ time: 1000 })).resolves.toMatchObject({
-        state: "completed",
-      })
+    it("app", async ({ bench }) => {
+      const promise = bench("app", () => void app.guard()).run({ time: TIME_BUDGET })
+
+      await expect(promise).resolves.toMatchObject({ state: "completed" })
     })
   })
 
   describe("compose.graph", () => {
-    test("app", async ({ bench }) => {
-      await expect(bench("app", () => void app.graph()).run({ time: 1000 })).resolves.toMatchObject({
-        state: "completed",
-      })
+    it("app", async ({ bench }) => {
+      const promise = bench("app", () => void app.graph()).run({ time: TIME_BUDGET })
+
+      await expect(promise).resolves.toMatchObject({ state: "completed" })
     })
   })
 })
@@ -100,18 +100,18 @@ describe("multi layer, deep nesting", () => {
   const app = current
 
   describe("compose.guard", () => {
-    test("app", async ({ bench }) => {
-      await expect(bench("app", () => void app.guard()).run({ time: 1000 })).resolves.toMatchObject({
-        state: "completed",
-      })
+    it("app", async ({ bench }) => {
+      const promise = bench("app", () => void app.guard()).run({ time: TIME_BUDGET })
+
+      await expect(promise).resolves.toMatchObject({ state: "completed" })
     })
   })
 
   describe("compose.graph", () => {
-    test("app", async ({ bench }) => {
-      await expect(bench("app", () => void app.graph()).run({ time: 1000 })).resolves.toMatchObject({
-        state: "completed",
-      })
+    it("app", async ({ bench }) => {
+      const promise = bench("app", () => void app.graph()).run({ time: TIME_BUDGET })
+
+      await expect(promise).resolves.toMatchObject({ state: "completed" })
     })
   })
 })

@@ -1,4 +1,4 @@
-export { compose, type ComposeEvent, type ComposeObserver, type Composer } from "@compose"
+export { compose, type ComposeEvent, type ComposeObserver, type Composer, type ComposerMeta } from "@compose"
 export { literal, optional, shape, type Spot, type SpotValue } from "@computable"
 export {
   createTask,
