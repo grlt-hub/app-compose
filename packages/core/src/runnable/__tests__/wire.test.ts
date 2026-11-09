@@ -1,7 +1,7 @@
+import { compose, Node$ } from "@compose"
 import { literal, optional } from "@computable"
 import { LIBRARY_NAME } from "@shared"
 import { describe, expect, it } from "vitest"
-import { compose, Node$ } from "../../compose/compose"
 import { run } from "../../compose/runner"
 import { createTask } from "../task"
 import { createWire, tag } from "../wire"

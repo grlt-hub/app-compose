@@ -16,7 +16,7 @@ const execute = (ctx: Context, runnable: RunnableInternal): Promise<unknown> =>
       return value
     })
 
-const traverse = async (ctx: Context, stack: ComposeNode[]) => {
+const traverse = async (ctx: Context, stack: ComposeNode.Any[]) => {
   const current = stack.at(-1)!
 
   ctx.dispatch(stack, "enter")
@@ -32,14 +32,14 @@ const traverse = async (ctx: Context, stack: ComposeNode[]) => {
       break
 
     case "run":
-      await execute(ctx, current.value as unknown as RunnableInternal) // safety: Execute$
+      await execute(ctx, current.runnable as unknown as RunnableInternal) // safety: Execute$
       break
   }
 
   ctx.dispatch(stack, "exit")
 }
 
-const run = async (node: ComposeNode): Promise<Scope> => {
+const run = async (node: ComposeNode.Any): Promise<Scope> => {
   const registry: Registry = new Map()
 
   const computer = createComputer(registry)

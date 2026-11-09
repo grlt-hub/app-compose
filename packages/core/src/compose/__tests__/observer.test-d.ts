@@ -1,40 +1,35 @@
-import type { ComposeEvent, ComposeObserver, ComposerMeta, Scope } from "@compose"
-import type { Runnable, Task, Wire } from "@runnable"
+import type { ComposeEvent, ComposeNode, ComposeObserver, ReadonlyMeta, Scope } from "@compose"
+import type { Runnable } from "@runnable"
 import { describe, expectTypeOf, it } from "vitest"
 
 describe("observer", () => {
   describe("ComposeObserver", () => {
-    it("receives a readonly meta path", () => {
-      type Expected = (event: ComposeEvent, path: readonly Readonly<ComposerMeta>[]) => void
+    it("receives a readonly node path", () => {
+      type Expected = readonly ComposeNode.Any[]
 
-      expectTypeOf<ComposeObserver>().toEqualTypeOf<Expected>()
+      expectTypeOf<ComposeObserver>().parameter(1).toEqualTypeOf<Expected>()
     })
   })
 
   describe("ComposeEvent", () => {
-    it("narrows a run node to its runnable", () => {
-      expectTypeOf<ComposeEvent>().extract<{ node: "run" }>().toHaveProperty("runnable").toExtend<Runnable>()
+    it("narrows run events to run nodes", () => {
+      expectTypeOf<ComposeEvent>().extract<{ type: "run" }>().toHaveProperty("node").toEqualTypeOf<ComposeNode.Run>()
+
+      expectTypeOf<ComposeNode.Run>().toHaveProperty("runnable").toEqualTypeOf<Runnable>()
     })
 
-    it("run node is specific", () => {
-      expectTypeOf<ComposeEvent>()
-        .extract<{ node: "run" }>()
-        .toHaveProperty("runnable")
-        .extract<{ kind: "task" }>()
-        .toExtend<Task<unknown>>()
+    it("narrows seq events to readonly seq nodes with metadata", () => {
+      type Expected = { readonly type: "seq"; readonly meta: ReadonlyMeta }
 
-      expectTypeOf<ComposeEvent>()
-        .extract<{ node: "run" }>()
-        .toHaveProperty("runnable")
-        .extract<{ kind: "wire" }>()
-        .toExtend<Wire>()
+      expectTypeOf<ComposeEvent>().extract<{ type: "seq" }>().toHaveProperty("node").toEqualTypeOf<ComposeNode.Seq>()
+      expectTypeOf<ComposeNode.Seq>().pick<"type" | "meta">().toEqualTypeOf<Expected>()
     })
 
-    it("narrows a container node to its meta", () => {
-      expectTypeOf<ComposeEvent>()
-        .extract<{ node: "seq" | "con" }>()
-        .toHaveProperty("meta")
-        .toEqualTypeOf<Readonly<ComposerMeta> | undefined>()
+    it("narrows con events to readonly con nodes with metadata", () => {
+      type Expected = { readonly type: "con"; readonly meta: ReadonlyMeta }
+
+      expectTypeOf<ComposeEvent>().extract<{ type: "con" }>().toHaveProperty("node").toEqualTypeOf<ComposeNode.Con>()
+      expectTypeOf<ComposeNode.Con>().pick<"type" | "meta">().toEqualTypeOf<Expected>()
     })
 
     it("provides scope access", () => {

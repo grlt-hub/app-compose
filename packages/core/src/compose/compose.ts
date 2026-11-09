@@ -1,12 +1,14 @@
 import { Execute$, type Runnable } from "@runnable"
 import { LIBRARY_NAME } from "@shared"
 import type { ComposeObserver } from "./observer"
-import { Children$, Observer$, type ComposeInner, type ComposeNode, type ComposerMeta, type Scope } from "./definition"
+import { Children$, Observer$, type ComposeNode, type ReadonlyMeta, type Scope } from "./definition"
 import { graph, type GraphNode } from "./graph"
 import { createGuard, type GuardHandler } from "./guard"
 import { run } from "./runner"
 
 const Node$ = Symbol("$node")
+
+const EMPTY_META: ReadonlyMeta = Object.freeze({})
 
 type Composable = Composer | Runnable
 
@@ -18,7 +20,7 @@ type Composer = {
    * @private
    * @internal
    */
-  [Node$]: ComposeInner
+  [Node$]: ComposeNode.Seq | ComposeNode.Con
 
   run: () => Promise<Scope>
 
@@ -35,7 +37,7 @@ type Composer = {
   /**
    * Attach extra metadata.
    */
-  meta: (meta: Partial<ComposerMeta>) => Composer
+  meta: (meta: ReadonlyMeta) => Composer
   /**
    * Register an observer for lifecycle events of this and every nested {@linkcode Composer}.
    */
@@ -50,9 +52,9 @@ type Composer = {
   step: (compose: Composable | Composable[]) => Composer
 }
 
-const toNode = (arg: Composable): ComposeNode => {
+const toNode = (arg: Composable): ComposeNode.Any => {
   if (Node$ in arg /* already a node */) return arg[Node$]
-  else if (Execute$ in arg /* executable node */) return { type: "run", value: arg }
+  else if (Execute$ in arg /* executable node */) return { type: "run", runnable: arg }
   else throw new Error(`${LIBRARY_NAME} Invalid argument passed to step.`)
 }
 
@@ -60,7 +62,7 @@ const raiseOnGuard = (message: string): never => {
   throw new Error(message)
 }
 
-const builder = (node: ComposeInner): Composer => {
+const builder = (node: ComposeNode.Seq | ComposeNode.Con): Composer => {
   return {
     [Node$]: node,
 
@@ -68,8 +70,8 @@ const builder = (node: ComposeInner): Composer => {
     observe: (fn) => builder({ ...node, [Observer$]: [...node[Observer$], fn] }),
 
     step: (arg) => {
-      const child: ComposeNode = Array.isArray(arg)
-        ? { type: "con", [Children$]: arg.map(toNode), [Observer$]: [] }
+      const child: ComposeNode.Any = Array.isArray(arg)
+        ? { type: "con", meta: EMPTY_META, [Children$]: arg.map(toNode), [Observer$]: [] }
         : toNode(arg)
 
       return builder({ ...node, [Children$]: [...node[Children$], child] })
@@ -94,9 +96,9 @@ const builder = (node: ComposeInner): Composer => {
 }
 
 const compose = (): Composer => {
-  const root: ComposeNode = { type: "seq", [Children$]: [], [Observer$]: [] }
+  const root: ComposeNode.Any = { type: "seq", meta: EMPTY_META, [Children$]: [], [Observer$]: [] }
 
   return builder(root)
 }
 
-export { compose, Node$, type Composer }
+export { compose, Node$, type Composable, type Composer }

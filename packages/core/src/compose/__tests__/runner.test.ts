@@ -1,7 +1,7 @@
+import { compose, Node$ } from "@compose"
 import { literal, optional } from "@computable"
 import { createTask, createWire, tag, type TaskStatus } from "@runnable"
 import { describe, expect, it, vi } from "vitest"
-import { compose, Node$ } from "../compose"
 import { run } from "../runner"
 
 const alphaTask = createTask({ name: "alpha", run: { fn: () => ({ api: "alpha_api" }) } })

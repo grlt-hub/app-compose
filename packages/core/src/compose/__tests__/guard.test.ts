@@ -1,7 +1,7 @@
+import { compose, Node$ } from "@compose"
 import { literal, reference } from "@computable"
 import { createTask, createWire, tag } from "@runnable"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { compose, Node$ } from "../compose"
 import { createGuard } from "../guard"
 
 const handler = { error: vi.fn<(message: string) => void>(), warn: vi.fn<(message: string) => void>() }

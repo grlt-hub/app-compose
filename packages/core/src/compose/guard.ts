@@ -1,7 +1,7 @@
 import { createAnalyzer } from "./analyze"
-import { Children$, type ComposableKind, type ComposeNode, type ComposerMeta } from "./definition"
+import { Children$, type ComposableKind, type ComposeNode, type ReadonlyMeta } from "./definition"
 
-type NotifyEntry = { index?: number; node: ComposeNode }
+type NotifyEntry = { index?: number; node: ComposeNode.Any }
 
 type NotifyContext = { type: ComposableKind; name: string; stack: NotifyEntry[] }
 type GuardHandler = Record<"warn" | "error", (message: string) => void>
@@ -10,8 +10,8 @@ const UNKNOWN_NAME = "<unknown>"
 
 const TypeMap = { task: "Task", wire: "Wire" } satisfies Record<ComposableKind, string>
 
-const metaOf = <const K extends keyof ComposerMeta>(node: ComposeNode, key: K): ComposerMeta[K] =>
-  "meta" in node && node.meta?.[key] ? node.meta[key] : undefined
+const metaOf = <const K extends keyof ReadonlyMeta>(node: ComposeNode.Any, key: K): ReadonlyMeta[K] =>
+  "meta" in node && node.meta[key] ? node.meta[key] : undefined
 
 const stackToName = (stack: NotifyEntry[]): string =>
   stack
@@ -50,7 +50,7 @@ const createGuard = ({ handler }: GuardConfig) => {
   const notify = createNotify(handler)
   const analyzer = createAnalyzer()
 
-  const duplicate = (root: ComposeNode) => {
+  const duplicate = (root: ComposeNode.Any) => {
     const seen = new Set<symbol>()
 
     const traverse = (stack: NotifyEntry[]) => {
@@ -60,7 +60,7 @@ const createGuard = ({ handler }: GuardConfig) => {
         return current[Children$].forEach((node, index) => traverse([...stack, { node, index }]))
 
       if (current.type === "run") {
-        const { type, display, writes } = analyzer.get(current.value)
+        const { type, display, writes } = analyzer.get(current.runnable)
 
         if (writes.some((write) => seen.has(write))) notify.duplicate({ type, name: display.name, stack })
 
@@ -71,7 +71,7 @@ const createGuard = ({ handler }: GuardConfig) => {
     traverse([{ node: root }])
   }
 
-  const unused = (root: ComposeNode) => {
+  const unused = (root: ComposeNode.Any) => {
     const candidates: Map<symbol, NotifyContext & { id: symbol }> = new Map()
 
     const traverse = (stack: NotifyEntry[]) => {
@@ -81,7 +81,7 @@ const createGuard = ({ handler }: GuardConfig) => {
         return current[Children$].forEach((node, index) => traverse([...stack, { node, index }]))
 
       if (current.type === "run") {
-        const { type, display, writes, dependencies } = analyzer.get(current.value)
+        const { type, display, writes, dependencies } = analyzer.get(current.runnable)
 
         if (type === "wire") writes.forEach((id) => candidates.set(id, { id, type, name: display.name, stack }))
 
@@ -95,13 +95,13 @@ const createGuard = ({ handler }: GuardConfig) => {
     for (const context of candidates.values()) notify.unused(context)
   }
 
-  const unsatisfied = (root: ComposeNode) => {
+  const unsatisfied = (root: ComposeNode.Any) => {
     const traverse = (stack: NotifyEntry[], available: Set<symbol>): Set<symbol> => {
       const { node: current } = stack.at(-1)!
 
       switch (current.type) {
         case "run":
-          const { type, display, writes, dependencies } = analyzer.get(current.value)
+          const { type, display, writes, dependencies } = analyzer.get(current.runnable)
 
           const missing = new Set<symbol>()
           for (const id of dependencies.required) if (!available.has(id)) missing.add(id)
@@ -136,7 +136,7 @@ const createGuard = ({ handler }: GuardConfig) => {
     traverse([{ node: root }], new Set())
   }
 
-  return (root: ComposeNode) => (duplicate(root), unsatisfied(root), unused(root))
+  return (root: ComposeNode.Any) => (duplicate(root), unsatisfied(root), unused(root))
 }
 
 export { createGuard, type GuardHandler }

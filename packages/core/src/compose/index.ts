@@ -1,3 +1,5 @@
-export { compose, type Composer } from "./compose"
-export type { ComposerMeta, Scope } from "./definition"
+export { compose, Node$, type Composable, type Composer } from "./compose"
+export { Children$ } from "./definition"
+export type { ComposeNode, ComposerMeta, Scope, ReadonlyMeta } from "./definition"
+export type { GraphNode } from "./graph"
 export type { ComposeEvent, ComposeObserver } from "./observer"
