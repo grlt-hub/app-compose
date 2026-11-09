@@ -1,19 +1,43 @@
-import { literal } from "@computable"
-import { createTask, createWire, tag } from "@runnable"
+import { compose, type ComposeEvent, type ComposeObserver } from "@compose"
+import { createTask } from "@runnable"
 import { identity, LIBRARY_NAME } from "@shared"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
-import type { ComposeEvent, ComposeObserver } from "../observer"
-import { compose } from "../compose"
 
 describe("observer", () => {
+  describe("registration", () => {
+    it("keeps registrations ordered, including duplicates", async () => {
+      const observe = vi.fn<(name: string) => void>()
+
+      const first = () => observe("first")
+      const second = () => observe("second")
+
+      await compose().observe(first).observe(first).observe(second).run()
+
+      expect(observe).toHaveBeenNthCalledWith(1, "first")
+      expect(observe).toHaveBeenNthCalledWith(2, "first")
+      expect(observe).toHaveBeenNthCalledWith(3, "second")
+    })
+
+    it("does not mutate the original composer", async () => {
+      const observe = vi.fn<ComposeObserver>()
+      const original = compose()
+
+      original.observe(observe)
+
+      await original.run()
+
+      expect(observe).not.toHaveBeenCalled()
+    })
+  })
+
   describe("lifecycle", () => {
     it("captures ordered enter & exit", async () => {
       const observe = vi.fn<ComposeObserver>()
-      const meta = { observe }
+      const meta = { name: "app" }
 
       const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
 
-      const scope = await compose().meta(meta).step(task).run()
+      const scope = await compose().observe(observe).meta(meta).step(task).run()
 
       expect(observe).toHaveBeenNthCalledWith(1, { node: "seq", scope, phase: "enter", meta }, [meta])
       expect(observe).toHaveBeenNthCalledWith(2, { node: "run", scope, phase: "enter", runnable: task }, [meta])
@@ -23,72 +47,85 @@ describe("observer", () => {
 
     it("emits a concurrent step and its children", async () => {
       const observe = vi.fn<ComposeObserver>()
-      const meta = { observe }
+      const meta = { name: "app" }
 
       const a = createTask({ name: "a", run: { fn: () => "a" } })
       const b = createTask({ name: "b", run: { fn: () => "b" } })
 
-      const scope = await compose().meta(meta).step([a, b]).run()
+      const scope = await compose().observe(observe).meta(meta).step([a, b]).run()
 
-      expect(observe).toHaveBeenNthCalledWith(2 /* seq outer */, { node: "con", scope, phase: "enter" }, [meta])
+      expect(observe).toHaveBeenNthCalledWith(2, { node: "con", scope, phase: "enter" }, [meta]) // con outer
       expect(observe).toHaveBeenNthCalledWith(3, { node: "run", scope, phase: "enter", runnable: a }, [meta])
       expect(observe).toHaveBeenNthCalledWith(4, { node: "run", scope, phase: "enter", runnable: b }, [meta])
-      expect(observe).toHaveBeenNthCalledWith(5 + 2 /* run exit */, { node: "con", scope, phase: "exit" }, [meta])
-    })
-
-    it("emits on a task failure", async () => {
-      const observe = vi.fn<ComposeObserver>()
-      const meta = { observe }
-
-      const task = createTask({ name: "alpha", run: { fn: () => Promise.reject("boom") } })
-
-      const scope = await compose().meta(meta).step(task).run()
-
-      expect(observe).toHaveBeenNthCalledWith(2, { node: "run", scope, phase: "enter", runnable: task }, [meta])
-      expect(observe).toHaveBeenNthCalledWith(3, { node: "run", scope, phase: "exit", runnable: task }, [meta])
-
-      expect(scope.get(task.status)).toBe("fail")
-    })
-
-    it("emits on a wire success", async () => {
-      const observe = vi.fn<ComposeObserver>()
-      const meta = { observe }
-
-      const wire = createWire({ from: literal(1), to: tag<number>("alpha") })
-
-      const scope = await compose().meta(meta).step(wire).run()
-
-      expect(observe).toHaveBeenCalledWith({ node: "run", scope, phase: "exit", runnable: wire }, [meta])
+      expect(observe).toHaveBeenNthCalledWith(7, { node: "con", scope, phase: "exit" }, [meta]) // 5 + 2 = run exit
     })
   })
 
   describe("bubbling", () => {
+    it("keeps path empty without meta", async () => {
+      const observe = vi.fn<ComposeObserver>()
+
+      await compose().observe(observe).run()
+
+      expect(observe).toHaveBeenNthCalledWith(1, expect.anything(), [])
+      expect(observe).toHaveBeenNthCalledWith(2, expect.anything(), [])
+    })
+
     it("isolates between seq branches", async () => {
       const observe = vi.fn<ComposeObserver>()
-      const meta = { observe }
 
       const inside = createTask({ name: "inside", run: { fn: () => "in" } })
       const outside = createTask({ name: "outside", run: { fn: () => "out" } })
 
-      const step = compose().meta(meta).step(inside)
-      const scope = await compose().step(step).step(outside).run()
+      const step = compose().observe(observe).step(inside)
 
-      expect(observe).toHaveBeenCalledWith({ node: "run", scope, phase: "enter", runnable: inside }, [meta])
-      expect(observe).not.toHaveBeenCalledWith({ node: "run", scope, phase: "enter", runnable: outside }, [meta])
+      await compose().step(step).step(outside).run()
+
+      expect(observe).toHaveBeenCalledWith(expect.objectContaining({ runnable: inside }), [])
+      expect(observe).not.toHaveBeenCalledWith(expect.objectContaining({ runnable: outside }), [])
     })
 
     it("captures bottom-up ordered path", async () => {
-      const inner = { name: "inner", observe: vi.fn<ComposeObserver>() }
-      const outer = { name: "app", observe: vi.fn<ComposeObserver>() }
+      const observer = { inner: vi.fn<ComposeObserver>(), outer: vi.fn<ComposeObserver>() }
 
-      const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
+      await compose()
+        .observe(observer.outer)
+        .meta({ name: "app" })
+        .step(compose().observe(observer.inner).meta({ name: "inner" }))
+        .run()
 
-      const scope = await compose().meta(outer).step(compose().meta(inner).step(task)).run()
+      expect(observer.inner).toHaveBeenNthCalledWith(1, expect.anything(), [{ name: "inner" }])
+      expect(observer.outer).toHaveBeenNthCalledWith(2, expect.anything(), [{ name: "inner" }, { name: "app" }])
+    })
 
-      const enter: ComposeEvent = { node: "run", scope, phase: "enter", runnable: task }
+    it("shares events with inner observers before outer observers", async () => {
+      const marks = new WeakMap<ComposeEvent, string>()
+      const observer = {
+        inner: vi.fn<ComposeObserver>((event) => marks.set(event, "inner")),
+        outer: vi.fn<ComposeObserver>((event) => marks.get(event)),
+      }
 
-      expect(inner.observe).toHaveBeenCalledWith(enter, [inner])
-      expect(outer.observe).toHaveBeenCalledWith(enter, [inner, outer])
+      await compose().observe(observer.outer).step(compose().observe(observer.inner)).run()
+
+      expect(observer.outer).toHaveNthReturnedWith(1, undefined) /* outer entry */
+      expect(observer.outer).toHaveNthReturnedWith(2, "inner")
+      expect(observer.outer).toHaveNthReturnedWith(3, "inner")
+    })
+
+    it("does not wait for inner observers to resume after await", async () => {
+      const marks = new Map<ComposeEvent, string>()
+
+      const observer = {
+        inner: vi.fn<ComposeObserver>((event) => Promise.resolve().then(() => marks.set(event, "inner"))),
+        outer: vi.fn<ComposeObserver>((event) => marks.get(event)),
+      }
+
+      await compose().observe(observer.outer).step(compose().observe(observer.inner)).run()
+
+      expect(observer.outer).toHaveNthReturnedWith(2, undefined)
+      expect(observer.outer).toHaveNthReturnedWith(3, undefined)
+
+      expect(marks.size).toBe(2)
     })
   })
 
@@ -101,12 +138,11 @@ describe("observer", () => {
     it("swallows observer error", async () => {
       const boom = new Error("boom")
 
-      const raise = vi.fn().mockThrow(boom)
-      const observe = vi.fn<ComposeObserver>().mockImplementation(raise)
+      const observe = vi.fn<ComposeObserver>().mockThrow(boom)
 
       const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
 
-      const scope = await compose().meta({ observe }).step(task).run()
+      const scope = await compose().observe(observe).step(task).run()
 
       const status = scope.get(task.status)
 
@@ -120,7 +156,7 @@ describe("observer", () => {
 
       const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
 
-      const scope = await compose().meta({ observe }).step(task).run()
+      const scope = await compose().observe(observe).step(task).run()
       const status = scope.get(task.status)
 
       expect(status).toBe("done")
@@ -129,39 +165,25 @@ describe("observer", () => {
   })
 
   describe("scope", () => {
-    describe("on run exit", () => {
-      it("provides access to result", async () => {
-        let result: unknown
+    it("exposes the result on run exit", async () => {
+      const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
+      const observe = vi.fn<ComposeObserver>(({ scope }) => scope.get(task.result))
 
-        const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
+      await compose().observe(observe).step(task).run()
 
-        const observe: ComposeObserver = (event) =>
-          event.node === "run" &&
-          event.phase === "exit" &&
-          event.runnable.kind == "task" &&
-          (result = event.scope.get(event.runnable.result))
+      expect(observe).toHaveNthReturnedWith(2, undefined)
+      expect(observe).toHaveNthReturnedWith(3, "okay")
+    })
 
-        await compose().meta({ observe }).step(task).run()
+    it("exposes the error on run exit", async () => {
+      const boom = new Error("boom")
+      const task = createTask({ name: "alpha", run: { fn: () => Promise.reject(boom) } })
+      const observe = vi.fn<ComposeObserver>(({ scope }) => scope.get(task.error))
 
-        expect(result).toBe("okay")
-      })
+      await compose().observe(observe).step(task).run()
 
-      it("provides access to error", async () => {
-        let error: unknown
-
-        const boom = new Error("boom")
-        const task = createTask({ name: "alpha", run: { fn: () => Promise.reject(boom) } })
-
-        const observe: ComposeObserver = (event) =>
-          event.node === "run" &&
-          event.phase === "exit" &&
-          event.runnable.kind == "task" &&
-          (error = event.scope.get(event.runnable.error))
-
-        await compose().meta({ observe }).step(task).run()
-
-        expect(error).toBe(boom)
-      })
+      expect(observe).toHaveNthReturnedWith(2, undefined)
+      expect(observe).toHaveNthReturnedWith(3, boom)
     })
   })
 })

@@ -1,9 +1,9 @@
 import { LIBRARY_NAME } from "@shared"
-import type { ComposeMeta, ComposeNode, KnownRunnable, Scope } from "./definition"
+import { Observer$, type ComposeNode, type ComposerMeta, type KnownRunnable, type Scope } from "./definition"
 
 type ComposePhase = "enter" | "exit"
 
-type ReadonlyMeta = Readonly<ComposeMeta>
+type ReadonlyMeta = Readonly<ComposerMeta>
 
 type ComposeEvent =
   | { node: "seq"; scope: Scope; phase: "enter"; meta?: ReadonlyMeta }
@@ -39,10 +39,10 @@ const createObserver =
     const path: ReadonlyMeta[] = []
 
     for (const node of [...stack].reverse()) {
-      const meta = "meta" in node ? node.meta : undefined
+      if (node.type === "run") continue
+      if (node.meta) path.push(node.meta)
 
-      if (meta) path.push(meta)
-      if (meta?.observe) notify(meta.observe, event, /* copy, since we mutate */ [...path])
+      for (const observer of node[Observer$]) notify(observer, event, [...path])
     }
   }
 

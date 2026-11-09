@@ -1,12 +1,11 @@
+import type { ComposeEvent, ComposeObserver, ComposerMeta, Scope } from "@compose"
 import type { Runnable, Task, Wire } from "@runnable"
 import { describe, expectTypeOf, it } from "vitest"
-import type { ComposeMeta, Scope } from "../definition"
-import type { ComposeEvent, ComposeObserver } from "../observer"
 
 describe("observer", () => {
   describe("ComposeObserver", () => {
     it("receives a readonly meta path", () => {
-      type Expected = (event: ComposeEvent, path: readonly Readonly<ComposeMeta>[]) => void
+      type Expected = (event: ComposeEvent, path: readonly Readonly<ComposerMeta>[]) => void
 
       expectTypeOf<ComposeObserver>().toEqualTypeOf<Expected>()
     })
@@ -35,7 +34,7 @@ describe("observer", () => {
       expectTypeOf<ComposeEvent>()
         .extract<{ node: "seq" | "con" }>()
         .toHaveProperty("meta")
-        .toEqualTypeOf<Readonly<ComposeMeta> | undefined>()
+        .toEqualTypeOf<Readonly<ComposerMeta> | undefined>()
     })
 
     it("provides scope access", () => {
