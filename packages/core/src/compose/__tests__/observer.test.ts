@@ -31,6 +31,29 @@ describe("observer", () => {
   })
 
   describe("lifecycle", () => {
+    it("emits concurrent unit lifecycle events", async () => {
+      const observe = vi.fn<ComposeObserver>()
+
+      const a = createTask({ name: "a", run: { fn: () => "a" } })
+      const b = createTask({ name: "b", run: { fn: () => "b" } })
+
+      const app = compose.concurrent().observe(observe).step(a).step(b)
+
+      const root = app[Node$]
+
+      const run = {
+        a: { type: "run" as const, runnable: a },
+        b: { type: "run" as const, runnable: b },
+      }
+
+      const scope = await app.run()
+
+      expect(observe).toHaveBeenNthCalledWith(1, { type: "con", scope, phase: "enter", node: root }, [root])
+      expect(observe).toHaveBeenCalledWith({ type: "run", scope, phase: "enter", node: run.a }, [run.a, root])
+      expect(observe).toHaveBeenCalledWith({ type: "run", scope, phase: "enter", node: run.b }, [run.b, root])
+      expect(observe).toHaveBeenNthCalledWith(6, { type: "con", scope, phase: "exit", node: root }, [root])
+    })
+
     it("captures ordered enter & exit", async () => {
       const observe = vi.fn<ComposeObserver>()
       const meta = { name: "app" }

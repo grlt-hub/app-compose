@@ -167,6 +167,21 @@ describe("unsatisfied guard", () => {
     expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
   })
 
+  it("rejects dependencies between concurrent unit members", () => {
+    const provider = tag<number>("alpha")
+    const wire = createWire({ from: literal(1), to: provider })
+    const task = createTask({ name: "beta", run: { fn, context: provider.value } })
+
+    const app = compose.concurrent().step(wire).step(task)
+
+    guard(app[Node$])
+
+    const message =
+      "Unsatisfied dependencies found for Task with name Task[beta] in step root > #2: missing Tag[alpha]."
+
+    expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
+  })
+
   describe("missing list", () => {
     const alpha = tag<number>("alpha")
     const beta = tag<number>("beta")
