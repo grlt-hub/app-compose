@@ -7,7 +7,7 @@ const raise = () => {
   throw new Error(`${LIBRARY_NAME} Modifying a Reference is not allowed.`)
 }
 
-const reader = (property: string) => (value: any) => (value === Missing$ ? Missing$ : value?.[property])
+const reader = (property: string) => (value: any) => (value !== Missing$ ? value?.[property] : Missing$)
 
 const get: ProxyHandler<SpotInternal>["get"] = (target, property, recv) =>
   typeof property === "string"

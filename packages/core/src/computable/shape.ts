@@ -6,7 +6,7 @@ const safe =
   <Fn extends (value: any) => any>(fn: Fn): ComputeStep =>
   (value) => {
     try {
-      return value === Missing$ ? Missing$ : /* USERLAND */ fn(value)
+      return value !== Missing$ ? /* USERLAND */ fn(value) : Missing$
     } catch {
       return Missing$
     }

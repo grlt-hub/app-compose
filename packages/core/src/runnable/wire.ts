@@ -1,5 +1,5 @@
 import type { ContextToSpot } from "@computable"
-import { build, reference, type SpotProvider } from "@computable"
+import { build, Missing$, reference, type SpotProvider } from "@computable"
 import { is } from "@is"
 import { identity, isObject, LIBRARY_NAME } from "@shared"
 import { Context$, Dispatch$, Execute$, type Runnable, type RunnableInternal } from "./definition"
@@ -38,7 +38,7 @@ type WireEntry = { tag: Tag<unknown>; fn: (v: unknown) => unknown }
 const pluck =
   (path: PropertyKey[]) =>
   (value: any): unknown =>
-    path.reduce((acc, key) => acc?.[key], value)
+    value !== Missing$ ? path.reduce((acc, key) => acc?.[key], value) : Missing$
 
 function* walk(shape: unknown, path: PropertyKey[] = []): Generator<WireEntry> {
   if (is.tag(shape)) yield { tag: shape, fn: pluck(path) }
