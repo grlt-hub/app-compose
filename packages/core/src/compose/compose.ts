@@ -1,7 +1,7 @@
 import { Execute$, type Runnable } from "@runnable"
 import { LIBRARY_NAME } from "@shared"
 import type { ComposeObserver } from "./observer"
-import { Observer$, type ComposeInner, type ComposeNode, type ComposerMeta, type Scope } from "./definition"
+import { Children$, Observer$, type ComposeInner, type ComposeNode, type ComposerMeta, type Scope } from "./definition"
 import { graph, type GraphNode } from "./graph"
 import { createGuard, type GuardHandler } from "./guard"
 import { run } from "./runner"
@@ -69,10 +69,10 @@ const builder = (node: ComposeInner): Composer => {
 
     step: (arg) => {
       const child: ComposeNode = Array.isArray(arg)
-        ? { type: "con", children: arg.map(toNode), [Observer$]: [] }
+        ? { type: "con", [Children$]: arg.map(toNode), [Observer$]: [] }
         : toNode(arg)
 
-      return builder({ ...node, children: [...node.children, child] })
+      return builder({ ...node, [Children$]: [...node[Children$], child] })
     },
 
     run: () => {
@@ -94,7 +94,7 @@ const builder = (node: ComposeInner): Composer => {
 }
 
 const compose = (): Composer => {
-  const root: ComposeNode = { type: "seq", children: [], [Observer$]: [] }
+  const root: ComposeNode = { type: "seq", [Children$]: [], [Observer$]: [] }
 
   return builder(root)
 }

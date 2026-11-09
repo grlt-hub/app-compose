@@ -1,5 +1,5 @@
-import type { ComposableKind, ComposeNode, ComposerMeta } from "./definition"
 import { createAnalyzer } from "./analyze"
+import { Children$, type ComposableKind, type ComposeNode, type ComposerMeta } from "./definition"
 
 type NotifyEntry = { index?: number; node: ComposeNode }
 
@@ -57,7 +57,7 @@ const createGuard = ({ handler }: GuardConfig) => {
       const { node: current } = stack.at(-1)!
 
       if (current.type === "con" || current.type === "seq")
-        return current.children.forEach((node, index) => traverse([...stack, { node, index }]))
+        return current[Children$].forEach((node, index) => traverse([...stack, { node, index }]))
 
       if (current.type === "run") {
         const { type, display, writes } = analyzer.get(current.value)
@@ -78,7 +78,7 @@ const createGuard = ({ handler }: GuardConfig) => {
       const { node: current } = stack.at(-1)!
 
       if (current.type === "con" || current.type === "seq")
-        return current.children.forEach((node, index) => traverse([...stack, { node, index }]))
+        return current[Children$].forEach((node, index) => traverse([...stack, { node, index }]))
 
       if (current.type === "run") {
         const { type, display, writes, dependencies } = analyzer.get(current.value)
@@ -114,7 +114,7 @@ const createGuard = ({ handler }: GuardConfig) => {
         case "con": {
           const wrote = new Set<symbol>()
 
-          for (const [index, node] of current.children.entries())
+          for (const [index, node] of current[Children$].entries())
             traverse([...stack, { node, index }], available).forEach((item) => wrote.add(item))
 
           return wrote
@@ -125,7 +125,7 @@ const createGuard = ({ handler }: GuardConfig) => {
           const wrote = new Set<symbol>(),
             local = new Set<symbol>(available)
 
-          for (const [index, node] of current.children.entries())
+          for (const [index, node] of current[Children$].entries())
             traverse([...stack, { node, index }], local).forEach((item) => (wrote.add(item), local.add(item)))
 
           return wrote

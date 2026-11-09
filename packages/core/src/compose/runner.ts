@@ -1,6 +1,6 @@
 import { createComputer, type Computer } from "@computable"
 import { Context$, Dispatch$, Execute$, type RunnableInternal } from "@runnable"
-import type { ComposeNode, Registry, Scope } from "./definition"
+import { Children$, type ComposeNode, type Registry, type Scope } from "./definition"
 import { createObserver, type Dispatch } from "./observer"
 import { createScope } from "./scope"
 
@@ -23,11 +23,12 @@ const traverse = async (ctx: Context, stack: ComposeNode[]) => {
 
   switch (current.type) {
     case "seq":
-      for (const child of current.children) await traverse(ctx, [...stack, child])
+      for (const child of current[Children$]) await traverse(ctx, [...stack, child])
       break
 
     case "con":
-      await Promise.all(current.children.map((child) => traverse(ctx, [...stack, child])))
+      const children = current[Children$].map((child) => traverse(ctx, [...stack, child]))
+      await Promise.all(children)
       break
 
     case "run":
