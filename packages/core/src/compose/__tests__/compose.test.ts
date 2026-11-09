@@ -1,8 +1,8 @@
+import { compose } from "@compose"
 import { literal } from "@computable"
 import { createTask, createWire, tag } from "@runnable"
 import { identity, LIBRARY_NAME } from "@shared"
 import { afterAll, describe, expect, it, vi } from "vitest"
-import { compose } from "../compose"
 
 describe("compose", () => {
   describe("step", () => {

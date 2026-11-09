@@ -17,13 +17,13 @@ type GraphNode =
 
 type GraphState = { node: GraphNode; wrote: Scope }
 
-const graph = (root: ComposeNode): GraphNode => {
+const graph = (root: ComposeNode.Any): GraphNode => {
   let entryID = 0
 
   const analyzer = createAnalyzer()
 
-  const toRun = (current: Extract<ComposeNode, { type: "run" }>, outer: Scope): GraphState => {
-    const { type, display, writes, dependencies } = analyzer.get(current.value)
+  const toRun = (current: ComposeNode.Run, outer: Scope): GraphState => {
+    const { type, display, writes, dependencies } = analyzer.get(current.runnable)
 
     const wrote = writes.reduce((acc, sym) => acc.set(sym, entryID), new Scope())
 
@@ -40,33 +40,33 @@ const graph = (root: ComposeNode): GraphNode => {
     return { node, wrote }
   }
 
-  const toCon = (current: Extract<ComposeNode, { type: "con" }>, outer: Scope): GraphState => {
+  const toCon = (current: ComposeNode.Con, outer: Scope): GraphState => {
     const wrote = new Scope()
 
     const visit = visitorOn(outer, [wrote]) // run isolated, on outer only
     const children = current[Children$].map(visit)
 
-    return { node: { type: "con", meta: { name: current.meta?.name }, children }, wrote }
+    return { node: { type: "con", meta: { name: current.meta.name }, children }, wrote }
   }
 
-  const toSeq = (current: Extract<ComposeNode, { type: "seq" }>, outer: Scope): GraphState => {
+  const toSeq = (current: ComposeNode.Seq, outer: Scope): GraphState => {
     const wrote = new Scope(),
       local = new Scope(outer)
 
     const visit = visitorOn(local, [local, wrote]) // run on shared local scope
     const children = current[Children$].map(visit)
 
-    return { node: { type: "seq", meta: { name: current.meta?.name }, children }, wrote }
+    return { node: { type: "seq", meta: { name: current.meta.name }, children }, wrote }
   }
 
   /** using `local`, traverse `node` and update `into` scopes */
-  const visitorOn = (local: Scope, into: readonly Scope[]) => (node: ComposeNode) => {
+  const visitorOn = (local: Scope, into: readonly Scope[]) => (node: ComposeNode.Any) => {
     const step = traverse(node, local)
     for (const target of into) step.wrote.forEach((id, sym) => target.set(sym, id))
     return step.node
   }
 
-  const traverse = (current: ComposeNode, outer: Scope): GraphState => {
+  const traverse = (current: ComposeNode.Any, outer: Scope): GraphState => {
     switch (current.type) {
       case "run":
         return toRun(current, outer)

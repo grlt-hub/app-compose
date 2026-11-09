@@ -1,33 +1,25 @@
 import { LIBRARY_NAME } from "@shared"
-import { Observer$, type ComposeNode, type ComposerMeta, type KnownRunnable, type Scope } from "./definition"
+import { Observer$, type ComposeNode, type Scope } from "./definition"
 
 type ComposePhase = "enter" | "exit"
 
-type ReadonlyMeta = Readonly<ComposerMeta>
-
+// oxfmt-ignore
 type ComposeEvent =
-  | { node: "seq"; scope: Scope; phase: "enter"; meta?: ReadonlyMeta }
-  | { node: "seq"; scope: Scope; phase: "exit"; meta?: ReadonlyMeta }
-  | { node: "con"; scope: Scope; phase: "enter"; meta?: ReadonlyMeta }
-  | { node: "con"; scope: Scope; phase: "exit"; meta?: ReadonlyMeta }
-  | { node: "run"; scope: Scope; phase: "enter"; runnable: KnownRunnable }
-  | { node: "run"; scope: Scope; phase: "exit"; runnable: KnownRunnable }
+  | { type: "seq"; scope: Scope; phase: "enter"; node: ComposeNode.Seq }
+  | { type: "seq"; scope: Scope; phase: "exit" ; node: ComposeNode.Seq }
+  | { type: "con"; scope: Scope; phase: "enter"; node: ComposeNode.Con }
+  | { type: "con"; scope: Scope; phase: "exit" ; node: ComposeNode.Con }
+  | { type: "run"; scope: Scope; phase: "enter"; node: ComposeNode.Run }
+  | { type: "run"; scope: Scope; phase: "exit" ; node: ComposeNode.Run }
 
-type Dispatch = (stack: ComposeNode[], phase: ComposePhase) => void
-type ComposeObserver = (event: ComposeEvent, path: readonly ReadonlyMeta[]) => void
+type Dispatch = (stack: ComposeNode.Any[], phase: ComposePhase) => void
+type ComposeObserver = (event: ComposeEvent, path: readonly ComposeNode.Any[]) => void
 
-const toEvent = (node: ComposeNode, scope: Scope, phase: ComposePhase): ComposeEvent => {
-  switch (node.type) {
-    case "seq":
-      return { node: "seq", scope, phase, meta: node.meta }
-    case "con":
-      return { node: "con", scope, phase, meta: node.meta }
-    case "run":
-      return { node: "run", scope, phase, runnable: node.value as KnownRunnable }
-  }
-}
+const toEvent = (node: ComposeNode.Any, scope: Scope, phase: ComposePhase): ComposeEvent =>
+  /* node.type correctly discriminates node */
+  ({ type: node.type, scope, phase, node }) as ComposeEvent
 
-const notify = (observe: ComposeObserver, event: ComposeEvent, path: readonly ReadonlyMeta[]): void =>
+const notify = (observe: ComposeObserver, event: ComposeEvent, path: readonly ComposeNode.Any[]): void =>
   void Promise.resolve()
     .then(() => /* USERLAND */ observe(event, path))
     .catch((error) => console.error(LIBRARY_NAME, error))
@@ -35,14 +27,11 @@ const notify = (observe: ComposeObserver, event: ComposeEvent, path: readonly Re
 const createObserver =
   (scope: Scope): Dispatch =>
   (stack, phase): void => {
-    const event = toEvent(stack.at(-1)!, scope, phase)
-    const path: ReadonlyMeta[] = []
+    const path = [...stack].reverse()
+    const event = toEvent(path.at(0)!, scope, phase)
 
-    for (const node of [...stack].reverse()) {
-      if (node.type === "run") continue
-      if (node.meta) path.push(node.meta)
-
-      for (const observer of node[Observer$]) notify(observer, event, [...path])
+    for (const [index, node] of path.entries()) {
+      if (Observer$ in node) for (const observer of node[Observer$]) notify(observer, event, path.slice(0, index + 1))
     }
   }
 
