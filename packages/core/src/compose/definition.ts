@@ -3,13 +3,14 @@ import type { Runnable, Task, Wire } from "@runnable"
 import type { ComposeObserver } from "./observer"
 
 const Observer$ = Symbol("$observer")
+const Children$ = Symbol("$children")
 
 interface ComposerMeta {
   name?: string
 }
 
-type ComposeNodeSeq = { type: "seq"; meta?: ComposerMeta; children: ComposeNode[]; [Observer$]: ComposeObserver[] }
-type ComposeNodeCon = { type: "con"; meta?: ComposerMeta; children: ComposeNode[]; [Observer$]: ComposeObserver[] }
+type ComposeNodeSeq = { type: "seq"; meta?: ComposerMeta; [Children$]: ComposeNode[]; [Observer$]: ComposeObserver[] }
+type ComposeNodeCon = { type: "con"; meta?: ComposerMeta; [Children$]: ComposeNode[]; [Observer$]: ComposeObserver[] }
 type ComposeNodeRun = { type: "run"; value: Runnable }
 
 type ComposeNode = ComposeNodeSeq | ComposeNodeCon | ComposeNodeRun
@@ -23,5 +24,5 @@ type KnownRunnable = KnownRunnableMap[ComposableKind]
 
 type Scope = { get: <T>(spot: Spot<T>) => T | undefined }
 
-export { Observer$ }
+export { Observer$, Children$ }
 export type { ComposableKind, ComposeInner, ComposeNode, ComposerMeta, KnownRunnable, Registry, Scope }

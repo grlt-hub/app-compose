@@ -1,5 +1,5 @@
-import type { ComposableKind, ComposeNode } from "./definition"
 import { createAnalyzer } from "./analyze"
+import { Children$, type ComposableKind, type ComposeNode } from "./definition"
 
 type EntryID = number
 
@@ -44,7 +44,7 @@ const graph = (root: ComposeNode): GraphNode => {
     const wrote = new Scope()
 
     const visit = visitorOn(outer, [wrote]) // run isolated, on outer only
-    const children = current.children.map(visit)
+    const children = current[Children$].map(visit)
 
     return { node: { type: "con", meta: { name: current.meta?.name }, children }, wrote }
   }
@@ -54,7 +54,7 @@ const graph = (root: ComposeNode): GraphNode => {
       local = new Scope(outer)
 
     const visit = visitorOn(local, [local, wrote]) // run on shared local scope
-    const children = current.children.map(visit)
+    const children = current[Children$].map(visit)
 
     return { node: { type: "seq", meta: { name: current.meta?.name }, children }, wrote }
   }
