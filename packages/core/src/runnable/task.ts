@@ -16,8 +16,6 @@ type TaskConfig<Result, RunContext, EnabledContext> = {
 }
 
 type Task<R> = {
-  readonly meta: Readonly<RunnableMeta>
-
   readonly result: SpotProvider<R>
   readonly status: Spot<TaskStatus>
   readonly error: Spot<unknown>
@@ -51,8 +49,8 @@ const createTask = <Result, RunContext = void, EnabledContext = void>(
   type ExecutionContext = { run: SpotToContext<RunContext>; enabled: SpotToContext<EnabledContext> } | typeof Missing$
 
   const runnable: RunnableInternal<ExecutionResult> & Task<Result> = {
-    meta: config.meta,
     kind: "task",
+    meta: config.meta,
 
     result: reference.lensed<Result>(id.result),
     status: reference<TaskStatus>(id.status),

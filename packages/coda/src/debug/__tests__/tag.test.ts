@@ -12,7 +12,7 @@ describe("debug — tag target", () => {
     const dbg = debug(apiUrl)
 
     await compose()
-      .step(createWire({ from: literal("https://example.com"), to: apiUrl }))
+      .step(createWire({ meta: { name: "api-url" }, from: literal("https://example.com"), to: apiUrl }))
       .step(dbg)
       .run()
 
@@ -27,7 +27,7 @@ describe("debug — tag target", () => {
 
     await compose()
       .step(source)
-      .step(createWire({ from: source.result, to: env }))
+      .step(createWire({ meta: { name: "env" }, from: source.result, to: env }))
       .step(dbg)
       .run()
 
@@ -51,7 +51,7 @@ describe("debug — tag target", () => {
     const dbg = debug(filled, unfilled)
 
     await compose()
-      .step(createWire({ from: literal("value"), to: filled }))
+      .step(createWire({ meta: { name: "fill" }, from: literal("value"), to: filled }))
       .step(dbg)
       .run()
 

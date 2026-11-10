@@ -15,7 +15,7 @@ describe("debug — mixed targets", () => {
 
     await compose()
       .step(source)
-      .step(createWire({ from: literal("https://example.com"), to: apiUrl }))
+      .step(createWire({ meta: { name: "api-url" }, from: literal("https://example.com"), to: apiUrl }))
       .step(dbg)
       .run()
 

@@ -37,7 +37,7 @@ describe("is.task", () => {
 
 describe("is.wire", () => {
   it("returns true for a wire", () => {
-    const wire = createWire({ from: literal(1), to: tag<number>("x") })
+    const wire = createWire({ meta: { name: "x" }, from: literal(1), to: tag<number>("x") })
 
     expect(is.wire(wire)).toBe(true)
   })

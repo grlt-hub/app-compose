@@ -7,7 +7,7 @@ const double = (x: number) => x * 2
 
 describe("multi layer, compute shapes", () => {
   const rootTag = tag<number>("root")
-  const wire = createWire({ from: literal(1), to: rootTag })
+  const wire = createWire({ meta: { name: "root" }, from: literal(1), to: rootTag })
 
   let app = compose().meta({ name: "bench" }).step(wire)
 
@@ -30,8 +30,14 @@ describe("multi layer, compute shapes", () => {
     })
 
     app = app
-      .step([createWire({ from: shape(l, double), to: a }), createWire({ from: shape(l, double), to: b })])
-      .step([createWire({ from: shape(l, double), to: c }), createWire({ from: shape(l, double), to: d })])
+      .step([
+        createWire({ meta: { name: `${layer}:a` }, from: shape(l, double), to: a }),
+        createWire({ meta: { name: `${layer}:b` }, from: shape(l, double), to: b }),
+      ])
+      .step([
+        createWire({ meta: { name: `${layer}:c` }, from: shape(l, double), to: c }),
+        createWire({ meta: { name: `${layer}:d` }, from: shape(l, double), to: d }),
+      ])
       .step(task)
 
     previous = task.result
