@@ -27,7 +27,7 @@ describe("not", () => {
     const result = not(flag.value)
 
     const scope = await compose()
-      .step(createWire({ from: literal(true), to: flag }))
+      .step(createWire({ meta: { name: "flag" }, from: literal(true), to: flag }))
       .run()
 
     expect(scope.get(result)).toBe(false)

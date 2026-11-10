@@ -2,7 +2,7 @@ import type { ContextToSpot } from "@computable"
 import { build, Missing$, reference, type SpotProvider } from "@computable"
 import { is } from "@is"
 import { identity, isObject, LIBRARY_NAME } from "@shared"
-import { Context$, Dispatch$, Execute$, type Runnable, type RunnableInternal } from "./definition"
+import { Context$, Dispatch$, Execute$, type Runnable, type RunnableInternal, type RunnableMeta } from "./definition"
 
 const Tag$ = Symbol("$tag")
 
@@ -14,7 +14,7 @@ const tag = <T = never>(name: string): Tag<T> => {
   return { [Tag$]: id, name, value: reference.lensed<T>(id) }
 }
 
-type Wire = { readonly name: string } & Runnable<"wire">
+type Wire = Runnable<"wire">
 
 type TagShape<T> =
   T extends Tag<unknown>
@@ -31,7 +31,7 @@ type TagShapeToValue<S> = [S] extends [Tag<infer V>]
     ? { [K in keyof S]: TagShapeToValue<S[K]> }
     : never
 
-type WireConfig<S> = { from: NoInfer<ContextToSpot<TagShapeToValue<S>>>; to: S & TagShape<S> }
+type WireConfig<S> = { meta: RunnableMeta; from: NoInfer<ContextToSpot<TagShapeToValue<S>>>; to: S & TagShape<S> }
 
 type WireEntry = { tag: Tag<unknown>; fn: (v: unknown) => unknown }
 
@@ -58,13 +58,9 @@ const createWire = <const S>(config: WireConfig<S>): Wire => {
       throw new Error(`${LIBRARY_NAME} Duplicate tag "${entry.tag.name}" found in Wire destination.`)
     else void (tags.add(entry.tag), (dispatch[entry.tag[Tag$]] = entry.fn))
 
-  const name = Array.from(tags)
-    .map((tag) => tag.name)
-    .join(" + ")
-
   return {
-    name,
     kind: "wire",
+    meta: config.meta,
 
     [Context$]: build(config.from),
     [Execute$]: identity,

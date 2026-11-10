@@ -34,8 +34,8 @@ describe("when.some", () => {
     const result = when.some([userId, sessionId], (x) => x > 0)
 
     const scope = await compose()
-      .step(createWire({ from: literal(1), to: userId }))
-      .step(createWire({ from: literal(-1), to: sessionId }))
+      .step(createWire({ meta: { name: "userId" }, from: literal(1), to: userId }))
+      .step(createWire({ meta: { name: "sessionId" }, from: literal(-1), to: sessionId }))
       .run()
 
     expect(scope.get(result.context)).toBe(true)
@@ -48,8 +48,8 @@ describe("when.some", () => {
     const result = when.some([userId, sessionId], (x) => x > 0)
 
     const scope = await compose()
-      .step(createWire({ from: literal(-1), to: userId }))
-      .step(createWire({ from: literal(-2), to: sessionId }))
+      .step(createWire({ meta: { name: "userId" }, from: literal(-1), to: userId }))
+      .step(createWire({ meta: { name: "sessionId" }, from: literal(-2), to: sessionId }))
       .run()
 
     expect(scope.get(result.context)).toBe(false)
@@ -62,7 +62,7 @@ describe("when.some", () => {
     const result = when.some([userId, login], (s) => (typeof s === "number" ? s > 0 : s.result.id < 10))
 
     const scope = await compose()
-      .step(createWire({ from: literal(-1), to: userId }))
+      .step(createWire({ meta: { name: "userId" }, from: literal(-1), to: userId }))
       .step(login)
       .run()
 

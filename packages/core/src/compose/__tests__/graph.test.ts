@@ -143,7 +143,7 @@ describe("graph", () => {
 
       const app = compose()
         .step(alphaTask)
-        .step(createWire({ from: alphaTask.result.value, to: valueTag }))
+        .step(createWire({ meta: { name: "value" }, from: alphaTask.result.value, to: valueTag }))
         .step(betaTask)
 
       const result = graph(app[Node$])
@@ -182,7 +182,7 @@ describe("graph", () => {
 
       const app = compose()
         .step(alphaTask)
-        .step(createWire({ from: optional(alphaTask.result.value), to: valueTag }))
+        .step(createWire({ meta: { name: "value" }, from: optional(alphaTask.result.value), to: valueTag }))
         .step(betaTask)
 
       const result = graph(app[Node$])
@@ -220,7 +220,7 @@ describe("graph", () => {
       const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: valueTag.value } })
 
       const app = compose()
-        .step(createWire({ from: literal(false), to: valueTag }))
+        .step(createWire({ meta: { name: "value" }, from: literal(false), to: valueTag }))
         .step(betaTask)
 
       const result = graph(app[Node$])
@@ -284,7 +284,7 @@ describe("graph", () => {
 
       const app = compose()
         .step(alphaTask)
-        .step(createWire({ from: literal(vi.fn()), to: fn }))
+        .step(createWire({ meta: { name: "fn" }, from: literal(vi.fn()), to: fn }))
         .step(betaTask)
 
       const result = graph(app[Node$])
@@ -729,7 +729,7 @@ describe("graph", () => {
       const taskA = createTask({ meta: { name: "useA" }, run: { fn: vi.fn(), context: a.value } })
       const taskB = createTask({ meta: { name: "useB" }, run: { fn: vi.fn(), context: b.value } })
 
-      const wire = createWire({ from: literal({ a: 1, b: "x" }), to: { a, b } })
+      const wire = createWire({ meta: { name: "multitask" }, from: literal({ a: 1, b: "x" }), to: { a, b } })
       const app = compose().step(wire).step([taskA, taskB])
 
       const result = graph(app[Node$])
@@ -741,7 +741,7 @@ describe("graph", () => {
           {
             type: "run",
             id: 0,
-            meta: { name: "a + b", kind: "wire" },
+            meta: { name: "multitask", kind: "wire" },
             dependencies: { required: [], optional: [] },
           },
           {

@@ -5,7 +5,12 @@ const Context$ = Symbol("$context")
 const Execute$ = Symbol("$execute")
 const Dispatch$ = Symbol("$dispatch")
 
-type Runnable<T extends string = string> = { readonly [Execute$]: unknown; readonly kind: T }
+type Runnable<T extends string = string> = {
+  readonly [Execute$]: unknown
+
+  readonly kind: T
+  readonly meta: Readonly<RunnableMeta>
+}
 
 interface RunnableMeta {
   name: string
