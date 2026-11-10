@@ -59,11 +59,11 @@ describe("createWire", () => {
 
       type Shape = { a: number; b: [number] }
 
-      const source = createTask<Shape>({ name: "source", run: { fn: () => Promise.reject() } })
+      const source = createTask<Shape>({ meta: { name: "source" }, run: { fn: () => Promise.reject() } })
 
       const wire = createWire({ from: source.result, to: { a, b: [b] } })
-      const first = createTask({ name: "first", run: { context: a.value, fn: (value) => value } })
-      const second = createTask({ name: "second", run: { context: b.value, fn: (value) => value } })
+      const first = createTask({ meta: { name: "first" }, run: { context: a.value, fn: (value) => value } })
+      const second = createTask({ meta: { name: "second" }, run: { context: b.value, fn: (value) => value } })
 
       const app = compose().step(source).step(wire).step([first, second])
       const scope = await run(app[Node$])
@@ -94,12 +94,12 @@ describe("createWire", () => {
       const a = tag<number>("a")
       const b = tag<number>("b")
 
-      const source = createTask<number>({ name: "source", run: { fn: () => Promise.reject() } })
+      const source = createTask<number>({ meta: { name: "source" }, run: { fn: () => Promise.reject() } })
 
       const wire = createWire({ from: { a: literal(42), b: source.result }, to: { a, b } })
 
-      const first = createTask({ name: "first", run: { context: a.value, fn: (value) => value } })
-      const second = createTask({ name: "second", run: { context: b.value, fn: (value) => value } })
+      const first = createTask({ meta: { name: "first" }, run: { context: a.value, fn: (value) => value } })
+      const second = createTask({ meta: { name: "second" }, run: { context: b.value, fn: (value) => value } })
 
       const app = compose().step(source).step(wire).step([first, second])
       const scope = await run(app[Node$])
@@ -112,10 +112,10 @@ describe("createWire", () => {
       const a = tag<number>("a")
       const b = tag<number | undefined>("b")
 
-      const source = createTask<number>({ name: "source", run: { fn: () => Promise.reject() } })
+      const source = createTask<number>({ meta: { name: "source" }, run: { fn: () => Promise.reject() } })
 
       const wire = createWire({ from: { a: literal(42), b: optional(source.result) }, to: { a, b } })
-      const reader = createTask({ name: "reader", run: { context: b.value, fn: (value) => value } })
+      const reader = createTask({ meta: { name: "reader" }, run: { context: b.value, fn: (value) => value } })
 
       const app = compose().step(source).step(wire).step(reader)
       const scope = await run(app[Node$])
@@ -128,7 +128,7 @@ describe("createWire", () => {
       const a = tag<number>("a")
       const b = tag<string>("b")
 
-      const task = createTask({ name: "test", run: { fn: () => "beta" } })
+      const task = createTask({ meta: { name: "test" }, run: { fn: () => "beta" } })
 
       const wire = createWire({ from: { nested: { a: literal(42) }, b: task.result }, to: { nested: { a }, b } })
 

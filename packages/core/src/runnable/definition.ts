@@ -7,6 +7,10 @@ const Dispatch$ = Symbol("$dispatch")
 
 type Runnable<T extends string = string> = { readonly [Execute$]: unknown; readonly kind: T }
 
+interface RunnableMeta {
+  name: string
+}
+
 type RunnableInternal<T = unknown> = {
   [Context$]: SpotInternal<unknown>
   [Execute$]: (ctx: unknown) => Eventual<T>
@@ -14,4 +18,4 @@ type RunnableInternal<T = unknown> = {
 }
 
 export { Context$, Dispatch$, Execute$ }
-export type { Runnable, RunnableInternal }
+export type { Runnable, RunnableMeta, RunnableInternal }

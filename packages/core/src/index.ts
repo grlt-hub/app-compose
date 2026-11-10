@@ -15,6 +15,7 @@ export {
   createWire,
   tag,
   type Runnable,
+  type RunnableMeta,
   type Tag,
   type Task,
   type TaskResult,

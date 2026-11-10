@@ -21,7 +21,7 @@ describe("is.tag", () => {
 
 describe("is.task", () => {
   it("returns true for a task", () => {
-    const task = createTask({ name: "_", run: { fn: async () => null } })
+    const task = createTask({ meta: { name: "_" }, run: { fn: async () => null } })
 
     expect(is.task(task)).toBe(true)
   })

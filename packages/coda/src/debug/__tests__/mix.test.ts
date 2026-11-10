@@ -7,7 +7,7 @@ const log = setupConsoleLog()
 
 describe("debug — mixed targets", () => {
   it("renders task + tag + spot together", async () => {
-    const source = createTask({ name: "source", run: { fn: () => ({ env: "dev" }) } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: () => ({ env: "dev" }) } })
     const apiUrl = tag<string>("api-url")
     const flag = literal({ flag: true })
 
@@ -23,7 +23,7 @@ describe("debug — mixed targets", () => {
   })
 
   it("threads options.name through the group header", async () => {
-    const source = createTask({ name: "source", run: { fn: () => 1 } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: () => 1 } })
 
     const dbg = debug({ name: "post-login" }, source)
 

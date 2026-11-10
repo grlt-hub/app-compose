@@ -6,8 +6,8 @@ beforeEach(() => vi.spyOn(console, "warn").mockImplementation(() => {}))
 
 describe("some", () => {
   it("returns true when predicate holds for at least one task", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
-    const logout = createTask({ name: "logout", run: { fn: () => ({ id: 99 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
+    const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 99 }) } })
 
     const result = some([login, logout], (s) => s.result.id < 5)
 
@@ -17,8 +17,8 @@ describe("some", () => {
   })
 
   it("returns false when predicate fails for all tasks", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 10 }) } })
-    const logout = createTask({ name: "logout", run: { fn: () => ({ id: 99 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 10 }) } })
+    const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 99 }) } })
 
     const result = some([login, logout], (s) => s.result.id < 5)
 
@@ -57,7 +57,7 @@ describe("some", () => {
 
   it("supports mixed tags and tasks in the list", async () => {
     const userId = tag<number>("userId")
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 7 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 7 }) } })
 
     const result = some([userId, login], (s) => (typeof s === "number" ? s > 0 : s.result.id < 10))
 
@@ -70,8 +70,8 @@ describe("some", () => {
   })
 
   it("supports Spot in the list alongside tasks", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 99 }) } })
-    const logout = createTask({ name: "logout", run: { fn: () => ({ id: 2 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 99 }) } })
+    const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 2 }) } })
 
     const result = some([login, optional(logout.result)], (x) => {
       if (!x) return false
@@ -86,8 +86,8 @@ describe("some", () => {
 
 describe("some.status", () => {
   it("returns true when at least one task reaches the given status", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
-    const broken = createTask({ name: "broken", run: { fn: () => Promise.reject(new Error("boom")) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
+    const broken = createTask({ meta: { name: "broken" }, run: { fn: () => Promise.reject(new Error("boom")) } })
 
     const result = some.status([login, broken], "done")
 
@@ -97,8 +97,8 @@ describe("some.status", () => {
   })
 
   it("returns false when no task matches the status", async () => {
-    const broken1 = createTask({ name: "broken1", run: { fn: () => Promise.reject(new Error("a")) } })
-    const broken2 = createTask({ name: "broken2", run: { fn: () => Promise.reject(new Error("b")) } })
+    const broken1 = createTask({ meta: { name: "broken1" }, run: { fn: () => Promise.reject(new Error("a")) } })
+    const broken2 = createTask({ meta: { name: "broken2" }, run: { fn: () => Promise.reject(new Error("b")) } })
 
     const result = some.status([broken1, broken2], "done")
 
@@ -108,8 +108,8 @@ describe("some.status", () => {
   })
 
   it("matches against the given status (fail)", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
-    const broken = createTask({ name: "broken", run: { fn: () => Promise.reject(new Error("boom")) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
+    const broken = createTask({ meta: { name: "broken" }, run: { fn: () => Promise.reject(new Error("boom")) } })
 
     const result = some.status([login, broken], "fail")
 
@@ -119,8 +119,8 @@ describe("some.status", () => {
   })
 
   it("matches against the given status (skip)", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
-    const skipped = createTask({ name: "skipped", run: { fn: () => 1 }, enabled: { fn: () => false } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
+    const skipped = createTask({ meta: { name: "skipped" }, run: { fn: () => 1 }, enabled: { fn: () => false } })
 
     const result = some.status([login, skipped], "skip")
 
@@ -130,8 +130,8 @@ describe("some.status", () => {
   })
 
   it("supports optional status spots in the list", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
-    const logout = createTask({ name: "logout", run: { fn: () => ({ id: 2 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
+    const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 2 }) } })
 
     const result = some.status([optional(login.status), optional(logout.status)], "done")
 
@@ -141,8 +141,8 @@ describe("some.status", () => {
   })
 
   it("supports optional status spots in the list (with skip)", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
-    const logout = createTask({ name: "logout", run: { fn: () => ({ id: 2 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
+    const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 2 }) } })
 
     const result = some.status([optional(login.status), optional(logout.status)], "done")
 

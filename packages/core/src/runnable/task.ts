@@ -1,7 +1,7 @@
 import type { IsSpot, SpotToContext } from "@computable"
 import { build, literal, Missing$, reference, type Spot, type SpotProvider } from "@computable"
 import { T, type Eventual } from "@shared"
-import { Context$, Dispatch$, Execute$, type Runnable, type RunnableInternal } from "./definition"
+import { Context$, Dispatch$, Execute$, type Runnable, type RunnableInternal, type RunnableMeta } from "./definition"
 
 type WithContext<Context, Return> = Context extends void
   ? { fn: () => Eventual<Return>; context?: never }
@@ -10,13 +10,13 @@ type WithContext<Context, Return> = Context extends void
     : { fn: (ctx: unknown) => Eventual<Return>; context: never }
 
 type TaskConfig<Result, RunContext, EnabledContext> = {
-  name: string
+  meta: RunnableMeta
   run: WithContext<RunContext, Result>
   enabled?: WithContext<EnabledContext, boolean>
 }
 
 type Task<R> = {
-  readonly name: string
+  readonly meta: Readonly<RunnableMeta>
 
   readonly result: SpotProvider<R>
   readonly status: Spot<TaskStatus>
@@ -37,9 +37,9 @@ const createTask = <Result, RunContext = void, EnabledContext = void>(
   config: TaskConfig<Result, RunContext, EnabledContext>,
 ): Task<Result> => {
   const id = {
-    result: Symbol(`Task[${config.name}]::result`),
-    status: Symbol(`Task[${config.name}]::status`),
-    error: Symbol(`Task[${config.name}]::error`),
+    result: Symbol(`Task[${config.meta.name}]::result`),
+    status: Symbol(`Task[${config.meta.name}]::status`),
+    error: Symbol(`Task[${config.meta.name}]::error`),
   }
 
   const context = {
@@ -51,7 +51,7 @@ const createTask = <Result, RunContext = void, EnabledContext = void>(
   type ExecutionContext = { run: SpotToContext<RunContext>; enabled: SpotToContext<EnabledContext> } | typeof Missing$
 
   const runnable: RunnableInternal<ExecutionResult> & Task<Result> = {
-    name: config.name,
+    meta: config.meta,
     kind: "task",
 
     result: reference.lensed<Result>(id.result),

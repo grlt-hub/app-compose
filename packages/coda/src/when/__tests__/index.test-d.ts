@@ -4,8 +4,8 @@ import { when } from "../index"
 
 type Result = { context: Spot<boolean>; fn: typeof Boolean }
 
-const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
-const logout = createTask({ name: "logout", run: { fn: () => ({ id: 2 }) } })
+const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
+const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 2 }) } })
 
 describe("when.every", () => {
   it("returns Result", () => {

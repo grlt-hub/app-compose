@@ -7,7 +7,7 @@ const log = setupConsoleLog()
 
 describe("debug — safe", () => {
   it("runs the debug task even when a shape spot throws", async () => {
-    const source = createTask({ name: "source", run: { fn: () => ({ env: "dev" }) } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: () => ({ env: "dev" }) } })
     const failShape = shape(source.result, () => {
       throw new Error("boom")
     })
@@ -20,7 +20,7 @@ describe("debug — safe", () => {
   })
 
   it("renders healthy spots alongside failing ones", async () => {
-    const source = createTask({ name: "source", run: { fn: () => ({ env: "dev" as const }) } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: () => ({ env: "dev" as const }) } })
     const healthy = shape(source.result, (x) => x.env.toUpperCase())
     const broken = shape(source.result, () => {
       throw new Error("boom")

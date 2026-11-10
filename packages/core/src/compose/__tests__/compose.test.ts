@@ -46,7 +46,7 @@ describe("compose", () => {
     it("provides correct graph structure", () => {
       const alpha = tag<number>("alpha")
 
-      const task = createTask({ name: "task", run: { fn: () => {} } })
+      const task = createTask({ meta: { name: "task" }, run: { fn: () => {} } })
       const wire = createWire({ from: literal(1), to: alpha })
 
       const graph = compose().meta({ name: "app" }).step(wire).step(task).graph()

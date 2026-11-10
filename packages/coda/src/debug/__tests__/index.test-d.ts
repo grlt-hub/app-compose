@@ -2,7 +2,7 @@ import { createTask, literal, tag, type Task } from "@app-compose/core"
 import { describe, expectTypeOf, it } from "vitest"
 import { debug } from "../index"
 
-const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
+const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
 const flag = tag<boolean>("flag")
 const value = literal("x")
 

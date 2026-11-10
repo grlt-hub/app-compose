@@ -1,14 +1,23 @@
 import { Missing$ } from "@computable"
+import { createTask, Execute$, type RunnableInternal } from "@runnable"
 import { describe, expect, it, vi } from "vitest"
-import { Execute$, type RunnableInternal } from "../definition"
-import { createTask } from "../task"
 
 describe("task", () => {
+  describe("meta", () => {
+    it("preserves the supplied reference", () => {
+      const meta = { name: "test" }
+
+      const task = createTask({ meta, run: { fn: () => null } })
+
+      expect(task.meta).toBe(meta)
+    })
+  })
+
   describe("execute.context", () => {
     it("skips on missing context", async () => {
       const fn = vi.fn()
 
-      const task = createTask({ name: "test", run: { fn } })
+      const task = createTask({ meta: { name: "test" }, run: { fn } })
       const runnable = task as unknown as RunnableInternal<unknown>
 
       const result = await runnable[Execute$](Missing$)
@@ -20,7 +29,7 @@ describe("task", () => {
 
   describe("execute.enabled", () => {
     it("skips on false result", async () => {
-      const task = createTask({ name: "test", run: { fn: vi.fn() }, enabled: { fn: () => false } })
+      const task = createTask({ meta: { name: "test" }, run: { fn: vi.fn() }, enabled: { fn: () => false } })
       const runnable = task as unknown as RunnableInternal<unknown>
 
       const result = await runnable[Execute$]({ run: undefined, enabled: undefined })
@@ -29,7 +38,12 @@ describe("task", () => {
     })
 
     it("fails on throw", async () => {
-      const task = createTask({ name: "test", run: { fn: vi.fn() }, enabled: { fn: () => Promise.reject("error") } })
+      const task = createTask({
+        meta: { name: "test" },
+        run: { fn: vi.fn() },
+        enabled: { fn: () => Promise.reject("error") },
+      })
+
       const runnable = task as unknown as RunnableInternal<unknown>
 
       const result = await runnable[Execute$]({ run: undefined, enabled: undefined })

@@ -1,9 +1,7 @@
 import { type Task, type Tag, type Spot, is, optional, literal, createTask, shape } from "@app-compose/core"
 import { LIBRARY_NAME } from "../shared"
 
-type DebugOptions = {
-  name: Task<unknown>["name"]
-}
+type DebugOptions = { name: string }
 
 type DebugTarget = Task<unknown> | Tag<unknown> | Spot<unknown>
 
@@ -23,7 +21,7 @@ function debug(
   const context = targets.map((target) =>
     is.task(target)
       ? {
-          title: literal(`[Task]: ${target.name}`),
+          title: literal(`[Task]: ${target.meta.name}`),
           output: shape({
             status: optional(target.status),
             result: optional(target.result),
@@ -38,7 +36,7 @@ function debug(
   const taskName = `${LIBRARY_NAME} debug ${options.name}`.trimEnd()
 
   return createTask({
-    name: taskName,
+    meta: { name: taskName },
     run: {
       context,
       fn: (list) => {

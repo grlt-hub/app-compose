@@ -21,7 +21,7 @@ describe("debug — tag target", () => {
 
   it("renders a tag fed by a task result", async () => {
     const env = tag<{ name: string }>("env")
-    const source = createTask({ name: "source", run: { fn: () => ({ name: "dev" }) } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: () => ({ name: "dev" }) } })
 
     const dbg = debug(env)
 

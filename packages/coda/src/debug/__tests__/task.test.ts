@@ -7,7 +7,7 @@ const log = setupConsoleLog()
 
 describe("debug — task target", () => {
   it("renders a done task with status and result", async () => {
-    const source = createTask({ name: "source", run: { fn: () => ({ env: "dev" }) } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: () => ({ env: "dev" }) } })
 
     const dbg = debug(source)
 
@@ -18,7 +18,7 @@ describe("debug — task target", () => {
 
   it("renders a failed task with status and error", async () => {
     const source = createTask({
-      name: "source",
+      meta: { name: "source" },
       run: {
         fn: () => {
           throw new Error("boom")
@@ -35,7 +35,7 @@ describe("debug — task target", () => {
 
   it("renders a skipped task", async () => {
     const source = createTask({
-      name: "source",
+      meta: { name: "source" },
       run: { fn: () => "value" },
       enabled: { fn: () => false },
     })
@@ -48,9 +48,9 @@ describe("debug — task target", () => {
   })
 
   it("renders a healthy task alongside a failing one", async () => {
-    const good = createTask({ name: "good", run: { fn: () => "ok" } })
+    const good = createTask({ meta: { name: "good" }, run: { fn: () => "ok" } })
     const bad = createTask({
-      name: "bad",
+      meta: { name: "bad" },
       run: {
         fn: () => {
           throw new Error("boom")

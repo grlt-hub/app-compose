@@ -22,7 +22,7 @@ describe("multi layer, compute shapes", () => {
     const d = tag<number>(`${layer}:d`)
 
     const task = createTask({
-      name: `${layer}:task`,
+      meta: { name: `${layer}:task` },
       run: {
         context: [a.value, b.value, c.value, d.value],
         fn: (list) => list.reduce((acc, x) => acc + x, 0),
@@ -58,7 +58,7 @@ describe("single layer, wide sequence", () => {
   let layer = compose()
 
   for (let i = 0; i < 100; i++) {
-    const task = createTask({ name: `task:${i}`, run: { fn: vi.fn() } })
+    const task = createTask({ meta: { name: `task:${i}` }, run: { fn: vi.fn() } })
 
     layer = layer.step(task)
   }
@@ -87,7 +87,7 @@ describe("multi layer, deep nesting", () => {
   let previous: Spot<number> = literal(1)
 
   for (let layer = 0; layer < 100; layer++) {
-    const task = createTask({ name: `task:${layer}`, run: { fn: (v) => v + 1, context: previous } })
+    const task = createTask({ meta: { name: `task:${layer}` }, run: { fn: (v) => v + 1, context: previous } })
 
     current = compose()
       .meta({ name: `layer:${layer}` })
