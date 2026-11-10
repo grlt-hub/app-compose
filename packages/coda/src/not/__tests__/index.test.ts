@@ -34,7 +34,7 @@ describe("not", () => {
   })
 
   it("inverts a task's result (truthy)", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
 
     const result = not(login.result.id)
 
@@ -44,7 +44,7 @@ describe("not", () => {
   })
 
   it("inverts a task's result (falsy)", async () => {
-    const login = createTask({ name: "login", run: { fn: () => 0 } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => 0 } })
 
     const result = not(login.result)
 
@@ -54,7 +54,7 @@ describe("not", () => {
   })
 
   it("inverts a task's status", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
 
     const result = not(login.status)
 
@@ -64,7 +64,7 @@ describe("not", () => {
   })
 
   it("supports an optional spot (present)", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
 
     const result = not(optional(login.result.id))
 
@@ -74,7 +74,7 @@ describe("not", () => {
   })
 
   it("supports an optional spot (missing)", async () => {
-    const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
+    const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
 
     const result = not(optional(login.result.id))
 

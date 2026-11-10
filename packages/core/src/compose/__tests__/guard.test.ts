@@ -12,7 +12,7 @@ beforeEach(() => (handler.error.mockClear(), handler.warn.mockClear()))
 describe("duplicate guard", () => {
   const fn = vi.fn<() => void>()
 
-  const task = createTask({ name: "beta", run: { fn } })
+  const task = createTask({ meta: { name: "beta" }, run: { fn } })
   const alpha = tag<number>("alpha")
 
   describe("calls error on duplicate wire", () => {
@@ -80,7 +80,7 @@ describe("duplicate guard", () => {
     const fn = vi.fn<(n: number) => void>()
 
     const alpha = tag<number>("alpha")
-    const task = createTask({ name: "beta", run: { fn, context: alpha.value } })
+    const task = createTask({ meta: { name: "beta" }, run: { fn, context: alpha.value } })
 
     const app = compose()
       .step(createWire({ from: literal(1), to: alpha }))
@@ -97,7 +97,7 @@ describe("unsatisfied guard", () => {
 
   it("calls error on task missing wire context", () => {
     const provider = tag<number>("alpha")
-    const consumer = createTask({ name: "beta", run: { fn, context: provider.value } })
+    const consumer = createTask({ meta: { name: "beta" }, run: { fn, context: provider.value } })
 
     const app = compose().step(consumer)
 
@@ -109,8 +109,8 @@ describe("unsatisfied guard", () => {
   })
 
   it("calls error on task missing task context", () => {
-    const provider = createTask({ name: "alpha", run: { fn: () => 0 } })
-    const consumer = createTask({ name: "beta", run: { fn, context: provider.result } })
+    const provider = createTask({ meta: { name: "alpha" }, run: { fn: () => 0 } })
+    const consumer = createTask({ meta: { name: "beta" }, run: { fn, context: provider.result } })
 
     const app = compose().step(consumer)
 
@@ -135,7 +135,7 @@ describe("unsatisfied guard", () => {
   })
 
   it("calls error on wire missing task context", () => {
-    const provider = createTask({ name: "alpha", run: { fn: () => 0 } })
+    const provider = createTask({ meta: { name: "alpha" }, run: { fn: () => 0 } })
     const intermediate = tag<string>("beta")
 
     const app = compose().step(createWire({ from: provider.status, to: intermediate }))
@@ -150,8 +150,8 @@ describe("unsatisfied guard", () => {
   it("calls error on task missing context in its local con thread", () => {
     const provider = tag<number>("alpha")
 
-    const taskA = createTask({ name: "A", run: { fn: vi.fn(), context: provider.value } })
-    const taskB = createTask({ name: "B", run: { fn: vi.fn(), context: provider.value } })
+    const taskA = createTask({ meta: { name: "A" }, run: { fn: vi.fn(), context: provider.value } })
+    const taskB = createTask({ meta: { name: "B" }, run: { fn: vi.fn(), context: provider.value } })
 
     const app = compose().step([
       compose()
@@ -170,7 +170,7 @@ describe("unsatisfied guard", () => {
   it("rejects dependencies between concurrent unit members", () => {
     const provider = tag<number>("alpha")
     const wire = createWire({ from: literal(1), to: provider })
-    const task = createTask({ name: "beta", run: { fn, context: provider.value } })
+    const task = createTask({ meta: { name: "beta" }, run: { fn, context: provider.value } })
 
     const app = compose.concurrent().step(wire).step(task)
 
@@ -186,7 +186,7 @@ describe("unsatisfied guard", () => {
     const alpha = tag<number>("alpha")
     const beta = tag<number>("beta")
 
-    const task = createTask({ name: "beta", run: { fn: vi.fn(), context: [alpha.value, beta.value] } })
+    const task = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: [alpha.value, beta.value] } })
 
     it("calls error with a full missing list", () => {
       const app = compose().step(task)
@@ -213,7 +213,7 @@ describe("unsatisfied guard", () => {
 
   it("provides rich path", () => {
     const provider = tag<number>("alpha")
-    const consumer = createTask({ name: "beta", run: { fn, context: provider.value } })
+    const consumer = createTask({ meta: { name: "beta" }, run: { fn, context: provider.value } })
 
     const app = compose()
       .meta({ name: "MyApp" })
@@ -230,7 +230,7 @@ describe("unsatisfied guard", () => {
     it("plain wire to task", () => {
       const provider = tag<number>("alpha")
 
-      const consumer = createTask({ name: "beta", run: { fn, context: provider.value } })
+      const consumer = createTask({ meta: { name: "beta" }, run: { fn, context: provider.value } })
       const wire = createWire({ from: literal(1), to: provider })
 
       const app = compose().step(wire).step(consumer)
@@ -245,7 +245,9 @@ describe("unsatisfied guard", () => {
       const a = tag<number>("a")
       const b = tag<string>("b")
 
-      const consumer = createTask({ name: "gamma", run: { fn: vi.fn(), context: { a: a.value, b: b.value } } })
+      const context = { a: a.value, b: b.value }
+
+      const consumer = createTask({ meta: { name: "gamma" }, run: { fn: vi.fn(), context } })
       const wire = createWire({ from: literal({ a: 1, b: "x" }), to: { a, b } })
 
       const app = compose().step(wire).step(consumer)
@@ -261,7 +263,7 @@ describe("unsatisfied guard", () => {
     const symbol = Symbol()
     const spot = reference<number>(symbol)
 
-    const consumer = createTask({ name: "beta", run: { fn, context: spot } })
+    const consumer = createTask({ meta: { name: "beta" }, run: { fn, context: spot } })
     const node = compose().step(consumer)
 
     guard(node[Node$])
@@ -285,7 +287,7 @@ describe("unused guard", () => {
 
   it("warns on unused wire (con)", () => {
     const beta = tag<number>("alpha")
-    const task = createTask({ name: "test", run: { fn: vi.fn(), context: beta.value } })
+    const task = createTask({ meta: { name: "test" }, run: { fn: vi.fn(), context: beta.value } })
 
     const node = compose()
       .step([createWire({ from: literal(1), to: alpha }), createWire({ from: literal(2), to: beta })])
@@ -301,7 +303,7 @@ describe("unused guard", () => {
     const a = tag<number>("a")
     const b = tag<string>("b")
 
-    const consumer = createTask({ name: "gamma", run: { fn: vi.fn(), context: a.value } })
+    const consumer = createTask({ meta: { name: "gamma" }, run: { fn: vi.fn(), context: a.value } })
     const wire = createWire({ from: literal({ a: 1, b: "x" }), to: { a, b } })
 
     const app = compose().step(wire).step(consumer)

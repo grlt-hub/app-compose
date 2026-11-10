@@ -15,8 +15,8 @@ type TaskValue<T> = { result: TaskResult<T>; status: TaskStatus; error: SpotValu
 
 const quantifier = createQuantifier("every")
 
-const login = createTask({ name: "login", run: { fn: () => ({ id: 1 }) } })
-const logout = createTask({ name: "logout", run: { fn: () => ({ id: "2" }) } })
+const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
+const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: "2" }) } })
 const userId = tag<number>("userId")
 const sessionId = tag<string>("sessionId")
 

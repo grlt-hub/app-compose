@@ -4,14 +4,14 @@ import { createTask, createWire, tag, type TaskStatus } from "@runnable"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { run } from "../runner"
 
-const alphaTask = createTask({ name: "alpha", run: { fn: () => ({ api: "alpha_api" }) } })
+const alphaTask = createTask({ meta: { name: "alpha" }, run: { fn: () => ({ api: "alpha_api" }) } })
 
 describe("runner", () => {
   describe("contexts", () => {
     it("void contexts | run.fn", async () => {
       const fn = vi.fn()
 
-      const betaTask = createTask({ name: "beta", run: { fn } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn } })
       const app = compose().step(betaTask)
 
       await run(app[Node$])
@@ -23,7 +23,7 @@ describe("runner", () => {
       const fn = vi.fn()
       const enabled = vi.fn(() => true)
 
-      const betaTask = createTask({ name: "beta", run: { fn }, enabled: { fn: enabled } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn }, enabled: { fn: enabled } })
       const app = compose().step(betaTask)
 
       await run(app[Node$])
@@ -35,7 +35,7 @@ describe("runner", () => {
     it("simple contexts | run.fn", async () => {
       const fn = vi.fn<(_: string) => void>()
 
-      const betaTask = createTask({ name: "beta", run: { fn, context: alphaTask.result.api } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn, context: alphaTask.result.api } })
       const app = compose().step(alphaTask).step(betaTask)
 
       await run(app[Node$])
@@ -48,7 +48,7 @@ describe("runner", () => {
       const enabled = vi.fn((_: string) => true)
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: { fn },
         enabled: { fn: enabled, context: alphaTask.result.api },
       })
@@ -66,7 +66,7 @@ describe("runner", () => {
       const enabled = vi.fn((_: string) => true)
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: { fn, context: alphaTask.result.api },
         enabled: { fn: enabled, context: alphaTask.result.api },
       })
@@ -82,7 +82,7 @@ describe("runner", () => {
     it("literal | run.fn", async () => {
       const fn = vi.fn<(_: string) => void>()
 
-      const betaTask = createTask({ name: "beta", run: { fn, context: literal("str") } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn, context: literal("str") } })
       const app = compose().step(betaTask)
 
       await run(app[Node$])
@@ -95,7 +95,7 @@ describe("runner", () => {
       const enabled = vi.fn((_: string) => true)
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: { fn },
         enabled: { fn: enabled, context: literal("str") },
       })
@@ -113,7 +113,7 @@ describe("runner", () => {
       const enabled = vi.fn((_: string) => true)
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: { fn, context: literal(7) },
         enabled: { fn: enabled, context: literal("str") },
       })
@@ -130,7 +130,7 @@ describe("runner", () => {
       const fn = vi.fn<(_: TaskStatus) => void>()
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: { fn, context: alphaTask.status },
       })
 
@@ -146,7 +146,7 @@ describe("runner", () => {
       const enabled = vi.fn((_: TaskStatus) => true)
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: { fn },
         enabled: { fn: enabled, context: alphaTask.status },
       })
@@ -170,7 +170,7 @@ describe("runner", () => {
       const error = new Error("bip-bop")
 
       const gammaTask = createTask({
-        name: "gamma",
+        meta: { name: "gamma" },
         run: {
           fn: () => {
             throw error
@@ -179,7 +179,7 @@ describe("runner", () => {
       })
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: { fn, context: { name: gammaTask.status, error: gammaTask.error } },
         enabled: { fn: enabled, context: { name: alphaTask.status, error: optional(alphaTask.error) } },
       })
@@ -198,7 +198,7 @@ describe("runner", () => {
       const fn = vi.fn<(__?: string) => void>()
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: { fn, context: optional(alphaTask.result.api) },
       })
 
@@ -214,7 +214,7 @@ describe("runner", () => {
       const enabled = vi.fn((_?: string) => true)
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: { fn },
         enabled: { fn: enabled, context: optional(alphaTask.result.api) },
       })
@@ -254,8 +254,8 @@ describe("runner", () => {
       let finished: "before-await" | "after-await" = "before-await"
 
       const task = {
-        a: createTask({ name: "a", run: { fn: () => lock.then(() => (finished = "after-await")) } }),
-        b: createTask({ name: "b", run: { fn: () => finished } }),
+        a: createTask({ meta: { name: "a" }, run: { fn: () => lock.then(() => (finished = "after-await")) } }),
+        b: createTask({ meta: { name: "b" }, run: { fn: () => finished } }),
       }
 
       beforeEach(() => (finished = "before-await"))
@@ -285,8 +285,8 @@ describe("runner", () => {
       const log: string[] = []
       const lock = new Promise<void>(vi.fn())
 
-      const taskA = createTask({ name: "a", run: { fn: () => (log.push("a"), lock) } })
-      const taskB = createTask({ name: "b", run: { fn: () => (log.push("b"), lock) } })
+      const taskA = createTask({ meta: { name: "a" }, run: { fn: () => (log.push("a"), lock) } })
+      const taskB = createTask({ meta: { name: "b" }, run: { fn: () => (log.push("b"), lock) } })
 
       const app = compose().step([taskA, taskB])
 
@@ -298,8 +298,8 @@ describe("runner", () => {
     })
 
     it("exposes concurrent tasks in scope", async () => {
-      const taskA = createTask({ name: "a", run: { fn: () => "a" } })
-      const taskB = createTask({ name: "b", run: { fn: () => "b" } })
+      const taskA = createTask({ meta: { name: "a" }, run: { fn: () => "a" } })
+      const taskB = createTask({ meta: { name: "b" }, run: { fn: () => "b" } })
 
       const app = compose().step([taskA, taskB])
 
@@ -314,7 +314,7 @@ describe("runner", () => {
     it("executes nested compose sequentially", async () => {
       const fn = vi.fn<(_: string) => void>()
 
-      const betaTask = createTask({ name: "beta", run: { fn, context: alphaTask.result.api } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn, context: alphaTask.result.api } })
 
       const inner = compose().step(alphaTask).step(betaTask)
       const outer = compose().step(inner)

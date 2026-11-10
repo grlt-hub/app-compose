@@ -34,8 +34,8 @@ describe("observer", () => {
     it("emits concurrent unit lifecycle events", async () => {
       const observe = vi.fn<ComposeObserver>()
 
-      const a = createTask({ name: "a", run: { fn: () => "a" } })
-      const b = createTask({ name: "b", run: { fn: () => "b" } })
+      const a = createTask({ meta: { name: "a" }, run: { fn: () => "a" } })
+      const b = createTask({ meta: { name: "b" }, run: { fn: () => "b" } })
 
       const app = compose.concurrent().observe(observe).step(a).step(b)
 
@@ -58,7 +58,7 @@ describe("observer", () => {
       const observe = vi.fn<ComposeObserver>()
       const meta = { name: "app" }
 
-      const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
+      const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
 
       const app = compose().observe(observe).meta(meta).step(task)
 
@@ -77,8 +77,8 @@ describe("observer", () => {
       const observe = vi.fn<ComposeObserver>()
       const meta = { name: "app" }
 
-      const a = createTask({ name: "a", run: { fn: () => "a" } })
-      const b = createTask({ name: "b", run: { fn: () => "b" } })
+      const a = createTask({ meta: { name: "a" }, run: { fn: () => "a" } })
+      const b = createTask({ meta: { name: "b" }, run: { fn: () => "b" } })
 
       const app = compose().observe(observe).meta(meta).step([a, b])
 
@@ -104,7 +104,7 @@ describe("observer", () => {
     })
 
     it("preserves node reference between enter and exit", async () => {
-      const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
+      const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
 
       const set = new WeakSet<ComposeNode.Any>()
 
@@ -131,8 +131,8 @@ describe("observer", () => {
 
   describe("bubbling", () => {
     it("isolates between seq branches", async () => {
-      const inside = createTask({ name: "inside", run: { fn: () => "in" } })
-      const outside = createTask({ name: "outside", run: { fn: () => "out" } })
+      const inside = createTask({ meta: { name: "inside" }, run: { fn: () => "in" } })
+      const outside = createTask({ meta: { name: "outside" }, run: { fn: () => "out" } })
 
       const map = new Map().set(inside, "inside").set(outside, "outside")
 
@@ -160,8 +160,8 @@ describe("observer", () => {
     })
 
     it("distinguishes same-compose branches", async () => {
-      const home = createTask({ name: "home", run: { fn: () => "home" } })
-      const about = createTask({ name: "about", run: { fn: () => "about" } })
+      const home = createTask({ meta: { name: "home" }, run: { fn: () => "home" } })
+      const about = createTask({ meta: { name: "about" }, run: { fn: () => "about" } })
 
       const page = compose().meta({ name: "page" })
       const branches = { home: page.step(home), about: page.step(about) }
@@ -217,7 +217,7 @@ describe("observer", () => {
 
       const observe = vi.fn<ComposeObserver>().mockThrow(boom)
 
-      const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
+      const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
 
       const scope = await compose().observe(observe).step(task).run()
 
@@ -231,7 +231,7 @@ describe("observer", () => {
       const boom = new Error("boom")
       const observe = vi.fn<ComposeObserver>().mockRejectedValue(boom)
 
-      const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
+      const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
 
       const scope = await compose().observe(observe).step(task).run()
       const status = scope.get(task.status)
@@ -243,7 +243,7 @@ describe("observer", () => {
 
   describe("scope", () => {
     it("exposes the result on run exit", async () => {
-      const task = createTask({ name: "alpha", run: { fn: () => "okay" } })
+      const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
       const observe = vi.fn<ComposeObserver>(({ scope }) => scope.get(task.result))
 
       await compose().observe(observe).step(task).run()
@@ -254,7 +254,7 @@ describe("observer", () => {
 
     it("exposes the error on run exit", async () => {
       const boom = new Error("boom")
-      const task = createTask({ name: "alpha", run: { fn: () => Promise.reject(boom) } })
+      const task = createTask({ meta: { name: "alpha" }, run: { fn: () => Promise.reject(boom) } })
       const observe = vi.fn<ComposeObserver>(({ scope }) => scope.get(task.error))
 
       await compose().observe(observe).step(task).run()

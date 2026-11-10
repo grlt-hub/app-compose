@@ -15,7 +15,7 @@ describe("debug — spot target", () => {
   })
 
   it("renders a shape spot derived from a single source", async () => {
-    const source = createTask({ name: "source", run: { fn: () => ({ env: "dev" as const }) } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: () => ({ env: "dev" as const }) } })
     const env = shape(source.result, (x) => x.env.toUpperCase())
 
     const dbg = debug(env)
@@ -26,8 +26,8 @@ describe("debug — spot target", () => {
   })
 
   it("renders a shape spot combining multiple sources", async () => {
-    const env = createTask({ name: "env", run: { fn: () => ({ host: "localhost" }) } })
-    const user = createTask({ name: "user", run: { fn: () => ({ id: 7 }) } })
+    const env = createTask({ meta: { name: "env" }, run: { fn: () => ({ host: "localhost" }) } })
+    const user = createTask({ meta: { name: "user" }, run: { fn: () => ({ id: 7 }) } })
 
     const summary = shape({ host: env.result.host, id: user.result.id }, ({ host, id }) => `${host}#${id}`)
 
@@ -39,7 +39,7 @@ describe("debug — spot target", () => {
   })
 
   it("renders a raw task result spot", async () => {
-    const source = createTask({ name: "source", run: { fn: () => ({ count: 42 }) } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: () => ({ count: 42 }) } })
 
     const dbg = debug(source.result)
 
@@ -49,7 +49,7 @@ describe("debug — spot target", () => {
   })
 
   it("renders a healthy spot alongside one with a missing source", async () => {
-    const ghost = createTask({ name: "ghost", run: { fn: () => "never runs" } })
+    const ghost = createTask({ meta: { name: "ghost" }, run: { fn: () => "never runs" } })
 
     const dbg = debug(literal("present"), ghost.result)
 

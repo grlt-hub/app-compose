@@ -4,7 +4,7 @@ import { createTask, createWire, tag } from "@runnable"
 import { describe, expect, it, vi } from "vitest"
 import { graph } from "../graph"
 
-const alphaTask = createTask({ name: "alpha", run: { fn: () => ({ value: true }) } })
+const alphaTask = createTask({ meta: { name: "alpha" }, run: { fn: () => ({ value: true }) } })
 
 describe("graph", () => {
   describe("tasks", () => {
@@ -25,7 +25,7 @@ describe("graph", () => {
     })
 
     it("missing dependency", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: alphaTask.result.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.result.value } })
 
       const app = compose().step(betaTask)
       const result = graph(app[Node$])
@@ -42,7 +42,7 @@ describe("graph", () => {
     })
 
     it("direct dependency on another task", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: alphaTask.result.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.result.value } })
 
       const app = compose().step(alphaTask).step(betaTask)
       const result = graph(app[Node$])
@@ -60,7 +60,10 @@ describe("graph", () => {
     })
 
     it("direct dependency on another task [optional]", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: optional(alphaTask.result.value) } })
+      const betaTask = createTask({
+        meta: { name: "beta" },
+        run: { fn: vi.fn(), context: optional(alphaTask.result.value) },
+      })
 
       const app = compose().step(alphaTask).step(betaTask)
       const result = graph(app[Node$])
@@ -78,7 +81,7 @@ describe("graph", () => {
     })
 
     it("dependency on a literal", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: literal(true) } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: literal(true) } })
 
       const app = compose().step(betaTask)
       const result = graph(app[Node$])
@@ -97,7 +100,7 @@ describe("graph", () => {
 
   describe("status", () => {
     it("task depends on another task's status", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: alphaTask.status } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.status } })
 
       const app = compose().step(alphaTask).step(betaTask)
       const result = graph(app[Node$])
@@ -115,7 +118,7 @@ describe("graph", () => {
     })
 
     it("task depends on another task's status [optional]", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: optional(alphaTask.status) } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: optional(alphaTask.status) } })
 
       const app = compose().step(alphaTask).step(betaTask)
       const result = graph(app[Node$])
@@ -136,7 +139,7 @@ describe("graph", () => {
   describe("tags", () => {
     it("dependency on a task via a tag", () => {
       const valueTag = tag<boolean>("value")
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: valueTag.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: valueTag.value } })
 
       const app = compose()
         .step(alphaTask)
@@ -175,7 +178,7 @@ describe("graph", () => {
 
     it("dependency on a task via a tag [optional]", () => {
       const valueTag = tag<boolean | undefined>("value")
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: optional(valueTag.value) } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: optional(valueTag.value) } })
 
       const app = compose()
         .step(alphaTask)
@@ -214,7 +217,7 @@ describe("graph", () => {
 
     it("task depends on a literal via tag", () => {
       const valueTag = tag<boolean>("value")
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: valueTag.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: valueTag.value } })
 
       const app = compose()
         .step(createWire({ from: literal(false), to: valueTag }))
@@ -247,7 +250,10 @@ describe("graph", () => {
 
   describe("optional", () => {
     it("optional missing dependency", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: optional(alphaTask.result.value) } })
+      const betaTask = createTask({
+        meta: { name: "beta" },
+        run: { fn: vi.fn(), context: optional(alphaTask.result.value) },
+      })
 
       const app = compose().step(betaTask)
       const result = graph(app[Node$])
@@ -269,7 +275,7 @@ describe("graph", () => {
       const fn = tag<() => void>("fn")
 
       const betaTask = createTask({
-        name: "beta",
+        meta: { name: "beta" },
         run: {
           context: { value: alphaTask.result.value, fn: optional(fn.value) },
           fn: vi.fn(),
@@ -314,7 +320,7 @@ describe("graph", () => {
 
   describe("tree structure", () => {
     it("graphs a named concurrent unit with an inline group", () => {
-      const beta = createTask({ name: "beta", run: { fn: vi.fn } })
+      const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn } })
 
       const app = compose.concurrent().meta({ name: "app" }).step(alphaTask).step([beta])
 
@@ -344,7 +350,7 @@ describe("graph", () => {
     })
 
     it("produces a con node for concurrent step", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn() } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn() } })
 
       const app = compose().step([alphaTask, betaTask])
 
@@ -379,7 +385,7 @@ describe("graph", () => {
     })
 
     it("produces nested seq node with nested compose", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: alphaTask.result.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.result.value } })
 
       const inner = compose().step(alphaTask).step(betaTask)
       const app = compose().step(inner)
@@ -414,7 +420,7 @@ describe("graph", () => {
     })
 
     it("exposes meta name", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: alphaTask.result.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.result.value } })
 
       const app = compose()
         .meta({ name: "root" })
@@ -447,10 +453,10 @@ describe("graph", () => {
     })
 
     it("identifies concurrent seq nodes graph independently", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: alphaTask.result.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.result.value } })
 
-      const gammaTask = createTask({ name: "gamma", run: { fn: vi.fn() } })
-      const deltaTask = createTask({ name: "delta", run: { fn: vi.fn(), context: gammaTask.result.value } })
+      const gammaTask = createTask({ meta: { name: "gamma" }, run: { fn: vi.fn() } })
+      const deltaTask = createTask({ meta: { name: "delta" }, run: { fn: vi.fn(), context: gammaTask.result.value } })
 
       const app = compose().step([
         compose().meta({ name: "left" }).step(alphaTask).step(betaTask),
@@ -511,7 +517,7 @@ describe("graph", () => {
     })
 
     it("marks guard-failing dependency on con-neighbor as missing", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: alphaTask.result.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.result.value } })
 
       const app = compose().step([alphaTask, betaTask])
       const result = graph(app[Node$])
@@ -545,7 +551,10 @@ describe("graph", () => {
     })
 
     it("omits optional dependency on a con-neighbor", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: optional(alphaTask.result.value) } })
+      const betaTask = createTask({
+        meta: { name: "beta" },
+        run: { fn: vi.fn(), context: optional(alphaTask.result.value) },
+      })
 
       const app = compose().step([alphaTask, betaTask])
       const result = graph(app[Node$])
@@ -571,7 +580,7 @@ describe("graph", () => {
     })
 
     it("isolates scope across concurrent branches (deep)", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: alphaTask.result.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.result.value } })
 
       const app = compose().step([compose().step(alphaTask), compose().step(betaTask)])
       const result = graph(app[Node$])
@@ -617,7 +626,7 @@ describe("graph", () => {
     })
 
     it("exposes con writes to a subsequent seq step", () => {
-      const betaTask = createTask({ name: "beta", run: { fn: vi.fn(), context: alphaTask.result.value } })
+      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.result.value } })
 
       const app = compose().step([alphaTask]).step(betaTask)
       const result = graph(app[Node$])
@@ -653,8 +662,8 @@ describe("graph", () => {
     it("double-applies autoincr id to guard-failing duplicated run-steps", () => {
       /* we're okay that guard-failing `app` produces illogical IDs */
 
-      const a = createTask({ name: "a", run: { fn: vi.fn() } })
-      const b = createTask({ name: "b", run: { fn: vi.fn() } })
+      const a = createTask({ meta: { name: "a" }, run: { fn: vi.fn() } })
+      const b = createTask({ meta: { name: "b" }, run: { fn: vi.fn() } })
 
       const app = compose().step([compose().step(a).step(b), compose().step(b).step(a)])
       const result = graph(app[Node$])
@@ -717,8 +726,8 @@ describe("graph", () => {
       const a = tag<number>("a")
       const b = tag<string>("b")
 
-      const taskA = createTask({ name: "useA", run: { fn: vi.fn(), context: a.value } })
-      const taskB = createTask({ name: "useB", run: { fn: vi.fn(), context: b.value } })
+      const taskA = createTask({ meta: { name: "useA" }, run: { fn: vi.fn(), context: a.value } })
+      const taskB = createTask({ meta: { name: "useB" }, run: { fn: vi.fn(), context: b.value } })
 
       const wire = createWire({ from: literal({ a: 1, b: "x" }), to: { a, b } })
       const app = compose().step(wire).step([taskA, taskB])
