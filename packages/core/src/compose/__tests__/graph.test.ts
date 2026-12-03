@@ -162,7 +162,7 @@ describe("graph", () => {
 
       const app = compose()
         .step(alphaTask)
-        .step(createWire({ meta: { name: "value" }, from: alphaTask.result.value, to: valueTag }))
+        .step(createWire({ meta: { name: "value" }, source: alphaTask.result.value, target: valueTag }))
         .step(betaTask)
 
       const result = graph(app[Node$])
@@ -204,7 +204,7 @@ describe("graph", () => {
 
       const app = compose()
         .step(alphaTask)
-        .step(createWire({ meta: { name: "value" }, from: optional(alphaTask.result.value), to: valueTag }))
+        .step(createWire({ meta: { name: "value" }, source: optional(alphaTask.result.value), target: valueTag }))
         .step(betaTask)
 
       const result = graph(app[Node$])
@@ -245,7 +245,7 @@ describe("graph", () => {
       const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: valueTag.value } })
 
       const app = compose()
-        .step(createWire({ meta: { name: "value" }, from: literal(false), to: valueTag }))
+        .step(createWire({ meta: { name: "value" }, source: literal(false), target: valueTag }))
         .step(betaTask)
 
       const result = graph(app[Node$])
@@ -311,7 +311,7 @@ describe("graph", () => {
 
       const app = compose()
         .step(alphaTask)
-        .step(createWire({ meta: { name: "fn" }, from: literal(vi.fn()), to: fn }))
+        .step(createWire({ meta: { name: "fn" }, source: literal(vi.fn()), target: fn }))
         .step(betaTask)
 
       const result = graph(app[Node$])
@@ -745,7 +745,7 @@ describe("graph", () => {
       const taskA = createTask({ meta: { name: "useA" }, run: { fn: vi.fn(), context: a.value } })
       const taskB = createTask({ meta: { name: "useB" }, run: { fn: vi.fn(), context: b.value } })
 
-      const wire = createWire({ meta: { name: "multitask" }, from: literal({ a: 1, b: "x" }), to: { a, b } })
+      const wire = createWire({ meta: { name: "multitask" }, source: literal({ a: 1, b: "x" }), target: { a, b } })
       const app = compose().step(wire).step([taskA, taskB])
 
       const result = graph(app[Node$])

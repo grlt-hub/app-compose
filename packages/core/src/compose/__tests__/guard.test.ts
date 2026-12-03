@@ -18,8 +18,8 @@ describe("duplicate guard", () => {
   describe("calls error on duplicate wire", () => {
     it("in the same step (concurrent)", () => {
       const app = compose().step([
-        createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha }),
-        createWire({ meta: { name: "alpha" }, from: literal(2), to: alpha }),
+        createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }),
+        createWire({ meta: { name: "alpha" }, source: literal(2), target: alpha }),
       ])
 
       guard(app[Node$])
@@ -30,8 +30,8 @@ describe("duplicate guard", () => {
 
     it("in different steps (sequential)", () => {
       const app = compose()
-        .step(createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha }))
-        .step(createWire({ meta: { name: "alpha" }, from: literal(2), to: alpha }))
+        .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
+        .step(createWire({ meta: { name: "alpha" }, source: literal(2), target: alpha }))
 
       guard(app[Node$])
 
@@ -63,11 +63,11 @@ describe("duplicate guard", () => {
   it("provides rich path", () => {
     const app = compose()
       .meta({ name: "MyApp" })
-      .step(createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha }))
+      .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
       .step([
         compose()
           .meta({ name: "Layout" })
-          .step(createWire({ meta: { name: "alpha" }, from: literal(2), to: alpha })),
+          .step(createWire({ meta: { name: "alpha" }, source: literal(2), target: alpha })),
       ])
 
     guard(app[Node$])
@@ -83,7 +83,7 @@ describe("duplicate guard", () => {
     const task = createTask({ meta: { name: "beta" }, run: { fn, context: alpha.value } })
 
     const app = compose()
-      .step(createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha }))
+      .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
       .step(task)
 
     guard(app[Node$])
@@ -125,7 +125,7 @@ describe("unsatisfied guard", () => {
     const alpha = tag<number>("alpha")
     const beta = tag<number>("beta")
 
-    const app = compose().step(createWire({ meta: { name: "beta" }, from: alpha.value, to: beta }))
+    const app = compose().step(createWire({ meta: { name: "beta" }, source: alpha.value, target: beta }))
 
     guard(app[Node$])
 
@@ -138,7 +138,7 @@ describe("unsatisfied guard", () => {
     const provider = createTask({ meta: { name: "alpha" }, run: { fn: () => 0 } })
     const intermediate = tag<string>("beta")
 
-    const app = compose().step(createWire({ meta: { name: "beta" }, from: provider.status, to: intermediate }))
+    const app = compose().step(createWire({ meta: { name: "beta" }, source: provider.status, target: intermediate }))
 
     guard(app[Node$])
 
@@ -155,7 +155,7 @@ describe("unsatisfied guard", () => {
 
     const app = compose().step([
       compose()
-        .step(createWire({ meta: { name: "alpha" }, from: literal(1), to: provider }))
+        .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: provider }))
         .step(taskA),
       compose().step(taskB),
     ])
@@ -169,7 +169,7 @@ describe("unsatisfied guard", () => {
 
   it("rejects dependencies between concurrent unit members", () => {
     const provider = tag<number>("alpha")
-    const wire = createWire({ meta: { name: "alpha" }, from: literal(1), to: provider })
+    const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: provider })
     const task = createTask({ meta: { name: "beta" }, run: { fn, context: provider.value } })
 
     const app = compose.concurrent().branch(wire).branch(task)
@@ -200,7 +200,7 @@ describe("unsatisfied guard", () => {
 
     it("only reports missing dependencies for the task", () => {
       const app = compose()
-        .step(createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha }))
+        .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
         .step(task)
 
       guard(app[Node$])
@@ -231,7 +231,7 @@ describe("unsatisfied guard", () => {
       const provider = tag<number>("alpha")
 
       const consumer = createTask({ meta: { name: "beta" }, run: { fn, context: provider.value } })
-      const wire = createWire({ meta: { name: "alpha" }, from: literal(1), to: provider })
+      const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: provider })
 
       const app = compose().step(wire).step(consumer)
 
@@ -248,7 +248,7 @@ describe("unsatisfied guard", () => {
       const context = { a: a.value, b: b.value }
 
       const consumer = createTask({ meta: { name: "gamma" }, run: { fn: vi.fn(), context } })
-      const wire = createWire({ meta: { name: "omega" }, from: literal({ a: 1, b: "x" }), to: { a, b } })
+      const wire = createWire({ meta: { name: "omega" }, source: literal({ a: 1, b: "x" }), target: { a, b } })
 
       const app = compose().step(wire).step(consumer)
 
@@ -277,7 +277,7 @@ describe("unused guard", () => {
   const alpha = tag<number>("alpha")
 
   it("warns on unused wire (seq)", () => {
-    const node = compose().step(createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha }))
+    const node = compose().step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
 
     guard(node[Node$])
 
@@ -291,8 +291,8 @@ describe("unused guard", () => {
 
     const node = compose()
       .step([
-        createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha }),
-        createWire({ meta: { name: "alpha" }, from: literal(2), to: beta }),
+        createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }),
+        createWire({ meta: { name: "alpha" }, source: literal(2), target: beta }),
       ])
       .step(task)
 
@@ -307,7 +307,7 @@ describe("unused guard", () => {
     const b = tag<string>("b")
 
     const consumer = createTask({ meta: { name: "gamma" }, run: { fn: vi.fn(), context: a.value } })
-    const wire = createWire({ meta: { name: "omega" }, from: literal({ a: 1, b: "x" }), to: { a, b } })
+    const wire = createWire({ meta: { name: "omega" }, source: literal({ a: 1, b: "x" }), target: { a, b } })
 
     const app = compose().step(wire).step(consumer)
 
@@ -322,7 +322,7 @@ describe("unused guard", () => {
       .step(
         compose()
           .meta({ name: "Layout" })
-          .step(createWire({ meta: { name: "alpha" }, from: literal(2), to: alpha })),
+          .step(createWire({ meta: { name: "alpha" }, source: literal(2), target: alpha })),
       )
 
     guard(node[Node$])
