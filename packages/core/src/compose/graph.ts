@@ -1,19 +1,18 @@
+import type { RunnableMeta } from "@runnable"
 import { createAnalyzer } from "./analyze"
-import { Children$, type ComposableKind, type ComposeNode } from "./definition"
+import { Children$, type ComposableKind, type ComposeNode, type ReadonlyMeta } from "./definition"
 
 type EntryID = number
 
 type Scope = Map<symbol, EntryID>
 const Scope = Map<symbol, EntryID>
 
-type GraphExecutionMeta = { name?: string }
-type GraphRunMeta = { name: string; kind: ComposableKind }
 type GraphRunDeps = { required: EntryID[]; optional: EntryID[] }
 
 type GraphNode =
-  | { type: "con"; meta: GraphExecutionMeta; children: GraphNode[] }
-  | { type: "seq"; meta: GraphExecutionMeta; children: GraphNode[] }
-  | { type: "run"; meta: GraphRunMeta; id: EntryID; dependencies: GraphRunDeps }
+  | { type: "con"; meta: ReadonlyMeta; children: GraphNode[] }
+  | { type: "seq"; meta: ReadonlyMeta; children: GraphNode[] }
+  | { type: "run"; meta: Readonly<RunnableMeta>; kind: ComposableKind; id: EntryID; dependencies: GraphRunDeps }
 
 type GraphState = { node: GraphNode; wrote: Scope }
 
@@ -23,13 +22,14 @@ const graph = (root: ComposeNode.Any): GraphNode => {
   const analyzer = createAnalyzer()
 
   const toRun = (current: ComposeNode.Run, outer: Scope): GraphState => {
-    const { type, display, writes, dependencies } = analyzer.get(current.runnable)
+    const { type: kind, writes, dependencies } = analyzer.get(current.runnable)
 
     const wrote = writes.reduce((acc, sym) => acc.set(sym, entryID), new Scope())
 
     const node: GraphNode = {
       type: "run",
-      meta: { name: display.name, kind: type },
+      kind,
+      meta: current.runnable.meta,
       id: entryID++,
       dependencies: {
         required: Array.from(dependencies.required, (id) => outer.get(id) ?? -1),
@@ -46,7 +46,7 @@ const graph = (root: ComposeNode.Any): GraphNode => {
     const visit = visitorOn(outer, [wrote]) // run isolated, on outer only
     const children = current[Children$].map(visit)
 
-    return { node: { type: "con", meta: { name: current.meta.name }, children }, wrote }
+    return { node: { type: "con", meta: current.meta, children }, wrote }
   }
 
   const toSeq = (current: ComposeNode.Seq, outer: Scope): GraphState => {
@@ -56,7 +56,7 @@ const graph = (root: ComposeNode.Any): GraphNode => {
     const visit = visitorOn(local, [local, wrote]) // run on shared local scope
     const children = current[Children$].map(visit)
 
-    return { node: { type: "seq", meta: { name: current.meta.name }, children }, wrote }
+    return { node: { type: "seq", meta: current.meta, children }, wrote }
   }
 
   /** using `local`, traverse `node` and update `into` scopes */

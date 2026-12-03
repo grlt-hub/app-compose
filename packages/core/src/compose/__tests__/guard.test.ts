@@ -172,7 +172,7 @@ describe("unsatisfied guard", () => {
     const wire = createWire({ meta: { name: "alpha" }, from: literal(1), to: provider })
     const task = createTask({ meta: { name: "beta" }, run: { fn, context: provider.value } })
 
-    const app = compose.concurrent().step(wire).step(task)
+    const app = compose.concurrent().branch(wire).branch(task)
 
     guard(app[Node$])
 

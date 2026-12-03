@@ -1,81 +1,64 @@
-import { Execute$, type Runnable } from "@runnable"
+import { Execute$ } from "@runnable"
 import { LIBRARY_NAME } from "@shared"
-import type { ComposeObserver } from "./observer"
-import { Children$, Observer$, type ComposeNode, type ReadonlyMeta, type Scope } from "./definition"
-import { graph, type GraphNode } from "./graph"
+import { Node$, type Builder, type Composable, type Composer } from "./composer"
+import { Children$, Observer$, type ComposeNode, type ReadonlyMeta } from "./definition"
+import { graph } from "./graph"
 import { createGuard, type GuardHandler } from "./guard"
 import { run } from "./runner"
 
-const Node$ = Symbol("$node")
+type Container = ComposeNode.Seq | ComposeNode.Con
 
 const EMPTY_META: ReadonlyMeta = Object.freeze({})
 
-type Composable = Composer | Runnable
+const compose = (): Composer.Seq => seq({ type: "seq", meta: EMPTY_META, [Children$]: [], [Observer$]: [] })
+compose.concurrent = (): Composer.Con => con({ type: "con", meta: EMPTY_META, [Children$]: [], [Observer$]: [] })
 
-/**
- * A static description of application contents and their execution order.
- */
-type Composer = {
-  /**
-   * @private
-   * @internal
-   */
-  [Node$]: ComposeNode.Seq | ComposeNode.Con
+const seq = (node: ComposeNode.Seq): Composer.Seq => {
+  const base = buildSeq(node)
 
-  run: () => Promise<Scope>
+  return {
+    ...base,
 
-  /**
-   * Strictly check the app's configuration without running it.
-   */
-  guard: () => void
-  /**
-   * Generate a plain-data tree of the app's configuration as graph of
-   * steps and their data dependencies.
-   */
-  graph: () => GraphNode
+    step: (arg) => {
+      const child: ComposeNode.Any = Array.isArray(arg)
+        ? { type: "con", meta: EMPTY_META, [Children$]: arg.map((entry) => toNode(entry, "step")), [Observer$]: [] }
+        : toNode(arg, "step")
 
-  /**
-   * Attach extra metadata.
-   */
-  meta: (meta: ReadonlyMeta) => Composer
-  /**
-   * Register an observer for lifecycle events of this and every nested {@linkcode Composer}.
-   */
-  observe: (observer: ComposeObserver) => Composer
-
-  /**
-   * Chain a step of work into this {@linkcode Composer}.
-   *
-   * Sequence of {@linkcode Composable}s run one after another, and
-   * entries in array run concurrently.
-   */
-  step: (compose: Composable | Composable[]) => Composer
+      return seq({ ...node, [Children$]: [...node[Children$], child] })
+    },
+  }
 }
 
-const toNode = (arg: Composable): ComposeNode.Any => {
+const con = (node: ComposeNode.Con): Composer.Con => {
+  const base = buildCon(node)
+  return {
+    ...base,
+
+    branch: (arg) => {
+      const child = toNode(arg, "branch")
+
+      return con({ ...node, [Children$]: [...node[Children$], child] })
+    },
+  }
+}
+
+const toNode = (arg: Composable, method: "step" | "branch"): ComposeNode.Any => {
   if (Node$ in arg /* already a node */) return arg[Node$]
   else if (Execute$ in arg /* executable node */) return { type: "run", runnable: arg }
-  else throw new Error(`${LIBRARY_NAME} Invalid argument passed to step.`)
+  else throw new Error(`${LIBRARY_NAME} Invalid argument passed to ${method}.`)
 }
 
 const raiseOnGuard = (message: string): never => {
   throw new Error(message)
 }
 
-const builder = (node: ComposeNode.Seq | ComposeNode.Con): Composer => {
-  return {
+const builder =
+  <N extends Container, T>(build: (node: N) => T) =>
+  (node: N): Builder<T> => ({
     [Node$]: node,
 
-    meta: (meta) => builder({ ...node, meta: { ...node.meta, ...meta } }),
-    observe: (fn) => builder({ ...node, [Observer$]: [...node[Observer$], fn] }),
-
-    step: (arg) => {
-      const child: ComposeNode.Any = Array.isArray(arg)
-        ? { type: "con", meta: EMPTY_META, [Children$]: arg.map(toNode), [Observer$]: [] }
-        : toNode(arg)
-
-      return builder({ ...node, [Children$]: [...node[Children$], child] })
-    },
+    meta: (meta) => build({ ...node, meta: Object.freeze({ ...node.meta, ...meta }) }),
+    observe: (fn) => build({ ...node, [Observer$]: [...node[Observer$], fn] }),
 
     run: () => {
       const handler: GuardHandler = { warn: (message) => console.warn(LIBRARY_NAME, message), error: raiseOnGuard }
@@ -92,10 +75,9 @@ const builder = (node: ComposeNode.Seq | ComposeNode.Con): Composer => {
     },
 
     graph: () => graph(node),
-  }
-}
+  })
 
-const compose = (): Composer => builder({ type: "seq", meta: EMPTY_META, [Children$]: [], [Observer$]: [] })
-compose.concurrent = (): Composer => builder({ type: "con", meta: EMPTY_META, [Children$]: [], [Observer$]: [] })
+const buildSeq = builder(seq)
+const buildCon = builder(con)
 
-export { compose, Node$, type Composable, type Composer }
+export { compose }

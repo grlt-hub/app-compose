@@ -50,7 +50,7 @@ const createTask = <Result, RunContext = void, EnabledContext = void>(
 
   const runnable: RunnableInternal<ExecutionResult> & Task<Result> = {
     kind: "task",
-    meta: config.meta,
+    meta: Object.freeze(config.meta),
 
     result: reference.lensed<Result>(id.result),
     status: reference<TaskStatus>(id.status),

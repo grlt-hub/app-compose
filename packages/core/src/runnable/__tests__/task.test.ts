@@ -11,6 +11,14 @@ describe("task", () => {
 
       expect(task.meta).toBe(meta)
     })
+
+    it("freezes the supplied metadata", () => {
+      const task = createTask({ meta: { name: "test" }, run: { fn: () => null } })
+
+      const frozen = Object.isFrozen(task.meta)
+
+      expect(frozen).toBe(true)
+    })
   })
 
   describe("execute.context", () => {
