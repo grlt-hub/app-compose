@@ -7,6 +7,25 @@ import { graph } from "../graph"
 const alphaTask = createTask({ meta: { name: "alpha" }, run: { fn: () => ({ value: true }) } })
 
 describe("graph", () => {
+  describe("meta", () => {
+    it.each([
+      { type: "seq", create: compose },
+      { type: "con", create: compose.concurrent },
+    ])("preserves $type metadata", ({ create }) => {
+      const app = create().meta({ name: "app" })
+
+      const result = app.graph()
+
+      expect(result.meta).toBe(app[Node$].meta)
+    })
+
+    it("preserves runnable metadata", () => {
+      const result = graph({ type: "run", runnable: alphaTask })
+
+      expect(result.meta).toBe(alphaTask.meta)
+    })
+  })
+
   describe("tasks", () => {
     it("zero dependencies", () => {
       const app = compose().step(alphaTask)
@@ -15,9 +34,9 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
-          { type: "run", id: 0, meta: { name: "alpha", kind: "task" }, dependencies: { required: [], optional: [] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
         ],
       }
 
@@ -32,9 +51,9 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
-          { type: "run", id: 0, meta: { name: "beta", kind: "task" }, dependencies: { required: [-1], optional: [] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "beta" }, dependencies: { required: [-1], optional: [] } },
         ],
       }
 
@@ -49,10 +68,10 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
-          { type: "run", id: 0, meta: { name: "alpha", kind: "task" }, dependencies: { required: [], optional: [] } },
-          { type: "run", id: 1, meta: { name: "beta", kind: "task" }, dependencies: { required: [0], optional: [] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { required: [0], optional: [] } },
         ],
       }
 
@@ -70,10 +89,10 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
-          { type: "run", id: 0, meta: { name: "alpha", kind: "task" }, dependencies: { required: [], optional: [] } },
-          { type: "run", id: 1, meta: { name: "beta", kind: "task" }, dependencies: { required: [], optional: [0] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { required: [], optional: [0] } },
         ],
       }
 
@@ -88,9 +107,9 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
-          { type: "run", id: 0, meta: { name: "beta", kind: "task" }, dependencies: { required: [], optional: [] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "beta" }, dependencies: { required: [], optional: [] } },
         ],
       }
 
@@ -107,10 +126,10 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
-          { type: "run", id: 0, meta: { name: "alpha", kind: "task" }, dependencies: { required: [], optional: [] } },
-          { type: "run", id: 1, meta: { name: "beta", kind: "task" }, dependencies: { required: [0], optional: [] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { required: [0], optional: [] } },
         ],
       }
 
@@ -125,10 +144,10 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
-          { type: "run", id: 0, meta: { name: "alpha", kind: "task" }, dependencies: { required: [], optional: [] } },
-          { type: "run", id: 1, meta: { name: "beta", kind: "task" }, dependencies: { required: [], optional: [0] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { required: [], optional: [0] } },
         ],
       }
 
@@ -150,24 +169,27 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "run",
+            kind: "task",
             id: 0,
-            meta: { name: "alpha", kind: "task" },
+            meta: { name: "alpha" },
             dependencies: { required: [], optional: [] },
           },
           {
             type: "run",
+            kind: "wire",
             id: 1,
-            meta: { name: "value", kind: "wire" },
+            meta: { name: "value" },
             dependencies: { required: [0], optional: [] },
           },
           {
             type: "run",
+            kind: "task",
             id: 2,
-            meta: { name: "beta", kind: "task" },
+            meta: { name: "beta" },
             dependencies: { required: [1], optional: [] },
           },
         ],
@@ -189,24 +211,27 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "run",
+            kind: "task",
             id: 0,
-            meta: { name: "alpha", kind: "task" },
+            meta: { name: "alpha" },
             dependencies: { required: [], optional: [] },
           },
           {
             type: "run",
+            kind: "wire",
             id: 1,
-            meta: { name: "value", kind: "wire" },
+            meta: { name: "value" },
             dependencies: { required: [], optional: [0] },
           },
           {
             type: "run",
+            kind: "task",
             id: 2,
-            meta: { name: "beta", kind: "task" },
+            meta: { name: "beta" },
             dependencies: { required: [], optional: [1] },
           },
         ],
@@ -227,18 +252,20 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "run",
+            kind: "wire",
             id: 0,
-            meta: { name: "value", kind: "wire" },
+            meta: { name: "value" },
             dependencies: { required: [], optional: [] },
           },
           {
             type: "run",
+            kind: "task",
             id: 1,
-            meta: { name: "beta", kind: "task" },
+            meta: { name: "beta" },
             dependencies: { required: [0], optional: [] },
           },
         ],
@@ -260,9 +287,9 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
-          { type: "run", meta: { name: "beta", kind: "task" }, id: 0, dependencies: { required: [], optional: [] } },
+          { type: "run", kind: "task", meta: { name: "beta" }, id: 0, dependencies: { required: [], optional: [] } },
         ],
       }
 
@@ -291,24 +318,27 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "run",
+            kind: "task",
             id: 0,
-            meta: { name: "alpha", kind: "task" },
+            meta: { name: "alpha" },
             dependencies: { required: [], optional: [] },
           },
           {
             type: "run",
+            kind: "wire",
             id: 1,
-            meta: { name: "fn", kind: "wire" },
+            meta: { name: "fn" },
             dependencies: { required: [], optional: [] },
           },
           {
             type: "run",
+            kind: "task",
             id: 2,
-            meta: { name: "beta", kind: "task" },
+            meta: { name: "beta" },
             dependencies: { required: [0], optional: [1] },
           },
         ],
@@ -319,10 +349,10 @@ describe("graph", () => {
   })
 
   describe("tree structure", () => {
-    it("graphs a named concurrent unit with an inline group", () => {
+    it("graphs a named concurrent unit with a nested group", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn } })
 
-      const app = compose.concurrent().meta({ name: "app" }).step(alphaTask).step([beta])
+      const app = compose.concurrent().meta({ name: "app" }).branch(alphaTask).branch(compose.concurrent().branch(beta))
 
       const result = app.graph()
 
@@ -330,15 +360,16 @@ describe("graph", () => {
         type: "con",
         meta: { name: "app" },
         children: [
-          { type: "run", id: 0, meta: { name: "alpha", kind: "task" }, dependencies: { required: [], optional: [] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
           {
             type: "con",
-            meta: { name: undefined },
+            meta: {},
             children: [
               {
                 type: "run",
+                kind: "task",
                 id: 1,
-                meta: { name: "beta", kind: "task" },
+                meta: { name: "beta" },
                 dependencies: { required: [], optional: [] },
               },
             ],
@@ -358,22 +389,24 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "con",
-            meta: { name: undefined },
+            meta: {},
             children: [
               {
                 type: "run",
+                kind: "task",
                 id: 0,
-                meta: { name: "alpha", kind: "task" },
+                meta: { name: "alpha" },
                 dependencies: { required: [], optional: [] },
               },
               {
                 type: "run",
+                kind: "task",
                 id: 1,
-                meta: { name: "beta", kind: "task" },
+                meta: { name: "beta" },
                 dependencies: { required: [], optional: [] },
               },
             ],
@@ -393,55 +426,24 @@ describe("graph", () => {
       const result = graph(app[Node$])
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "seq",
-            meta: { name: undefined },
+            meta: {},
             children: [
               {
                 type: "run",
+                kind: "task",
                 id: 0,
-                meta: { name: "alpha", kind: "task" },
+                meta: { name: "alpha" },
                 dependencies: { required: [], optional: [] },
               },
               {
                 type: "run",
+                kind: "task",
                 id: 1,
-                meta: { name: "beta", kind: "task" },
-                dependencies: { required: [0], optional: [] },
-              },
-            ],
-          },
-        ],
-      }
-
-      expect(result).toStrictEqual(expected)
-    })
-
-    it("exposes meta name", () => {
-      const betaTask = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alphaTask.result.value } })
-
-      const app = compose()
-        .meta({ name: "root" })
-        .step(alphaTask)
-        .step(compose().meta({ name: "inner" }).step(betaTask))
-
-      const result = graph(app[Node$])
-
-      const expected = {
-        type: "seq",
-        meta: { name: "root" },
-        children: [
-          { type: "run", id: 0, meta: { name: "alpha", kind: "task" }, dependencies: { required: [], optional: [] } },
-          {
-            type: "seq",
-            meta: { name: "inner" },
-            children: [
-              {
-                type: "run",
-                id: 1,
-                meta: { name: "beta", kind: "task" },
+                meta: { name: "beta" },
                 dependencies: { required: [0], optional: [] },
               },
             ],
@@ -466,11 +468,11 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "con",
-            meta: { name: undefined },
+            meta: {},
             children: [
               {
                 type: "seq",
@@ -478,14 +480,16 @@ describe("graph", () => {
                 children: [
                   {
                     type: "run",
+                    kind: "task",
                     id: 0,
-                    meta: { name: "alpha", kind: "task" },
+                    meta: { name: "alpha" },
                     dependencies: { required: [], optional: [] },
                   },
                   {
                     type: "run",
+                    kind: "task",
                     id: 1,
-                    meta: { name: "beta", kind: "task" },
+                    meta: { name: "beta" },
                     dependencies: { required: [0], optional: [] },
                   },
                 ],
@@ -496,14 +500,16 @@ describe("graph", () => {
                 children: [
                   {
                     type: "run",
+                    kind: "task",
                     id: 2,
-                    meta: { name: "gamma", kind: "task" },
+                    meta: { name: "gamma" },
                     dependencies: { required: [], optional: [] },
                   },
                   {
                     type: "run",
+                    kind: "task",
                     id: 3,
-                    meta: { name: "delta", kind: "task" },
+                    meta: { name: "delta" },
                     dependencies: { required: [2], optional: [] },
                   },
                 ],
@@ -524,22 +530,24 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "con",
-            meta: { name: undefined },
+            meta: {},
             children: [
               {
                 type: "run",
+                kind: "task",
                 id: 0,
-                meta: { name: "alpha", kind: "task" },
+                meta: { name: "alpha" },
                 dependencies: { required: [], optional: [] },
               },
               {
                 type: "run",
+                kind: "task",
                 id: 1,
-                meta: { name: "beta", kind: "task" },
+                meta: { name: "beta" },
                 dependencies: { required: [-1], optional: [] },
               },
             ],
@@ -563,14 +571,14 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "con",
-            meta: { name: undefined },
+            meta: {},
             children: [
-              { type: "run", id: 0, meta: { name: "alpha", kind: "task" }, dependencies: empty },
-              { type: "run", id: 1, meta: { name: "beta", kind: "task" }, dependencies: empty },
+              { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: empty },
+              { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: empty },
             ],
           },
         ],
@@ -587,32 +595,34 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "con",
-            meta: { name: undefined },
+            meta: {},
             children: [
               {
                 type: "seq",
-                meta: { name: undefined },
+                meta: {},
                 children: [
                   {
                     type: "run",
+                    kind: "task",
                     id: 0,
-                    meta: { name: "alpha", kind: "task" },
+                    meta: { name: "alpha" },
                     dependencies: { required: [], optional: [] },
                   },
                 ],
               },
               {
                 type: "seq",
-                meta: { name: undefined },
+                meta: {},
                 children: [
                   {
                     type: "run",
+                    kind: "task",
                     id: 1,
-                    meta: { name: "beta", kind: "task" },
+                    meta: { name: "beta" },
                     dependencies: { required: [-1], optional: [] },
                   },
                 ],
@@ -633,24 +643,26 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "con",
-            meta: { name: undefined },
+            meta: {},
             children: [
               {
                 type: "run",
+                kind: "task",
                 id: 0,
-                meta: { name: "alpha", kind: "task" },
+                meta: { name: "alpha" },
                 dependencies: { required: [], optional: [] },
               },
             ],
           },
           {
             type: "run",
+            kind: "task",
             id: 1,
-            meta: { name: "beta", kind: "task" },
+            meta: { name: "beta" },
             dependencies: { required: [0], optional: [] },
           },
         ],
@@ -670,44 +682,48 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "con",
-            meta: { name: undefined },
+            meta: {},
             children: [
               {
                 type: "seq",
-                meta: { name: undefined },
+                meta: {},
                 children: [
                   {
                     type: "run",
+                    kind: "task",
                     id: 0,
-                    meta: { name: "a", kind: "task" },
+                    meta: { name: "a" },
                     dependencies: { required: [], optional: [] },
                   },
                   {
                     type: "run",
+                    kind: "task",
                     id: 1,
-                    meta: { name: "b", kind: "task" },
+                    meta: { name: "b" },
                     dependencies: { required: [], optional: [] },
                   },
                 ],
               },
               {
                 type: "seq",
-                meta: { name: undefined },
+                meta: {},
                 children: [
                   {
                     type: "run",
+                    kind: "task",
                     id: 2,
-                    meta: { name: "b", kind: "task" },
+                    meta: { name: "b" },
                     dependencies: { required: [], optional: [] },
                   },
                   {
                     type: "run",
+                    kind: "task",
                     id: 3,
-                    meta: { name: "a", kind: "task" },
+                    meta: { name: "a" },
                     dependencies: { required: [], optional: [] },
                   },
                 ],
@@ -736,28 +752,31 @@ describe("graph", () => {
 
       const expected = {
         type: "seq",
-        meta: { name: undefined },
+        meta: {},
         children: [
           {
             type: "run",
+            kind: "wire",
             id: 0,
-            meta: { name: "multitask", kind: "wire" },
+            meta: { name: "multitask" },
             dependencies: { required: [], optional: [] },
           },
           {
             type: "con",
-            meta: { name: undefined },
+            meta: {},
             children: [
               {
                 type: "run",
+                kind: "task",
                 id: 1,
-                meta: { name: "useA", kind: "task" },
+                meta: { name: "useA" },
                 dependencies: { required: [0], optional: [] },
               },
               {
                 type: "run",
+                kind: "task",
                 id: 2,
-                meta: { name: "useB", kind: "task" },
+                meta: { name: "useB" },
                 dependencies: { required: [0], optional: [] },
               },
             ],

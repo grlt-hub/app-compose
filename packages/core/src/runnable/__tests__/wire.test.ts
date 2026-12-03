@@ -8,12 +8,21 @@ import { run } from "../../compose/runner"
 describe("createWire", () => {
   describe("meta", () => {
     it("preserves the supplied reference", () => {
-      const meta = { name: "test" }
       const a = tag<number>("a")
+      const meta = { name: "test" }
 
       const wire = createWire({ meta, from: literal(1), to: a })
 
       expect(wire.meta).toBe(meta)
+    })
+
+    it("freezes the supplied metadata", () => {
+      const a = tag<number>("a")
+      const wire = createWire({ meta: { name: "test" }, from: literal(1), to: a })
+
+      const frozen = Object.isFrozen(wire.meta)
+
+      expect(frozen).toBe(true)
     })
   })
 

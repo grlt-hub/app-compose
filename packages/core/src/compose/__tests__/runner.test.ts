@@ -271,7 +271,7 @@ describe("runner", () => {
       })
 
       it("starts concurrent members simultaneously in con mode", async () => {
-        const app = compose.concurrent().step(task.a).step(task.b)
+        const app = compose.concurrent().branch(task.a).branch(task.b)
 
         lock = new Promise((res) => setImmediate(res))
         const scope = await app.run()

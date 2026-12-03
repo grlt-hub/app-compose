@@ -60,7 +60,7 @@ const createWire = <const S>(config: WireConfig<S>): Wire => {
 
   return {
     kind: "wire",
-    meta: config.meta,
+    meta: Object.freeze(config.meta),
 
     [Context$]: build(config.from),
     [Execute$]: identity,

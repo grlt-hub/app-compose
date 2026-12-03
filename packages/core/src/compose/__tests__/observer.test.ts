@@ -37,7 +37,7 @@ describe("observer", () => {
       const a = createTask({ meta: { name: "a" }, run: { fn: () => "a" } })
       const b = createTask({ meta: { name: "b" }, run: { fn: () => "b" } })
 
-      const app = compose.concurrent().observe(observe).step(a).step(b)
+      const app = compose.concurrent().observe(observe).branch(a).branch(b)
 
       const root = app[Node$]
 

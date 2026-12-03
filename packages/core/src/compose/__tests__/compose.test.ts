@@ -1,10 +1,20 @@
-import { compose } from "@compose"
+import { compose, Node$ } from "@compose"
 import { literal } from "@computable"
 import { createTask, createWire, tag } from "@runnable"
 import { identity, LIBRARY_NAME } from "@shared"
 import { afterAll, describe, expect, it, vi } from "vitest"
 
 describe("compose", () => {
+  describe("meta", () => {
+    it("freezes the merged metadata", () => {
+      const app = compose().meta({ name: "app" }).meta({ name: "renamed" })
+
+      const frozen = Object.isFrozen(app[Node$].meta)
+
+      expect(frozen).toBe(true)
+    })
+  })
+
   describe("step", () => {
     it("rejects non-composable arguments", () => {
       const app = compose()
