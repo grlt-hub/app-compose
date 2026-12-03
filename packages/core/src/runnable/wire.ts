@@ -31,7 +31,7 @@ type TagShapeToValue<S> = [S] extends [Tag<infer V>]
     ? { [K in keyof S]: TagShapeToValue<S[K]> }
     : never
 
-type WireConfig<S> = { meta: RunnableMeta; from: NoInfer<ContextToSpot<TagShapeToValue<S>>>; to: S & TagShape<S> }
+type WireConfig<S> = { meta: RunnableMeta; source: NoInfer<ContextToSpot<TagShapeToValue<S>>>; target: S & TagShape<S> }
 
 type WireEntry = { tag: Tag<unknown>; fn: (v: unknown) => unknown }
 
@@ -53,7 +53,7 @@ const createWire = <const S>(config: WireConfig<S>): Wire => {
   const tags: Set<Tag<unknown>> = new Set()
   const dispatch: RunnableInternal[typeof Dispatch$] = {}
 
-  for (const entry of walk(config.to))
+  for (const entry of walk(config.target))
     if (tags.has(entry.tag))
       throw new Error(`${LIBRARY_NAME} Duplicate tag "${entry.tag.name}" found in Wire destination.`)
     else void (tags.add(entry.tag), (dispatch[entry.tag[Tag$]] = entry.fn))
@@ -62,7 +62,7 @@ const createWire = <const S>(config: WireConfig<S>): Wire => {
     kind: "wire",
     meta: Object.freeze(config.meta),
 
-    [Context$]: build(config.from),
+    [Context$]: build(config.source),
     [Execute$]: identity,
     [Dispatch$]: dispatch,
   } as RunnableInternal & Wire

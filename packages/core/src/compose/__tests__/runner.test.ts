@@ -240,7 +240,7 @@ describe("runner", () => {
 
     it("can read tag value from scope", async () => {
       const test = tag<string>("test")
-      const app = compose().step(createWire({ meta: { name: "test" }, from: literal("value"), to: test }))
+      const app = compose().step(createWire({ meta: { name: "test" }, source: literal("value"), target: test }))
 
       const scope = await run(app[Node$])
 

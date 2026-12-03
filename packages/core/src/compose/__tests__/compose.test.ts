@@ -30,7 +30,7 @@ describe("compose", () => {
   describe("guard", () => {
     it("throws on warning graph", () => {
       const alpha = tag<number>("alpha")
-      const wire = createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha })
+      const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
 
       const app = compose().step(wire)
 
@@ -43,8 +43,8 @@ describe("compose", () => {
       const alpha = tag<number>("alpha")
 
       const app = compose()
-        .step(createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha }))
-        .step(createWire({ meta: { name: "alpha" }, from: literal(2), to: alpha }))
+        .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
+        .step(createWire({ meta: { name: "alpha" }, source: literal(2), target: alpha }))
 
       const message = `A duplicate Wire found with name Wire[alpha] in step root > #2.`
 
@@ -57,7 +57,7 @@ describe("compose", () => {
       const alpha = tag<number>("alpha")
 
       const task = createTask({ meta: { name: "task" }, run: { fn: () => {} } })
-      const wire = createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha })
+      const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
 
       const graph = compose().meta({ name: "app" }).step(wire).step(task).graph()
 
@@ -73,7 +73,7 @@ describe("compose", () => {
 
     it("warns on guard warning", async () => {
       const alpha = tag<number>("alpha")
-      const wire = createWire({ meta: { name: "alpha" }, from: literal(1), to: alpha })
+      const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
 
       await compose().step(wire).run()
 
