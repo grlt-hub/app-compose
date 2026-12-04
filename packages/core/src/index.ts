@@ -14,6 +14,7 @@ export {
   createTask,
   createWire,
   tag,
+  type ReadonlyTag,
   type Runnable,
   type RunnableMeta,
   type Tag,

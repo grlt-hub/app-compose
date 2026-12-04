@@ -15,4 +15,5 @@ export {
 export { literal } from "./literal"
 export { optional } from "./optional"
 export { reference, type SpotProvider } from "./reference"
+export { safe } from "./safe"
 export { shape } from "./shape"

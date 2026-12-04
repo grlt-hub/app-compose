@@ -1,8 +1,8 @@
 import { compose, Node$ } from "@compose"
 import { literal, optional } from "@computable"
-import { createTask, createWire, tag } from "@runnable"
+import { createTask, createWire, tag, WritableTag$ } from "@runnable"
 import { LIBRARY_NAME } from "@shared"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { run } from "../../compose/runner"
 
 describe("createWire", () => {
@@ -39,6 +39,61 @@ describe("createWire", () => {
     })
   })
 
+  it("writes the mapped source to the target", async () => {
+    const name = tag<string>("name")
+
+    const wire = createWire({
+      meta: { name: "name" },
+      source: { first: literal("A"), last: literal("B") },
+      map: ({ first, last }) => `${first} ${last}`,
+      target: name,
+    })
+
+    const app = compose().step(wire)
+    const scope = await run(app[Node$])
+
+    const result = scope.get(name.value)
+    expect(result).toBe("A B")
+  })
+
+  it("passes the source promise to the mapper", async () => {
+    const source = Promise.resolve(2)
+    const map = vi.fn(() => 3)
+    const target = tag<number>("result")
+    const wire = createWire({ meta: { name: "result" }, source: literal(source), map, target })
+
+    const app = compose().step(wire)
+    await run(app[Node$])
+
+    expect(map).toHaveBeenCalledExactlyOnceWith(source)
+  })
+
+  it("writes the promise returned by the mapper", async () => {
+    const result = Promise.resolve(3)
+
+    const target = tag<Promise<number>>("result")
+    const wire = createWire({ meta: { name: "result" }, source: literal(2), map: () => result, target })
+
+    const app = compose().step(wire)
+    const scope = await run(app[Node$])
+
+    expect(scope.get(target.value)).toBe(result)
+  })
+
+  it("skips the reader when the mapper throws", async () => {
+    const target = tag<number>("count")
+    const fn = vi.fn().mockThrow(new Error())
+
+    const wire = createWire({ meta: { name: "count" }, source: literal("in"), map: fn, target })
+    const reader = createTask({ meta: { name: "reader" }, run: { context: target.value, fn: (value) => value } })
+
+    const app = compose().step(wire).step(reader)
+    const scope = await run(app[Node$])
+
+    const status = scope.get(reader.status)
+    expect(status).toBe("skip")
+  })
+
   describe("in gather mode", () => {
     it("wires merged spots into a single tag", async () => {
       const combined = tag<{ x: number; y: string }>("combined")
@@ -52,7 +107,8 @@ describe("createWire", () => {
       const app = compose().step(wire)
       const scope = await run(app[Node$])
 
-      expect(scope.get(combined.value)).toStrictEqual({ x: 42, y: "beta" })
+      const result = scope.get(combined.value)
+      expect(result).toStrictEqual({ x: 42, y: "beta" })
     })
   })
 
@@ -213,6 +269,16 @@ describe("createWire", () => {
         createWire({ meta: { name: "alpha" }, source: literal({ a: 1, b: 2 }), target: { a, b: 42 } as any })
 
       expect(create).toThrow(error)
+    })
+
+    it("rejects a read-only tag at its target path", () => {
+      const { [WritableTag$]: _, ...view } = tag<number>("total")
+      const config = { meta: { name: "count" }, source: literal({ count: 1 }), target: { count: view } }
+
+      // @ts-expect-error - exercise runtime validation on a read-only target
+      const create = () => createWire(config)
+
+      expect(create).toThrow(`${LIBRARY_NAME} Read-only tag "total" can't be a Wire target at path "count".`)
     })
   })
 })

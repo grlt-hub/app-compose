@@ -1,13 +1,23 @@
 import { literal, optional, shape } from "@computable"
-import { createTask, createWire, tag } from "@runnable"
+import { createTask, createWire, tag, WritableTag$ } from "@runnable"
 import { describe, expect, it } from "vitest"
 import { is } from "../is"
 
 describe("is.tag", () => {
-  it("returns true for a tag", () => {
+  it("recognizes a writable tag", () => {
     const value = tag("_")
 
     expect(is.tag(value)).toBe(true)
+    expect(is.tag.writable(value)).toBe(true)
+    expect(is.tag.readonly(value)).toBe(false)
+  })
+
+  it("recognizes a read-only tag", () => {
+    const { [WritableTag$]: _, ...view } = tag("_")
+
+    expect(is.tag(view)).toBe(true)
+    expect(is.tag.writable(view)).toBe(false)
+    expect(is.tag.readonly(view)).toBe(true)
   })
 
   it("returns false for a non object", () => {
@@ -52,7 +62,7 @@ describe("is.wire", () => {
 })
 
 describe("is.spot", () => {
-  const task = createTask({ name: "_", run: { fn: () => ({ value: 1 }) } })
+  const task = createTask({ meta: { name: "_" }, run: { fn: () => ({ value: 1 }) } })
   const target = tag<number>("_")
 
   it.each([

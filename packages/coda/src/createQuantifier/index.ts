@@ -4,7 +4,7 @@ import {
   shape,
   type Spot,
   type SpotValue,
-  type Tag,
+  type ReadonlyTag,
   type Task,
   type TaskResult,
   type TaskStatus,
@@ -13,10 +13,10 @@ import {
 type TaskValue<T> = { result: TaskResult<T>; status: TaskStatus; error: SpotValue<Task<T>["error"]> }
 
 type ItemValue<T> =
-  T extends Task<unknown> ? TaskValue<T> : T extends Tag<infer V> ? V : T extends Spot<infer V> ? V : never
+  T extends Task<unknown> ? TaskValue<T> : T extends ReadonlyTag<infer V> ? V : T extends Spot<infer V> ? V : never
 
 type Quantifier<R> = {
-  <const List extends readonly (Task<unknown> | Tag<unknown> | Spot<unknown>)[]>(
+  <const List extends readonly (Task<unknown> | ReadonlyTag<unknown> | Spot<unknown>)[]>(
     list: List,
     predicate: (values: ItemValue<List[number]>) => boolean,
   ): R

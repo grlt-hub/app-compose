@@ -4,10 +4,14 @@ import type { BuiltInObject } from "@shared"
 type ContextToSpot<T> = [T] extends [BuiltInObject] ? Spot<T> : Spot<T> | ContextShapeToSpot<T>
 type ContextShapeToSpot<T> = { readonly [K in keyof T]: ContextToSpot<T[K]> }
 
-type KeyValue = Record<string, unknown> | readonly unknown[]
-
 type SpotToContext<T> =
-  T extends Spot<infer Value> ? Value : T extends KeyValue ? { [Key in keyof T]: SpotToContext<T[Key]> } : never
+  T extends Spot<infer Value>
+    ? Value
+    : T extends BuiltInObject
+      ? never
+      : T extends object
+        ? { [Key in keyof T]: SpotToContext<T[Key]> }
+        : never
 
 type IsSpot<T> =
   T extends Spot<unknown>
