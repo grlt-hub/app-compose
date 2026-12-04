@@ -34,6 +34,13 @@ const tag = <T = never>(name: string): Tag<T> => {
   return { [Tag$]: id, [WritableTag$]: true, name, value: reference.lensed<T>(id) }
 }
 
+tag.readonly = <T>(tag: ReadonlyTag<T>): ReadonlyTag<T> => {
+  if (WritableTag$ in tag) {
+    const { [WritableTag$]: _, ...rest } = tag
+    return rest
+  } else return tag
+}
+
 type Wire = Runnable<"wire">
 
 type WireSource<T> =

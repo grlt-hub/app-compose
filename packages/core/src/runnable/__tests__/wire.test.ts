@@ -1,6 +1,6 @@
 import { compose, Node$ } from "@compose"
 import { literal, optional } from "@computable"
-import { createTask, createWire, tag, WritableTag$ } from "@runnable"
+import { createTask, createWire, tag } from "@runnable"
 import { LIBRARY_NAME } from "@shared"
 import { describe, expect, it, vi } from "vitest"
 import { run } from "../../compose/runner"
@@ -272,8 +272,10 @@ describe("createWire", () => {
     })
 
     it("rejects a read-only tag at its target path", () => {
-      const { [WritableTag$]: _, ...view } = tag<number>("total")
-      const config = { meta: { name: "count" }, source: literal({ count: 1 }), target: { count: view } }
+      const target = tag<number>("total")
+      const readonly = tag.readonly(target)
+
+      const config = { meta: { name: "count" }, source: literal({ count: 1 }), target: { count: readonly } }
 
       // @ts-expect-error - exercise runtime validation on a read-only target
       const create = () => createWire(config)
