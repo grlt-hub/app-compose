@@ -22,7 +22,7 @@ const graph = (root: ComposeNode.Any): GraphNode => {
   const analyzer = createAnalyzer()
 
   const toRun = (current: ComposeNode.Run, outer: Scope): GraphState => {
-    const { type: kind, writes, dependencies } = analyzer.get(current.runnable)
+    const { kind, writes, dependencies } = analyzer.get(current.runnable)
 
     const wrote = writes.reduce((acc, sym) => acc.set(sym, entryID), new Scope())
 

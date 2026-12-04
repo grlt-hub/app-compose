@@ -3,12 +3,12 @@ import { Children$, type ComposableKind, type ComposeNode, type ReadonlyMeta } f
 
 type NotifyEntry = { index?: number; node: ComposeNode.Any }
 
-type NotifyContext = { type: ComposableKind; name: string; stack: NotifyEntry[] }
+type NotifyContext = { kind: ComposableKind; name: string; stack: NotifyEntry[] }
 type GuardHandler = Record<"warn" | "error", (message: string) => void>
 
 const UNKNOWN_NAME = "<unknown>"
 
-const TypeMap = { task: "Task", wire: "Wire" } satisfies Record<ComposableKind, string>
+const KindMap = { task: "Task", wire: "Wire" } satisfies Record<ComposableKind, string>
 
 const metaOf = <const K extends keyof ReadonlyMeta>(node: ComposeNode.Any, key: K): ReadonlyMeta[K] =>
   "meta" in node && node.meta[key] ? node.meta[key] : undefined
@@ -23,22 +23,22 @@ const stackToName = (stack: NotifyEntry[]): string =>
     .join(" > ")
 
 const createNotify = (handler: GuardHandler) => ({
-  duplicate: ({ type, name, stack }: NotifyContext) => {
-    const message = `A duplicate ${TypeMap[type]} found with name ${TypeMap[type]}[${name}] in step ${stackToName(stack)}.`
+  duplicate: ({ kind, name, stack }: NotifyContext) => {
+    const message = `A duplicate ${KindMap[kind]} found with name ${KindMap[kind]}[${name}] in step ${stackToName(stack)}.`
 
     handler.error(message)
   },
 
-  notSatisfied: ({ type, name, stack, missing: set }: NotifyContext & { missing: Set<symbol> }) => {
+  notSatisfied: ({ kind, name, stack, missing: set }: NotifyContext & { missing: Set<symbol> }) => {
     const list = Array.from(set, (id) => id.description ?? UNKNOWN_NAME).join(", ")
-    const message = `Unsatisfied dependencies found for ${TypeMap[type]} with name ${TypeMap[type]}[${name}] in step ${stackToName(stack)}: missing ${list}.`
+    const message = `Unsatisfied dependencies found for ${KindMap[kind]} with name ${KindMap[kind]}[${name}] in step ${stackToName(stack)}: missing ${list}.`
 
     handler.error(message)
   },
 
-  unused: ({ type, name, stack, id }: NotifyContext & { id: symbol }) => {
-    const target = `${TypeMap[type]}[${name}] for ${id.description ?? UNKNOWN_NAME}`
-    const message = `Unused ${TypeMap[type]} found with name ${target} in step ${stackToName(stack)}.`
+  unused: ({ kind, name, stack, id }: NotifyContext & { id: symbol }) => {
+    const target = `${KindMap[kind]}[${name}] for ${id.description ?? UNKNOWN_NAME}`
+    const message = `Unused ${KindMap[kind]} found with name ${target} in step ${stackToName(stack)}.`
 
     handler.warn(message)
   },
@@ -60,9 +60,9 @@ const createGuard = ({ handler }: GuardConfig) => {
         return current[Children$].forEach((node, index) => traverse([...stack, { node, index }]))
 
       if (current.type === "run") {
-        const { type, display, writes } = analyzer.get(current.runnable)
+        const { kind, display, writes } = analyzer.get(current.runnable)
 
-        if (writes.some((write) => seen.has(write))) notify.duplicate({ type, name: display.name, stack })
+        if (writes.some((write) => seen.has(write))) notify.duplicate({ kind, name: display.name, stack })
 
         writes.forEach((w) => seen.add(w))
       }
@@ -81,9 +81,9 @@ const createGuard = ({ handler }: GuardConfig) => {
         return current[Children$].forEach((node, index) => traverse([...stack, { node, index }]))
 
       if (current.type === "run") {
-        const { type, display, writes, dependencies } = analyzer.get(current.runnable)
+        const { kind, display, writes, dependencies } = analyzer.get(current.runnable)
 
-        if (type === "wire") writes.forEach((id) => candidates.set(id, { id, type, name: display.name, stack }))
+        if (kind === "wire") writes.forEach((id) => candidates.set(id, { id, kind, name: display.name, stack }))
 
         dependencies.required.forEach((id) => candidates.delete(id))
         dependencies.optional.forEach((id) => candidates.delete(id))
@@ -101,12 +101,12 @@ const createGuard = ({ handler }: GuardConfig) => {
 
       switch (current.type) {
         case "run":
-          const { type, display, writes, dependencies } = analyzer.get(current.runnable)
+          const { kind, display, writes, dependencies } = analyzer.get(current.runnable)
 
           const missing = new Set<symbol>()
           for (const id of dependencies.required) if (!available.has(id)) missing.add(id)
 
-          if (missing.size > 0) notify.notSatisfied({ type, name: display.name, stack, missing })
+          if (missing.size > 0) notify.notSatisfied({ kind, name: display.name, stack, missing })
 
           return new Set(writes)
 
