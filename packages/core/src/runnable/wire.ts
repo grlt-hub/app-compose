@@ -1,47 +1,94 @@
-import type { ContextToSpot } from "@computable"
-import { build, Missing$, reference, type SpotProvider } from "@computable"
+import type { ContextToSpot, Spot, SpotToContext } from "@computable"
+import { build, Missing$, reference, safe, type SpotProvider } from "@computable"
 import { is } from "@is"
-import { identity, isObject, LIBRARY_NAME } from "@shared"
-import { Context$, Dispatch$, Execute$, type Runnable, type RunnableInternal, type RunnableMeta } from "./definition"
+import { identity, isObject, LIBRARY_NAME, type BuiltInObject } from "@shared"
+import {
+  Context$,
+  Dispatch$,
+  Execute$,
+  type Runnable,
+  type RunnableDispatch,
+  type RunnableInternal,
+  type RunnableMeta,
+} from "./definition"
 
 const Tag$ = Symbol("$tag")
+const WritableTag$ = Symbol("$tag:writable")
 
-type Tag<T> = { [Tag$]: symbol; readonly name: string; readonly value: SpotProvider<T> }
+type Tag<in out T> = {
+  readonly [Tag$]: symbol
+  readonly [WritableTag$]: true
+  readonly name: string
+  readonly value: SpotProvider<T>
+}
+
+type ReadonlyTag<out T> = {
+  readonly [Tag$]: symbol
+  readonly name: string
+  readonly value: SpotProvider<T>
+}
 
 const tag = <T = never>(name: string): Tag<T> => {
   const id = Symbol(`Tag[${name}]`)
 
-  return { [Tag$]: id, name, value: reference.lensed<T>(id) }
+  return { [Tag$]: id, [WritableTag$]: true, name, value: reference.lensed<T>(id) }
 }
 
 type Wire = Runnable<"wire">
 
-type TagShape<T> =
-  T extends Tag<unknown>
+type WireSource<T> =
+  T extends Spot<unknown>
     ? T
-    : T extends readonly unknown[]
-      ? { [K in keyof T & number]: TagShape<T[K]> }
-      : T extends Record<string, unknown>
-        ? { [K in keyof T & string]: TagShape<T[K]> }
-        : Tag<unknown>
+    : T extends BuiltInObject | ReadonlyTag<unknown>
+      ? never
+      : T extends object
+        ? { [K in keyof T]: K extends symbol ? never : WireSource<T[K]> }
+        : never
 
-type TagShapeToValue<S> = [S] extends [Tag<infer V>]
-  ? V
-  : S extends Record<string, unknown> | readonly unknown[]
-    ? { [K in keyof S]: TagShapeToValue<S[K]> }
+type WireTarget<T> =
+  T extends ReadonlyTag<infer V>
+    ? Tag<V>
+    : T extends BuiltInObject | Spot<unknown>
+      ? never
+      : T extends object
+        ? { [K in keyof T]: K extends symbol ? never : WireTarget<T[K]> }
+        : never
+
+type TargetValue<T> =
+  T extends ReadonlyTag<infer V> ? V : T extends object ? { readonly [K in keyof T]: CommonTargetValue<T[K]> } : never
+
+// oxfmt-ignore
+type CommonTargetValue<T> = (
+  T extends unknown
+    ? (value: TargetValue<T>) => void
     : never
+) extends (value: infer V) => void
+  ? V
+  : never
 
-type WireConfig<S> = { meta: RunnableMeta; source: NoInfer<ContextToSpot<TagShapeToValue<S>>>; target: S & TagShape<S> }
+type MapFn<Source, Result> = (value: NoInfer<SpotToContext<Source>>) => Result
 
-type WireEntry = { tag: Tag<unknown>; fn: (v: unknown) => unknown }
+type WireConfig<Source, Target, Result> = {
+  meta: RunnableMeta
+  source: Source & WireSource<Source>
+  target: Target & WireTarget<Target>
+} & (
+  | { source: NoInfer<ContextToSpot<CommonTargetValue<Target>>>; map?: MapFn<Source, Result> }
+  | { map: MapFn<Source, Result> }
+)
+
+type WireResult = { value: unknown }
+type WireEntry = { tag: Tag<unknown>; fn: (result: WireResult) => unknown }
 
 const pluck =
   (path: PropertyKey[]) =>
-  (value: any): unknown =>
-    value !== Missing$ ? path.reduce((acc, key) => acc?.[key], value) : Missing$
+  ({ value }: WireResult): unknown =>
+    value !== Missing$ ? path.reduce<any>((acc, key) => acc?.[key], value) : Missing$
 
 function* walk(shape: unknown, path: PropertyKey[] = []): Generator<WireEntry> {
-  if (is.tag(shape)) yield { tag: shape, fn: pluck(path) }
+  if (is.tag.writable(shape)) yield { tag: shape, fn: pluck(path) }
+  else if (is.tag.readonly(shape))
+    throw new Error(`${LIBRARY_NAME} Read-only tag "${shape.name}" can't be a Wire target at path "${path.join(".")}".`)
   else if (Array.isArray(shape))
     for (let index = 0; index < shape.length; index++) yield* walk(shape[index], [...path, index])
   else if (isObject(shape))
@@ -49,23 +96,33 @@ function* walk(shape: unknown, path: PropertyKey[] = []): Generator<WireEntry> {
   else throw new Error(`${LIBRARY_NAME} Invalid shape ${String(shape)} provided to Wire at path "${path.join(".")}".`)
 }
 
-const createWire = <const S>(config: WireConfig<S>): Wire => {
+const createWire = <
+  const Target,
+  const Source = ContextToSpot<CommonTargetValue<Target>>,
+  const Result extends CommonTargetValue<Target> = CommonTargetValue<Target>,
+>(
+  config: WireConfig<Source, Target, Result>,
+): Wire => {
   const tags: Set<Tag<unknown>> = new Set()
-  const dispatch: RunnableInternal[typeof Dispatch$] = {}
+  const dispatch: RunnableDispatch<WireResult> = {}
+
+  const map = config.map ? safe(config.map) : identity
 
   for (const entry of walk(config.target))
     if (tags.has(entry.tag))
       throw new Error(`${LIBRARY_NAME} Duplicate tag "${entry.tag.name}" found in Wire destination.`)
     else void (tags.add(entry.tag), (dispatch[entry.tag[Tag$]] = entry.fn))
 
-  return {
+  const wire: RunnableInternal<WireResult> & Wire = {
     kind: "wire",
     meta: Object.freeze(config.meta),
 
     [Context$]: build(config.source),
-    [Execute$]: identity,
+    [Execute$]: (ctx) => ({ value: map(ctx) }),
     [Dispatch$]: dispatch,
-  } as RunnableInternal & Wire
+  }
+
+  return wire
 }
 
-export { createWire, tag, Tag$, type Tag, type Wire }
+export { createWire, tag, Tag$, WritableTag$, type ReadonlyTag, type Tag, type Wire }

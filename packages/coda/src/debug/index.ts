@@ -1,9 +1,9 @@
-import { type Task, type Tag, type Spot, is, optional, literal, createTask, shape } from "@app-compose/core"
+import { type Task, type ReadonlyTag, type Spot, is, optional, literal, createTask, shape } from "@app-compose/core"
 import { LIBRARY_NAME } from "../shared"
 
 type DebugOptions = { name: string }
 
-type DebugTarget = Task<unknown> | Tag<unknown> | Spot<unknown>
+type DebugTarget = Task<unknown> | ReadonlyTag<unknown> | Spot<unknown>
 
 const normalize = (head: DebugOptions | DebugTarget, tail: DebugTarget[]) =>
   !is.task(head) && !is.tag(head) && "name" in head

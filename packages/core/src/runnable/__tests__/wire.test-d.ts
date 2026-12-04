@@ -1,28 +1,47 @@
 import { literal } from "@computable"
-import { createWire, tag, type Wire } from "@runnable"
+import { createWire, tag, type ReadonlyTag, type Tag, type Wire } from "@runnable"
 import { describe, expectTypeOf, it } from "vitest"
 
 describe("createWire", () => {
   const a = tag<number>("a")
   const b = tag<string>("b")
 
+  it("allows a wider read view of a tag", () => {
+    expectTypeOf(b).toExtend<ReadonlyTag<string | number>>()
+  })
+
+  it("rejects widening a writable tag", () => {
+    expectTypeOf(b).not.toExtend<Tag<string | number>>()
+  })
+
   describe("meta", () => {
-    it("requires a name", () => {
-      const config = { source: literal(1), target: a }
-
-      createWire({ meta: { name: "test" }, ...config })
-
-      // @ts-expect-error - meta is required
-      createWire(config)
-      // @ts-expect-error - meta.name is required
-      createWire({ meta: {}, ...config })
+    it("accepts a name", () => {
+      createWire({ meta: { name: "test" }, source: literal(1), target: a })
 
       expectTypeOf(createWire).parameter(0).toHaveProperty("meta").toHaveProperty("name").toEqualTypeOf<string>()
+    })
+
+    it("rejects missing metadata or name", () => {
+      const config = { source: literal(1), target: a }
+
+      // @ts-expect-error - meta is required
+      expectTypeOf(createWire(config)).toEqualTypeOf<Wire>()
+      // @ts-expect-error - meta.name is required
+      expectTypeOf(createWire({ meta: {}, ...config })).toEqualTypeOf<Wire>()
     })
   })
 
   it("maps a single tag", () => {
     const wire = createWire({ meta: { name: "a" }, source: literal(1), target: a })
+
+    expectTypeOf(wire).toEqualTypeOf<Wire>()
+  })
+
+  it("rejects a read-only tag as target", () => {
+    const target: ReadonlyTag<number> = a
+
+    // @ts-expect-error - a wire target needs write capability
+    const wire = createWire({ meta: { name: "a" }, source: literal(1), target })
 
     expectTypeOf(wire).toEqualTypeOf<Wire>()
   })
@@ -86,12 +105,44 @@ describe("createWire", () => {
   it("rejects non-tag target", () => {
     const wire = createWire({
       meta: { name: "alpha" },
-      // @ts-expect-error - target must be a tag or shape of tags
       source: literal({ a: "test" }),
       // @ts-expect-error - target must be a tag or shape of tags
       target: { a: "error-value" },
     })
 
     expectTypeOf(wire).toEqualTypeOf<Wire>()
+  })
+
+  describe("map", () => {
+    const meta = { name: "mapped" }
+    const source = [a.value, b.value] as const
+    const target = [b, a] as const
+
+    it("infers the mapper input from a tuple source", () => {
+      const wire = createWire({ meta, source, map: ([count, label]) => [label.toUpperCase(), Math.abs(count)], target })
+
+      expectTypeOf(wire).toEqualTypeOf<Wire>()
+    })
+
+    it("rejects a mapper result that does not match the target", () => {
+      // @ts-expect-error - the first target expects a string
+      const wire = createWire({ meta, source, map: ([count, label]) => [count, label], target })
+
+      expectTypeOf(wire).toEqualTypeOf<Wire>()
+    })
+  })
+
+  describe("union target", () => {
+    const meta = { name: "choice" }
+    const ambiguous = tag<1 | 2>("ambiguous") as Tag<1 | 2> | Tag<2 | 3>
+
+    it("accepts a value shared by every possible target", () => {
+      expectTypeOf(createWire({ meta, source: literal(2), target: ambiguous })).toEqualTypeOf<Wire>()
+    })
+
+    it("rejects a value some targets cannot accept", () => {
+      // @ts-expect-error - the second tag cannot accept 1
+      expectTypeOf(createWire({ meta, source: literal(1), target: ambiguous })).toEqualTypeOf<Wire>()
+    })
   })
 })

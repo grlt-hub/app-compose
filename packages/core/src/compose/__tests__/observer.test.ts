@@ -73,6 +73,19 @@ describe("observer", () => {
       expect(observe).toHaveBeenNthCalledWith(4, { type: "seq", scope, phase: "exit", node: root }, [root])
     })
 
+    it("delivers enter before checking whether a task is enabled", async () => {
+      const track = vi.fn()
+      const enabled = () => (track("enabled"), true)
+      const task = createTask({ meta: { name: "task" }, enabled: { fn: enabled }, run: { fn: () => "okay" } })
+
+      await compose()
+        .observe(({ type, phase }) => type === "run" && track(phase))
+        .step(task)
+        .run()
+
+      expect(track.mock.calls).toEqual([["enter"], ["enabled"], ["exit"]])
+    })
+
     it("emits a concurrent step and its children", async () => {
       const observe = vi.fn<ComposeObserver>()
       const meta = { name: "app" }

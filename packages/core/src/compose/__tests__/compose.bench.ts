@@ -3,8 +3,6 @@ import { describe, expect, it, vi } from "vitest"
 
 const TIME_BUDGET = 400
 
-const double = (x: number) => x * 2
-
 describe("multi layer, compute shapes", () => {
   const rootTag = tag<number>("root")
   const wire = createWire({ meta: { name: "root" }, source: literal(1), target: rootTag })
@@ -14,7 +12,7 @@ describe("multi layer, compute shapes", () => {
   let previous: Spot<number> = rootTag.value
 
   for (let layer = 0; layer < 20; layer++) {
-    const l = shape({ layer: literal(layer), previous }, ({ layer, previous }) => layer + previous)
+    const source = shape({ layer: literal(layer), previous }, ({ layer, previous }) => layer + previous)
 
     const a = tag<number>(`${layer}:a`)
     const b = tag<number>(`${layer}:b`)
@@ -31,12 +29,12 @@ describe("multi layer, compute shapes", () => {
 
     app = app
       .step([
-        createWire({ meta: { name: `${layer}:a` }, source: shape(l, double), target: a }),
-        createWire({ meta: { name: `${layer}:b` }, source: shape(l, double), target: b }),
+        createWire({ meta: { name: `${layer}:a` }, source, target: a }),
+        createWire({ meta: { name: `${layer}:b` }, source, target: b }),
       ])
       .step([
-        createWire({ meta: { name: `${layer}:c` }, source: shape(l, double), target: c }),
-        createWire({ meta: { name: `${layer}:d` }, source: shape(l, double), target: d }),
+        createWire({ meta: { name: `${layer}:c` }, source, target: c }),
+        createWire({ meta: { name: `${layer}:d` }, source, target: d }),
       ])
       .step(task)
 

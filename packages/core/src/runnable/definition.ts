@@ -16,11 +16,14 @@ interface RunnableMeta {
   name: string
 }
 
+type RunnableExecute<T> = (ctx: unknown) => Eventual<T>
+type RunnableDispatch<T> = Record<symbol, (value: T) => unknown>
+
 type RunnableInternal<T = unknown> = {
   [Context$]: SpotInternal<unknown>
-  [Execute$]: (ctx: unknown) => Eventual<T>
-  [Dispatch$]: Record<symbol, (value: T) => unknown>
+  [Execute$]: RunnableExecute<T>
+  [Dispatch$]: RunnableDispatch<T>
 }
 
 export { Context$, Dispatch$, Execute$ }
-export type { Runnable, RunnableMeta, RunnableInternal }
+export type { Runnable, RunnableMeta, RunnableInternal, RunnableDispatch }

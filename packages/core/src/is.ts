@@ -1,11 +1,27 @@
 import { Spot$, type Spot } from "@computable"
-import { Execute$, type Runnable, type Tag, Tag$, type Task, type Wire } from "@runnable"
+import {
+  Execute$,
+  Tag$,
+  WritableTag$,
+  type ReadonlyTag,
+  type Runnable,
+  type Tag,
+  type Task,
+  type Wire,
+} from "@runnable"
 import { isObject } from "@shared"
+
+const tag = {
+  is: (x: unknown): x is ReadonlyTag<unknown> => isObject(x) && Tag$ in x,
+  readonly: (x: unknown): x is ReadonlyTag<unknown> & { readonly [WritableTag$]?: never } =>
+    is.tag(x) && !(WritableTag$ in x),
+  writable: (x: unknown): x is Tag<unknown> => is.tag(x) && WritableTag$ in x,
+}
 
 const is = {
   spot: (x: unknown): x is Spot<unknown> => isObject(x) && Spot$ in x,
 
-  tag: (x: unknown): x is Tag<unknown> => isObject(x) && Tag$ in x,
+  tag: Object.assign(tag.is, { readonly: tag.readonly, writable: tag.writable }),
 
   runnable: (x: unknown): x is Runnable => isObject(x) && Execute$ in x,
 

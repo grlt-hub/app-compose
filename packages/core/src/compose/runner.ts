@@ -6,14 +6,15 @@ import { createScope } from "./scope"
 
 type Context = { computer: Computer; registry: Registry; dispatch: Dispatch }
 
-const execute = (ctx: Context, runnable: RunnableInternal): Promise<unknown> =>
+const execute = (run: Context, runnable: RunnableInternal): Promise<void> =>
   Promise.resolve()
-    .then(() => ctx.computer.compute(runnable[Context$]))
-    .then((value) => runnable[Execute$](value))
-    .then((value) => {
+    .then(() => {
+      const ctx = run.computer.compute(runnable[Context$])
+      return runnable[Execute$](ctx)
+    })
+    .then((res) => {
       for (const key of Object.getOwnPropertySymbols(runnable[Dispatch$]))
-        ctx.registry.set(key, runnable[Dispatch$][key]!(value))
-      return value
+        run.registry.set(key, runnable[Dispatch$][key]!(res))
     })
 
 const traverse = async (ctx: Context, stack: ComposeNode.Any[]) => {
