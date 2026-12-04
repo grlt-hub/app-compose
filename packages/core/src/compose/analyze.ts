@@ -2,7 +2,7 @@ import { Context$, Dispatch$, type Runnable, type RunnableInternal } from "@runn
 import type { ComposableKind, KnownRunnable } from "./definition"
 import { resolve, type Dependency } from "./resolver"
 
-type RunnableSpec = { type: ComposableKind; display: { name: string }; writes: symbol[]; dependencies: Dependency }
+type RunnableSpec = { kind: ComposableKind; display: { name: string }; writes: symbol[]; dependencies: Dependency }
 
 type RunnableRepr = Runnable | RunnableInternal
 type ComposeAnalyzer = { get: (runnable: RunnableRepr) => RunnableSpec }
@@ -13,7 +13,7 @@ const analyze = (runnable: RunnableRepr): RunnableSpec => {
   const writes = Object.getOwnPropertySymbols(internal[Dispatch$])
   const dependencies = resolve(internal[Context$])
 
-  return { type: internal.kind, display: { name: internal.meta.name }, writes, dependencies }
+  return { kind: internal.kind, display: { name: internal.meta.name }, writes, dependencies }
 }
 
 const createAnalyzer = (): ComposeAnalyzer => {
