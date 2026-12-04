@@ -4,394 +4,219 @@ import rule from "./task-options-order"
 
 const ruleTester = new RuleTester()
 
-const commonCode = ts`
-  import { createTask, literal } from "@app-compose/core"
-
-  const run = (x: number) => x + 1;
-  const enabled = (x: boolean) => !x;
-`
-
 ruleTester.run("task-options-order", rule, {
   valid: [
     {
-      name: "full",
+      name: "orders task options and leaves metadata opaque",
       code: ts`
-        ${commonCode}
+        import { createTask, literal } from "@app-compose/core"
 
         createTask({
-          name: 'alpha',
-          run: { context: literal('0'), fn: run },
-          enabled: { context: literal(false), fn: enabled }
+          meta: { owner: "accounts", name: "load" },
+          run: { context: literal(0), fn: (value) => value + 1 },
+          enabled: { context: literal(true), fn: (value) => value },
         })
       `,
     },
     {
-      name: "without enabled.ctx",
+      name: "accepts shorthand groups",
       code: ts`
-        ${commonCode}
+        import { createTask } from "@app-compose/core"
 
-        createTask({
-          name: 'alpha',
-          run: { context: literal('0'), fn: run },
-          enabled: { fn: enabled }
-        })
+        const run = { fn: () => 1 }
+        const enabled = { fn: () => true }
+        createTask({ meta: { name: "load" }, run, enabled })
       `,
     },
     {
-      name: "without enabled",
+      name: "ignores an object passed to a config factory",
       code: ts`
-        ${commonCode}
+        import { createTask } from "@app-compose/core"
 
-        createTask({
-          name: 'alpha',
-          run: { context: literal('0'), fn: run },
-        })
+        const options = <T>(value: T) => value
+        createTask(options({ run: { fn: () => 1 }, meta: { name: "load" } }))
       `,
     },
     {
-      name: "without run.ctx",
+      name: "ignores spreads between top-level options",
       code: ts`
-        ${commonCode}
+        import { createTask } from "@app-compose/core"
 
-        createTask({
-          name: 'alpha',
-          run: { fn: run },
-        })
-      `,
-    },
-    {
-      name: "mixed",
-      code: ts`
-        ${commonCode}
-
-        createTask({
-          name: 'alpha',
-          run: { fn: run },
-          enabled: { fn: enabled }
-        })
-      `,
-    },
-    {
-      name: "shorthand run and enabled are left untouched",
-      code: ts`
-        ${commonCode}
-
-        createTask({ name: 'alpha', run, enabled })
-      `,
-    },
-    {
-      name: "argument is a factory call, not an object literal",
-      code: ts`
-        ${commonCode}
-
-        declare const factory: (opts: { name: string }) => Parameters<typeof createTask>[0];
-        createTask(factory({ name: 'alpha' }))
-      `,
-    },
-    {
-      name: "leading spread, known keys already ordered after it",
-      code: ts`
-        ${commonCode}
-
-        const base = {};
-        createTask({ ...base, name: 'alpha', run })
-      `,
-    },
-    {
-      name: "trailing spread, known keys already ordered before it",
-      code: ts`
-        ${commonCode}
-
-        const rest = {};
-        createTask({ name: 'alpha', run, ...rest })
-      `,
-    },
-    {
-      name: "spread between known keys — order undeterminable, not reported",
-      code: ts`
-        ${commonCode}
-
-        const mid = {};
-        createTask({ run, ...mid, name: 'alpha' })
+        const options = {}
+        createTask({ run: { fn: () => 1 }, ...options, meta: { name: "load" } })
       `,
     },
   ],
   invalid: [
     {
-      name: "name not in position",
+      name: "suggests reordering top-level options and callback options together",
       code: ts`
-        ${commonCode}
-        createTask({
-          run: { context: literal('0'), fn: run },
-          enabled: { context: literal(false), fn: enabled },
-          name: 'alpha',
+        import { createTask as task, literal } from "@app-compose/core"
+
+        task({
+          enabled: { fn: (value) => value, context: literal(true) },
+          run: { fn: (value) => value + 1, context: literal(0) },
+          meta: { owner: "accounts", name: "load" },
         })
-      `,
-      output: ts`
-        ${commonCode}
-        createTask({
-        name: 'alpha',
-        run: { context: literal('0'), fn: run },
-        enabled: { context: literal(false), fn: enabled }
-        })
-    `,
-      errors: [
-        {
-          messageId: "invalidOrder",
-          data: {
-            correctOrder: "name -> run.context -> run.fn -> enabled.context -> enabled.fn",
-            currentOrder: "run.context -> run.fn -> enabled.context -> enabled.fn -> name",
-          },
-        },
-      ],
-    },
-    {
-      name: "run not in position",
-      code: ts`
-        ${commonCode}
-
-        createTask({
-          name: 'alpha',
-          enabled: { context: literal(false), fn: enabled },
-          run: { context: literal('0'), fn: run},
-        })
-      `,
-      output: ts`
-        ${commonCode}
-
-        createTask({
-        name: 'alpha',
-        run: { context: literal('0'), fn: run },
-        enabled: { context: literal(false), fn: enabled }
-        })
-    `,
-      errors: [
-        {
-          messageId: "invalidOrder",
-          data: {
-            correctOrder: "name -> run.context -> run.fn -> enabled.context -> enabled.fn",
-            currentOrder: "name -> enabled.context -> enabled.fn -> run.context -> run.fn",
-          },
-        },
-      ],
-    },
-    {
-      name: "run.fn not in position",
-      code: ts`
-        ${commonCode}
-
-        createTask({
-          name: 'alpha',
-          run: { fn: run, context: literal('0') },
-          enabled: { context: literal(false), fn: enabled },
-        })
-      `,
-      output: ts`
-        ${commonCode}
-
-        createTask({
-        name: 'alpha',
-        run: { context: literal('0'), fn: run },
-        enabled: { context: literal(false), fn: enabled }
-        })
-    `,
-      errors: [
-        {
-          messageId: "invalidOrder",
-          data: {
-            correctOrder: "name -> run.context -> run.fn -> enabled.context -> enabled.fn",
-            currentOrder: "name -> run.fn -> run.context -> enabled.context -> enabled.fn",
-          },
-        },
-      ],
-    },
-    {
-      name: "enabled not in position",
-      code: ts`
-        ${commonCode}
-
-        createTask({
-          enabled: { context: literal(false), fn: enabled },
-          name: 'alpha',
-          run: { context: literal('0'), fn: run},
-        })
-      `,
-      output: ts`
-        ${commonCode}
-
-        createTask({
-        name: 'alpha',
-        run: { context: literal('0'), fn: run },
-        enabled: { context: literal(false), fn: enabled }
-        })
-    `,
-      errors: [
-        {
-          messageId: "invalidOrder",
-          data: {
-            correctOrder: "name -> run.context -> run.fn -> enabled.context -> enabled.fn",
-            currentOrder: "enabled.context -> enabled.fn -> name -> run.context -> run.fn",
-          },
-        },
-      ],
-    },
-    {
-      name: "enabled.fn not in position",
-      code: ts`
-        ${commonCode}
-
-        createTask({
-          name: 'alpha',
-          run: { context: literal('0'), fn: run },
-          enabled: { fn: enabled, context: literal(false) },
-        })
-      `,
-      output: ts`
-        ${commonCode}
-
-        createTask({
-        name: 'alpha',
-        run: { context: literal('0'), fn: run },
-        enabled: { context: literal(false), fn: enabled }
-        })
-    `,
-      errors: [
-        {
-          messageId: "invalidOrder",
-          data: {
-            correctOrder: "name -> run.context -> run.fn -> enabled.context -> enabled.fn",
-            currentOrder: "name -> run.context -> run.fn -> enabled.fn -> enabled.context",
-          },
-        },
-      ],
-    },
-    {
-      name: "misordered shorthand run is reordered, shorthand preserved",
-      code: ts`
-        ${commonCode}
-
-        createTask({ run, name: 'alpha' })
-      `,
-      output: ts`
-        ${commonCode}
-
-        createTask({
-        name: 'alpha',
-        run
-        })
-      `,
-      errors: [
-        {
-          messageId: "invalidOrder",
-          data: { correctOrder: "name -> run", currentOrder: "run -> name" },
-        },
-      ],
-    },
-    {
-      name: "misordered config with a spread in run — top level reordered, spread preserved",
-      code: ts`
-        ${commonCode}
-
-        const base = { context: literal('0') };
-        createTask({ run: { ...base, fn: run }, name: 'alpha' })
-      `,
-      output: ts`
-        ${commonCode}
-
-        const base = { context: literal('0') };
-        createTask({
-        name: 'alpha',
-        run: { ...base, fn: run }
-        })
-      `,
-      errors: [
-        {
-          messageId: "invalidOrder",
-          data: { correctOrder: "name -> run.fn", currentOrder: "run.fn -> name" },
-        },
-      ],
-    },
-    {
-      name: "nested key would cross a spread — reported, but not autofixed",
-      code: ts`
-        ${commonCode}
-
-        const base = { fn: run };
-        createTask({ run: { fn: run, ...base, context: literal('0') }, name: 'alpha' })
       `,
       output: null,
-      errors: [{ messageId: "invalidOrder" }],
-    },
-    {
-      name: "leading spread — known keys after it are reordered, spread stays first",
-      code: ts`
-        ${commonCode}
-
-        const base = {};
-        createTask({ ...base, run, name: 'alpha' })
-      `,
-      output: ts`
-        ${commonCode}
-
-        const base = {};
-        createTask({
-        ...base,
-        name: 'alpha',
-        run
-        })
-      `,
       errors: [
         {
           messageId: "invalidOrder",
-          data: { correctOrder: "name -> run", currentOrder: "run -> name" },
+          data: {
+            correctOrder: "meta -> run.context -> run.fn -> enabled.context -> enabled.fn",
+            currentOrder: "enabled.fn -> enabled.context -> run.fn -> run.context -> meta",
+          },
+          suggestions: [
+            {
+              messageId: "changeOrder",
+              output: ts`
+                import { createTask as task, literal } from "@app-compose/core"
+
+                task({
+                  meta: { owner: "accounts", name: "load" },
+                  run: { context: literal(0), fn: (value) => value + 1 },
+                  enabled: { context: literal(true), fn: (value) => value },
+                })
+              `,
+            },
+          ],
         },
       ],
     },
     {
-      name: "trailing spread — known keys before it are reordered, spread stays last",
+      name: "suggests reordering a multiline callback group on its own",
       code: ts`
-        ${commonCode}
+        import { createTask, literal } from "@app-compose/core"
 
-        const rest = {};
-        createTask({ run, name: 'alpha', ...rest })
-      `,
-      output: ts`
-        ${commonCode}
-
-        const rest = {};
         createTask({
-        name: 'alpha',
-        run,
-        ...rest
+          meta: { name: "load" },
+          run: {
+            fn: (value) => value + 1,
+            context: literal(0),
+          },
         })
       `,
       errors: [
         {
           messageId: "invalidOrder",
-          data: { correctOrder: "name -> run", currentOrder: "run -> name" },
+          suggestions: [
+            {
+              messageId: "changeOrder",
+              output: ts`
+                import { createTask, literal } from "@app-compose/core"
+
+                createTask({
+                  meta: { name: "load" },
+                  run: {
+                    context: literal(0),
+                    fn: (value) => value + 1,
+                  },
+                })
+              `,
+            },
+          ],
         },
       ],
     },
     {
-      name: "unknown key is moved to the end, known keys sorted",
+      name: "preserves shorthand and leading and trailing spreads",
       code: ts`
-        ${commonCode}
+        import { createTask } from "@app-compose/core"
 
-        createTask({ foo: 1, run, name: 'alpha' })
-      `,
-      output: ts`
-        ${commonCode}
-
-        createTask({
-        name: 'alpha',
-        run,
-        foo: 1
-        })
+        const defaults = {}
+        const overrides = {}
+        const run = { fn: () => 1 }
+        createTask({ ...defaults, run, meta: { name: "load" }, ...overrides })
       `,
       errors: [
         {
           messageId: "invalidOrder",
-          data: { correctOrder: "name -> run -> foo", currentOrder: "foo -> run -> name" },
+          suggestions: [
+            {
+              messageId: "changeOrder",
+              output: ts`
+                import { createTask } from "@app-compose/core"
+
+                const defaults = {}
+                const overrides = {}
+                const run = { fn: () => 1 }
+                createTask({ ...defaults, meta: { name: "load" }, run, ...overrides })
+              `,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: "keeps a nested leading spread in place",
+      code: ts`
+        import { createTask, literal } from "@app-compose/core"
+
+        const defaults = {}
+        createTask({ meta: { name: "load" }, run: { ...defaults, fn: (value) => value, context: literal(0) } })
+      `,
+      errors: [
+        {
+          messageId: "invalidOrder",
+          suggestions: [
+            {
+              messageId: "changeOrder",
+              output: ts`
+                import { createTask, literal } from "@app-compose/core"
+
+                const defaults = {}
+                createTask({ meta: { name: "load" }, run: { ...defaults, context: literal(0), fn: (value) => value } })
+              `,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: "reports without suggesting a move across a nested spread",
+      code: ts`
+        import { createTask, literal } from "@app-compose/core"
+
+        const options = {}
+        createTask({ meta: { name: "load" }, run: { fn: (value) => value, ...options, context: literal(0) } })
+      `,
+      output: null,
+      errors: [{ messageId: "invalidOrder", suggestions: null }],
+    },
+    {
+      name: "reports without suggesting when the options contain a comment",
+      code: ts`
+        import { createTask } from "@app-compose/core"
+
+        createTask({
+          run: { fn: () => 1 },
+          meta: { name: /* keep with name */ "load" },
+        })
+      `,
+      output: null,
+      errors: [{ messageId: "invalidOrder", suggestions: null }],
+    },
+    {
+      name: "moves extra options to the end in their original order",
+      code: ts`
+        import { createTask } from "@app-compose/core"
+
+        createTask({ trace: true, run: { fn: () => 1 }, meta: { name: "load" }, debug: false })
+      `,
+      errors: [
+        {
+          messageId: "invalidOrder",
+          suggestions: [
+            {
+              messageId: "changeOrder",
+              output: ts`
+                import { createTask } from "@app-compose/core"
+
+                createTask({ meta: { name: "load" }, run: { fn: () => 1 }, trace: true, debug: false })
+              `,
+            },
+          ],
         },
       ],
     },
