@@ -1,4 +1,4 @@
-import { isObject, LIBRARY_NAME } from "@shared"
+import { isObject, LIBRARY_NAME, type AnyShape } from "@shared"
 import { Build$, Compute$, Literal$, Missing$, Optional$, Read$, Spot$, type SpotInternal } from "./definition"
 
 type Computer = {
@@ -11,7 +11,7 @@ const createComputer = (registry: Map<symbol, unknown>): Computer => {
     if (isObject(value))
       if (Spot$ in value) return compute(value as SpotInternal)
       else {
-        let out: Record<string, unknown> = {}
+        let out: AnyShape = {}
 
         for (const key of Object.keys(value))
           if ((out[key] = context(value[key as keyof typeof value])) === Missing$) return Missing$

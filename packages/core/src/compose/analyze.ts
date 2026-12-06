@@ -27,4 +27,4 @@ const createAnalyzer = (): ComposeAnalyzer => {
   return { get }
 }
 
-export { createAnalyzer }
+export { createAnalyzer, type ComposeAnalyzer, type RunnableSpec }
