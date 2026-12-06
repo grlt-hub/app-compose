@@ -1,5 +1,5 @@
 import type { Spot } from "@computable"
-import type { BuiltInObject } from "@shared"
+import type { AnyShape, BuiltInObject } from "@shared"
 
 type ContextToSpot<T> = [T] extends [BuiltInObject] ? Spot<T> : Spot<T> | ContextShapeToSpot<T>
 type ContextShapeToSpot<T> = { readonly [K in keyof T]: ContextToSpot<T[K]> }
@@ -20,7 +20,7 @@ type IsSpot<T> =
       ? { [Key in keyof T & number]: IsSpot<T[Key]> }[number] extends true
         ? true
         : false
-      : T extends Record<string, unknown>
+      : T extends AnyShape
         ? { [Key in keyof T]: IsSpot<T[Key]> }[keyof T] extends true
           ? true
           : false

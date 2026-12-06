@@ -1,19 +1,150 @@
-import { createAnalyzer } from "./analyze"
+import type { AnyShape } from "@shared"
+import { createAnalyzer, type ComposeAnalyzer, type RunnableSpec } from "./analyze"
 import { Children$, type ComposableKind, type ComposeNode, type ReadonlyMeta } from "./definition"
 
-type NotifyEntry = { index?: number; node: ComposeNode.Any }
-
-type NotifyContext = { kind: ComposableKind; name: string; stack: NotifyEntry[] }
 type GuardHandler = Record<"warn" | "error", (message: string) => void>
+type GuardConfig = { handler: GuardHandler }
 
-const UNKNOWN_NAME = "<unknown>"
+const createGuard = ({ handler }: GuardConfig) => {
+  const notify = createNotify(handler)
+  const analyzer = createAnalyzer()
 
-const KindMap = { task: "Task", wire: "Wire" } satisfies Record<ComposableKind, string>
+  return (root: ComposeNode.Any) => {
+    const context = { root, analyzer, notify }
 
-const metaOf = <const K extends keyof ReadonlyMeta>(node: ComposeNode.Any, key: K): ReadonlyMeta[K] =>
-  "meta" in node && node.meta[key] ? node.meta[key] : undefined
+    return (guard(context, duplicate), guard(context, unsatisfied), guard(context, unused))
+  }
+}
 
-const stackToName = (stack: NotifyEntry[]): string =>
+type Stack = { index?: number; node: ComposeNode.Any }[]
+type State = { stack: Stack; scope: ReadonlySet<symbol> }
+type Context<T extends AnyShape> = T & { notify: Notifier }
+
+type Visitor<T extends AnyShape> = {
+  enter: () => T
+  visit: (spec: RunnableSpec, state: State, ctx: Context<T>) => void
+  exit: (ctx: Context<T>) => void
+}
+
+const duplicate: Visitor<{ seen: Set<symbol> }> = {
+  enter: () => ({ seen: new Set() }),
+  visit: ({ kind, display, writes }, { stack }, ctx) => {
+    if (writes.some((id) => ctx.seen.has(id))) ctx.notify.duplicate({ kind, name: display.name, stack })
+
+    for (const id of writes) ctx.seen.add(id)
+  },
+  exit: () => undefined,
+}
+
+const unsatisfied: Visitor<AnyShape> = {
+  enter: () => ({/* empty */}),
+  visit: ({ kind, display, dependencies }, { stack, scope }, ctx) => {
+    const missing = new Set<symbol>()
+
+    for (const id of dependencies.required) if (!scope.has(id)) missing.add(id)
+
+    if (missing.size > 0) ctx.notify.notSatisfied({ kind, name: display.name, stack, missing })
+  },
+  exit: () => undefined,
+}
+
+const unused: Visitor<{ mark: Map<symbol, Candidate> }> = {
+  enter: () => ({ mark: new Map() }),
+  visit: ({ kind, display, writes, dependencies }, { stack, scope }, ctx) => {
+    for (const id of dependencies.required) if (scope.has(id)) ctx.mark.delete(id)
+    for (const id of dependencies.optional) if (scope.has(id)) ctx.mark.delete(id)
+
+    if (kind === "wire") for (const id of writes) ctx.mark.set(id, { id, kind, name: display.name, stack })
+  },
+  exit: (ctx) => {
+    for (const context of ctx.mark.values()) ctx.notify.unused(context)
+  },
+}
+
+type GuardState = { root: ComposeNode.Any; analyzer: ComposeAnalyzer; notify: Notifier }
+
+const guard = <T extends AnyShape>({ analyzer, notify, root }: GuardState, visitor: Visitor<T>): void => {
+  const ctx = { ...visitor.enter(), notify }
+
+  traverse(root, { analyzer, visitor, ctx })
+
+  return visitor.exit(ctx)
+}
+
+type Traversal<T extends AnyShape> = { analyzer: ComposeAnalyzer; visitor: Visitor<T>; ctx: Context<T> }
+
+const traverse = <T extends AnyShape>(node: ComposeNode.Any, traversal: Traversal<T>) => {
+  const initial: State = { stack: [{ node }], scope: new Set() }
+
+  const next = (state: State): Iterable<symbol> => {
+    const { node: current } = state.stack.at(-1)!
+
+    switch (current.type) {
+      case "run": {
+        const spec = traversal.analyzer.get(current.runnable)
+
+        traversal.visitor.visit(spec, state, traversal.ctx)
+
+        return spec.writes
+      }
+
+      case "con": {
+        const wrote = new Set<symbol>()
+
+        for (const [index, node] of current[Children$].entries())
+          for (const id of next({ stack: [...state.stack, { node, index }], scope: state.scope })) wrote.add(id)
+
+        return wrote
+      }
+
+      case "seq": {
+        const wrote = new Set<symbol>(),
+          local = new Set(state.scope)
+
+        for (const [index, node] of current[Children$].entries())
+          for (const id of next({ stack: [...state.stack, { node, index }], scope: local }))
+            void (wrote.add(id), local.add(id))
+
+        return wrote
+      }
+    }
+  }
+
+  return next(initial)
+}
+
+type NotifyContext = { kind: ComposableKind; name: string; stack: Stack }
+type Candidate = NotifyContext & { id: symbol }
+
+type Notifier = {
+  duplicate: (context: NotifyContext) => void
+  notSatisfied: (context: NotifyContext & { missing: Set<symbol> }) => void
+  unused: (context: Candidate) => void
+}
+
+const createNotify = (handler: GuardHandler): Notifier => ({
+  duplicate: ({ kind, name, stack }) => {
+    const message = `A duplicate ${KindMap[kind]} found with name ${KindMap[kind]}[${name}] in step ${stackToName(stack)}.`
+
+    handler.error(message)
+  },
+
+  notSatisfied: ({ kind, name, stack, missing }) => {
+    const list = Array.from(missing, (id) => id.description ?? UNKNOWN_NAME).join(", ")
+    const message = `Unsatisfied dependencies found for ${KindMap[kind]} with name ${KindMap[kind]}[${name}] in step ${stackToName(stack)}: missing ${list}.`
+
+    handler.error(message)
+  },
+
+  unused: ({ kind, name, stack, id }) => {
+    const target = `${KindMap[kind]}[${name}] for ${id.description ?? UNKNOWN_NAME}`
+    const message = `Unused ${KindMap[kind]} found with name ${target} in step ${stackToName(stack)}.`
+
+    handler.warn(message)
+  },
+})
+
+const stackToName = (stack: Stack): string =>
   stack
     .map(({ node, index }) => {
       const name = metaOf(node, "name")
@@ -22,121 +153,10 @@ const stackToName = (stack: NotifyEntry[]): string =>
     })
     .join(" > ")
 
-const createNotify = (handler: GuardHandler) => ({
-  duplicate: ({ kind, name, stack }: NotifyContext) => {
-    const message = `A duplicate ${KindMap[kind]} found with name ${KindMap[kind]}[${name}] in step ${stackToName(stack)}.`
+const metaOf = <const K extends keyof ReadonlyMeta>(node: ComposeNode.Any, key: K): ReadonlyMeta[K] =>
+  "meta" in node && node.meta[key] ? node.meta[key] : undefined
 
-    handler.error(message)
-  },
-
-  notSatisfied: ({ kind, name, stack, missing: set }: NotifyContext & { missing: Set<symbol> }) => {
-    const list = Array.from(set, (id) => id.description ?? UNKNOWN_NAME).join(", ")
-    const message = `Unsatisfied dependencies found for ${KindMap[kind]} with name ${KindMap[kind]}[${name}] in step ${stackToName(stack)}: missing ${list}.`
-
-    handler.error(message)
-  },
-
-  unused: ({ kind, name, stack, id }: NotifyContext & { id: symbol }) => {
-    const target = `${KindMap[kind]}[${name}] for ${id.description ?? UNKNOWN_NAME}`
-    const message = `Unused ${KindMap[kind]} found with name ${target} in step ${stackToName(stack)}.`
-
-    handler.warn(message)
-  },
-})
-
-type GuardConfig = { handler: GuardHandler }
-
-const createGuard = ({ handler }: GuardConfig) => {
-  const notify = createNotify(handler)
-  const analyzer = createAnalyzer()
-
-  const duplicate = (root: ComposeNode.Any) => {
-    const seen = new Set<symbol>()
-
-    const traverse = (stack: NotifyEntry[]) => {
-      const { node: current } = stack.at(-1)!
-
-      if (current.type === "con" || current.type === "seq")
-        return current[Children$].forEach((node, index) => traverse([...stack, { node, index }]))
-
-      if (current.type === "run") {
-        const { kind, display, writes } = analyzer.get(current.runnable)
-
-        if (writes.some((write) => seen.has(write))) notify.duplicate({ kind, name: display.name, stack })
-
-        writes.forEach((w) => seen.add(w))
-      }
-    }
-
-    traverse([{ node: root }])
-  }
-
-  const unused = (root: ComposeNode.Any) => {
-    const candidates: Map<symbol, NotifyContext & { id: symbol }> = new Map()
-
-    const traverse = (stack: NotifyEntry[]) => {
-      const { node: current } = stack.at(-1)!
-
-      if (current.type === "con" || current.type === "seq")
-        return current[Children$].forEach((node, index) => traverse([...stack, { node, index }]))
-
-      if (current.type === "run") {
-        const { kind, display, writes, dependencies } = analyzer.get(current.runnable)
-
-        if (kind === "wire") writes.forEach((id) => candidates.set(id, { id, kind, name: display.name, stack }))
-
-        dependencies.required.forEach((id) => candidates.delete(id))
-        dependencies.optional.forEach((id) => candidates.delete(id))
-      }
-    }
-
-    traverse([{ node: root }])
-
-    for (const context of candidates.values()) notify.unused(context)
-  }
-
-  const unsatisfied = (root: ComposeNode.Any) => {
-    const traverse = (stack: NotifyEntry[], available: Set<symbol>): Set<symbol> => {
-      const { node: current } = stack.at(-1)!
-
-      switch (current.type) {
-        case "run":
-          const { kind, display, writes, dependencies } = analyzer.get(current.runnable)
-
-          const missing = new Set<symbol>()
-          for (const id of dependencies.required) if (!available.has(id)) missing.add(id)
-
-          if (missing.size > 0) notify.notSatisfied({ kind, name: display.name, stack, missing })
-
-          return new Set(writes)
-
-        // all concurrent steps are isolated
-        case "con": {
-          const wrote = new Set<symbol>()
-
-          for (const [index, node] of current[Children$].entries())
-            traverse([...stack, { node, index }], available).forEach((item) => wrote.add(item))
-
-          return wrote
-        }
-
-        // sequential steps share the context of previous steps
-        case "seq": {
-          const wrote = new Set<symbol>(),
-            local = new Set<symbol>(available)
-
-          for (const [index, node] of current[Children$].entries())
-            traverse([...stack, { node, index }], local).forEach((item) => (wrote.add(item), local.add(item)))
-
-          return wrote
-        }
-      }
-    }
-
-    traverse([{ node: root }], new Set())
-  }
-
-  return (root: ComposeNode.Any) => (duplicate(root), unsatisfied(root), unused(root))
-}
+const UNKNOWN_NAME = "<unknown>"
+const KindMap = { task: "Task", wire: "Wire" } satisfies Record<ComposableKind, string>
 
 export { createGuard, type GuardHandler }

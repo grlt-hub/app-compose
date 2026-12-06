@@ -1,5 +1,5 @@
 import { compose, Node$ } from "@compose"
-import { literal, reference } from "@computable"
+import { literal, optional, reference } from "@computable"
 import { createTask, createWire, tag } from "@runnable"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createGuard } from "../guard"
@@ -182,6 +182,18 @@ describe("unsatisfied guard", () => {
     expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
   })
 
+  it("passes earlier writes into a concurrent group", () => {
+    const alpha = tag<number>("alpha")
+    const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
+    const reader = createTask({ meta: { name: "reader" }, run: { context: alpha.value, fn } })
+
+    const app = compose().step(wire).step([reader])
+
+    guard(app[Node$])
+
+    expect(handler.error).not.toHaveBeenCalled()
+  })
+
   describe("missing list", () => {
     const alpha = tag<number>("alpha")
     const beta = tag<number>("beta")
@@ -275,6 +287,39 @@ describe("unsatisfied guard", () => {
 
 describe("unused guard", () => {
   const alpha = tag<number>("alpha")
+
+  describe("optional reads", () => {
+    const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
+    const reader = createTask({
+      meta: { name: "reader" },
+      run: { context: optional(alpha.value), fn: () => {} },
+    })
+
+    it("warns when the only reader is a concurrent sibling, in either order", () => {
+      guard(compose.concurrent().branch(wire).branch(reader)[Node$])
+      guard(compose.concurrent().branch(reader).branch(wire)[Node$])
+
+      const error = "Unused Wire found with name Wire[alpha] for Tag[alpha] in step root"
+
+      expect(handler.warn).toHaveBeenNthCalledWith(1, `${error} > #1.`)
+      expect(handler.warn).toHaveBeenNthCalledWith(2, `${error} > #2.`)
+    })
+
+    it("counts a reader after the concurrent group", () => {
+      guard(compose().step([wire]).step(reader)[Node$])
+
+      expect(handler.warn).not.toHaveBeenCalled()
+    })
+
+    it("allows an optional read before the writer", () => {
+      guard(compose().step(reader).step(wire)[Node$])
+
+      const error = "Unused Wire found with name Wire[alpha] for Tag[alpha] in step root > #2."
+
+      expect(handler.error).not.toHaveBeenCalled()
+      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(error)
+    })
+  })
 
   it("warns on unused wire (seq)", () => {
     const node = compose().step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
