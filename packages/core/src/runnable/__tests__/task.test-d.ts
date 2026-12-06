@@ -14,7 +14,46 @@ describe("createTask", () => {
       // @ts-expect-error - meta.name is required
       createTask({ meta: {}, run })
 
-      expectTypeOf(createTask).parameter(0).toHaveProperty("meta").toHaveProperty("name").toEqualTypeOf<string>()
+      expectTypeOf(createTask<number>)
+        .parameter(0)
+        .toHaveProperty("meta")
+        .toHaveProperty("name")
+        .toEqualTypeOf<string>()
+    })
+  })
+
+  describe("result inference", () => {
+    it("resolves mixed sync and async returns", () => {
+      const fn = (): number | Promise<string> => Promise.resolve("x")
+
+      const task = createTask({ meta: { name: "test" }, run: { fn } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<number | string>>()
+    })
+
+    it("accepts sync and async returns for an explicit final result", () => {
+      const fn = (): number | Promise<number> => Promise.resolve(42)
+
+      const task = createTask<number>({ meta: { name: "test" }, run: { fn } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<number>>()
+    })
+
+    it("normalizes explicit promise types", () => {
+      const fn = () => Promise.resolve(42)
+
+      const task = createTask<Promise<number>>({ meta: { name: "test" }, run: { fn } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<number>>()
+    })
+
+    it("rejects a target vs run type mismatch", () => {
+      const config = { meta: { name: "test" }, run: { fn: () => Promise.resolve("x") } }
+
+      const create = createTask<number>
+
+      type Arg = typeof create extends (arg: infer T) => any ? T : never
+      expectTypeOf(config).not.toExtend<Arg>()
     })
   })
 
@@ -75,7 +114,7 @@ describe("createTask", () => {
         meta: { name: "test" },
         run: {
           context: [dependency.status, dependency.status],
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<TaskStatus[]>(),
+          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<[TaskStatus, TaskStatus]>(),
         },
       })
 
@@ -84,12 +123,41 @@ describe("createTask", () => {
       const b = createTask({
         meta: { name: "test" },
         run: {
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<{ statuses: TaskStatus[] }>(),
+          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<{ statuses: [TaskStatus, TaskStatus] }>(),
           context: { statuses: [dependency.status, dependency.status] },
         },
       })
 
       expectTypeOf(b).toExtend<Task<true>>()
+    })
+
+    it("preserves array variables", () => {
+      const context: Spot<number>[] = [literal(42)]
+
+      const task = createTask({ meta: { name: "test" }, run: { context, fn: (ctx) => ctx } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<number[]>>()
+    })
+
+    it("accepts interface contexts", () => {
+      interface Input {
+        value: Spot<number>
+      }
+
+      const context: Input = { value: literal(42) }
+
+      const task = createTask({ meta: { name: "test" }, run: { context, fn: (ctx) => ctx.value } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<number>>()
+    })
+
+    it("accepts a union of Spot inputs", () => {
+      const create = (context: Spot<number> | Spot<string>) =>
+        createTask({ meta: { name: "test" }, run: { context, fn: (ctx) => ctx } })
+
+      const task = create(literal(42))
+
+      expectTypeOf(task).toEqualTypeOf<Task<number | string>>()
     })
 
     it("rejects bare values", () => {
@@ -167,16 +235,25 @@ describe("createTask", () => {
       const a = createTask({
         meta: { name: "test" },
         run: { fn },
-        // @ts-expect-error - bare primitive not allowed
-        enabled: { fn: () => true, context: 1 },
+        enabled: {
+          fn: () => true,
+          // @ts-expect-error - bare primitive not allowed
+          context: 1,
+        },
       })
+
       expectTypeOf(a).toExtend<Task<null>>()
 
       const b = createTask({
         meta: { name: "test" },
         run: { fn },
-        // @ts-expect-error - nested bare values not allowed
-        enabled: { fn: () => true, context: { a: [1, 2] } },
+        enabled: {
+          fn: () => true,
+          context: {
+            // @ts-expect-error - nested bare values not allowed
+            a: [1, 2],
+          },
+        },
       })
 
       expectTypeOf(b).toExtend<Task<null>>()

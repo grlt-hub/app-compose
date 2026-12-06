@@ -1,6 +1,6 @@
 export { build } from "./build"
 export { createComputer, type Computer } from "./computer"
-export type { ContextToSpot, IsSpot, SpotToContext } from "./context"
+export type { Context, ContextToSpot, SpotToContext } from "./context"
 export {
   Build$,
   Literal$,

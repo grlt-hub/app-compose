@@ -1,18 +1,16 @@
-import type { IsSpot, SpotToContext } from "@computable"
+import type { Context, SpotToContext } from "@computable"
 import { build, literal, Missing$, reference, type Spot, type SpotProvider } from "@computable"
 import { T, type Eventual } from "@shared"
 import { Context$, Dispatch$, Execute$, type Runnable, type RunnableInternal, type RunnableMeta } from "./definition"
 
-type WithContext<Context, Return> = Context extends void
-  ? { fn: () => Eventual<Return>; context?: never }
-  : IsSpot<Context> extends true
-    ? { fn: (ctx: NoInfer<SpotToContext<Context>>) => Eventual<Return>; context: Context }
-    : { fn: (ctx: unknown) => Eventual<Return>; context: never }
+type WithContext<Input, Return> =
+  | { fn: () => Return; context?: never }
+  | { fn: (ctx: NoInfer<SpotToContext<Input>>) => Return; context: Input & Context<Input> }
 
-type TaskConfig<Result, RunContext, EnabledContext> = {
+type TaskConfig<RunResult, RunContext, EnabledContext> = {
   meta: RunnableMeta
-  run: WithContext<RunContext, Result>
-  enabled?: WithContext<EnabledContext, boolean>
+  run: WithContext<RunContext, RunResult>
+  enabled?: WithContext<EnabledContext, Eventual<boolean>>
 }
 
 type Task<R> = {
@@ -31,9 +29,14 @@ const dispatch = {
   error: <R>(result: TaskExecutionValue<R>) => (result.status === "fail" ? result.error : Missing$),
 }
 
-const createTask = <Result, RunContext = void, EnabledContext = void>(
-  config: TaskConfig<Result, RunContext, EnabledContext>,
-): Task<Result> => {
+const createTask = <
+  TargetResult = unknown,
+  RunContext = void,
+  EnabledContext = void,
+  RunResult extends Eventual<TargetResult> = Eventual<TargetResult>,
+>(
+  config: TaskConfig<RunResult, RunContext, EnabledContext>,
+): Task<Awaited<RunResult>> => {
   const id = {
     result: Symbol(`Task[${config.meta.name}]::result`),
     status: Symbol(`Task[${config.meta.name}]::status`),
@@ -45,14 +48,15 @@ const createTask = <Result, RunContext = void, EnabledContext = void>(
     enabled: config.enabled?.context ?? literal(undefined),
   }
 
-  type ExecutionResult = TaskExecutionValue<Result>
+  type Return = Awaited<RunResult>
+  type ExecutionResult = TaskExecutionValue<Return>
   type ExecutionContext = { run: SpotToContext<RunContext>; enabled: SpotToContext<EnabledContext> } | typeof Missing$
 
-  const runnable: RunnableInternal<ExecutionResult> & Task<Result> = {
+  const runnable: RunnableInternal<ExecutionResult> & Task<Return> = {
     kind: "task",
     meta: Object.freeze(config.meta),
 
-    result: reference.lensed<Result>(id.result),
+    result: reference.lensed<Return>(id.result),
     status: reference<TaskStatus>(id.status),
     error: reference<unknown>(id.error),
 
