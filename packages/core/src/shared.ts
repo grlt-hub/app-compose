@@ -7,7 +7,6 @@ type BuiltInObject =
   | boolean
   | string
   | number
-  | Error
   | Date
   | RegExp
   | Int8Array
