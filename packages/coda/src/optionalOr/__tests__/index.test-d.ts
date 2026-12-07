@@ -28,7 +28,7 @@ describe("optionalOr", () => {
   })
 
   it("infers the value of a tag fallback for a task result", () => {
-    const source = createTask({ name: "source", run: { fn: (): string | null => null } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: (): string | null => null } })
     const fallback = tag<number>("fallback")
     const result = optionalOr(source.result, fallback.value)
 

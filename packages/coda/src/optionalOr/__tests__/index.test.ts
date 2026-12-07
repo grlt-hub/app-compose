@@ -35,7 +35,7 @@ describe("optionalOr", () => {
     const source = tag<string>("source")
     const result = optionalOr(source.value, fallback)
     const fn = vi.fn((value: unknown) => value)
-    const consumer = createTask({ name: "consumer", run: { context: result, fn } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(consumer).run()
 
     expect(scope.get(consumer.status)).toBe("done")
@@ -44,21 +44,21 @@ describe("optionalOr", () => {
 
   it.each(fallbacks)("uses the $kind fallback when the source task is skipped", async ({ fallback }) => {
     const source = createTask({
-      name: "source",
+      meta: { name: "source" },
       enabled: { fn: () => false },
       run: { fn: () => ({ value: "source" }) },
     })
     const result = optionalOr(source.result.value, fallback)
-    const consumer = createTask({ name: "consumer", run: { context: result, fn: (value) => value } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn: (value) => value } })
     const scope = await compose().step(source).step(consumer).run()
 
     expect(scope.get(consumer.result)).toBe("fallback")
   })
 
   it.each(fallbacks)("uses the $kind fallback when the source task fails", async ({ fallback }) => {
-    const source = createTask({ name: "source", run: { fn: () => Promise.reject(new Error("boom")) } })
+    const source = createTask({ meta: { name: "source" }, run: { fn: () => Promise.reject(new Error("boom")) } })
     const result = optionalOr(source.result, fallback)
-    const consumer = createTask({ name: "consumer", run: { context: result, fn: (value) => value } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn: (value) => value } })
     const scope = await compose().step(source).step(consumer).run()
 
     expect(scope.get(source.status)).toBe("fail")
@@ -90,9 +90,9 @@ describe("optionalOr", () => {
     const source = tag<string>("source")
     const fallback = tag<number>("fallback")
     const result = optionalOr(source.value, fallback.value)
-    const consumer = createTask({ name: "consumer", run: { context: result, fn: (value) => value } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn: (value) => value } })
     const scope = await compose()
-      .step(createWire({ from: literal(42), to: fallback }))
+      .step(createWire({ meta: { name: "fallback" }, source: literal(42), target: fallback }))
       .step(consumer)
       .run()
 
@@ -103,10 +103,14 @@ describe("optionalOr", () => {
     { state: "present", source: literal("source") },
     { state: "missing", source: tag<string>("source").value },
   ])("keeps the fallback required when the source is $state", async ({ source }) => {
-    const fallback = createTask({ name: "fallback", enabled: { fn: () => false }, run: { fn: () => "fallback" } })
+    const fallback = createTask({
+      meta: { name: "fallback" },
+      enabled: { fn: () => false },
+      run: { fn: () => "fallback" },
+    })
     const result = optionalOr(source, fallback.result)
     const fn = vi.fn()
-    const consumer = createTask({ name: "consumer", run: { context: result, fn } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(fallback).step(consumer).run()
 
     expect(scope.get(consumer.status)).toBe("skip")
@@ -117,7 +121,7 @@ describe("optionalOr", () => {
     const source = tag<string>("source")
     const result = optionalOr(source.value, literal(value))
     const fn = vi.fn((value: unknown) => value)
-    const consumer = createTask({ name: "consumer", run: { context: result, fn } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(consumer).run()
 
     expect(scope.get(consumer.status)).toBe("done")
@@ -129,7 +133,7 @@ describe("optionalOr", () => {
     const fallback = tag<string>("fallback")
     const result = optionalOr(source.value, optional(fallback.value))
     const fn = vi.fn((value: unknown) => value)
-    const consumer = createTask({ name: "consumer", run: { context: result, fn } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(consumer).run()
 
     expect(scope.get(consumer.status)).toBe("done")
