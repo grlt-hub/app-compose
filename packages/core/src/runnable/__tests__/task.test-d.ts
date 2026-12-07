@@ -2,158 +2,154 @@ import { literal, optional, type Spot, type SpotValue } from "@computable"
 import { createTask, type Task, type TaskStatus } from "@runnable"
 import { describe, expectTypeOf, it } from "vitest"
 
+const meta = { name: "test" }
+const dependency = createTask({ meta: { name: "dependency" }, run: { fn: () => null } })
+
 describe("createTask", () => {
   describe("meta", () => {
     const run = { fn: () => null }
 
-    it("requires a name", () => {
-      createTask({ meta: { name: "test" }, run })
-
-      // @ts-expect-error - meta is required
-      createTask({ run })
-      // @ts-expect-error - meta.name is required
-      createTask({ meta: {}, run })
-
+    it("requires a string name", () => {
       expectTypeOf(createTask<number>)
         .parameter(0)
         .toHaveProperty("meta")
         .toHaveProperty("name")
         .toEqualTypeOf<string>()
     })
+
+    it("rejects a config without metadata", () => {
+      // @ts-expect-error - meta is required
+      const task = createTask({ run })
+
+      expectTypeOf(task).toExtend<Task<unknown>>()
+    })
+
+    it("rejects metadata without a name", () => {
+      // @ts-expect-error - meta.name is required
+      const task = createTask({ meta: {}, run })
+
+      expectTypeOf(task).toExtend<Task<unknown>>()
+    })
   })
 
-  describe("result inference", () => {
+  describe("result", () => {
     it("resolves mixed sync and async returns", () => {
       const fn = (): number | Promise<string> => Promise.resolve("x")
 
-      const task = createTask({ meta: { name: "test" }, run: { fn } })
+      const task = createTask({ meta, run: { fn } })
 
       expectTypeOf(task).toEqualTypeOf<Task<number | string>>()
     })
 
-    it("accepts sync and async returns for an explicit final result", () => {
+    it("accepts sync and async returns for an explicit result", () => {
       const fn = (): number | Promise<number> => Promise.resolve(42)
 
-      const task = createTask<number>({ meta: { name: "test" }, run: { fn } })
+      const task = createTask<number>({ meta, run: { fn } })
 
       expectTypeOf(task).toEqualTypeOf<Task<number>>()
     })
 
-    it("normalizes explicit promise types", () => {
+    it("unwraps an explicit promise result", () => {
       const fn = () => Promise.resolve(42)
 
-      const task = createTask<Promise<number>>({ meta: { name: "test" }, run: { fn } })
+      const task = createTask<Promise<number>>({ meta, run: { fn } })
 
       expectTypeOf(task).toEqualTypeOf<Task<number>>()
     })
 
-    it("rejects a target vs run type mismatch", () => {
-      const config = { meta: { name: "test" }, run: { fn: () => Promise.resolve("x") } }
+    it("rejects a return that does not fit the explicit result", () => {
+      // @ts-expect-error - a string does not fit the declared number
+      const task = createTask<number>({ meta, run: { fn: () => Promise.resolve("x") } })
 
-      const create = createTask<number>
-
-      type Arg = typeof create extends (arg: infer T) => any ? T : never
-      expectTypeOf(config).not.toExtend<Arg>()
+      expectTypeOf(task).toExtend<Task<unknown>>()
     })
   })
 
   describe("run.context", () => {
-    it("is optional when fn has no params", () => {
-      const task = createTask({ meta: { name: "test" }, run: { fn: () => null } })
-      expectTypeOf(task).toExtend<Task<null>>()
+    it("is optional when fn takes no argument", () => {
+      const task = createTask({ meta, run: { fn: () => null } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<null>>()
     })
 
-    it("provides Spot for whole context", () => {
-      const a = createTask({
-        meta: { name: "test" },
-        run: {
-          context: literal(true),
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<true>(),
-        },
-      })
+    it("resolves a Spot", () => {
+      const task = createTask({ meta, run: { context: literal(true), fn: (ctx) => ctx } })
 
-      expectTypeOf(a).toExtend<Task<true>>()
-
-      const b = createTask({
-        meta: { name: "test" },
-        run: {
-          context: literal<1 | 2>(1),
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<1 | 2>(),
-        },
-      })
-
-      expectTypeOf(b).toExtend<Task<true>>()
+      expectTypeOf(task).toEqualTypeOf<Task<true>>()
     })
 
-    it("provides literal tuple preserving readonly", () => {
-      const a = createTask({
-        meta: { name: "test" },
-        run: {
-          context: literal(["a", 1]),
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<readonly ["a", 1]>(),
-        },
-      })
+    it("resolves a Spot of a union", () => {
+      const task = createTask({ meta, run: { context: literal<1 | 2>(1), fn: (ctx) => ctx } })
 
-      expectTypeOf(a).toExtend<Task<true>>()
-
-      const b = createTask({
-        meta: { name: "test" },
-        run: {
-          context: [literal("a"), literal(1)] as const,
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<readonly ["a", 1]>(),
-        },
-      })
-
-      expectTypeOf(b).toExtend<Task<true>>()
+      expectTypeOf(task).toEqualTypeOf<Task<1 | 2>>()
     })
 
-    it("provides nested shape with task references", () => {
-      const dependency = createTask({ meta: { name: "dep" }, run: { fn: () => null } })
+    it("resolves a Spot of a tuple as readonly", () => {
+      const task = createTask({ meta, run: { context: literal(["a", 1]), fn: (ctx) => ctx } })
 
-      const a = createTask({
-        meta: { name: "test" },
+      expectTypeOf(task).toEqualTypeOf<Task<readonly ["a", 1]>>()
+    })
+
+    it("resolves a task Spot", () => {
+      const task = createTask({ meta, run: { context: dependency.status, fn: (ctx) => ctx } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<TaskStatus>>()
+    })
+
+    it("resolves a record of Spots", () => {
+      const task = createTask({ meta, run: { context: { a: dependency.status }, fn: (ctx) => ctx } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<{ a: TaskStatus }>>()
+    })
+
+    it("resolves a nested record", () => {
+      const task = createTask({
+        meta,
         run: {
-          context: [dependency.status, dependency.status],
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<[TaskStatus, TaskStatus]>(),
-        },
-      })
-
-      expectTypeOf(a).toExtend<Task<true>>()
-
-      const b = createTask({
-        meta: { name: "test" },
-        run: {
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<{ statuses: [TaskStatus, TaskStatus] }>(),
           context: { statuses: [dependency.status, dependency.status] },
+          fn: (ctx) => ctx,
         },
       })
 
-      expectTypeOf(b).toExtend<Task<true>>()
+      expectTypeOf(task).toEqualTypeOf<Task<{ statuses: [TaskStatus, TaskStatus] }>>()
     })
 
-    it("preserves array variables", () => {
+    it("resolves an array literal of Spots as a tuple", () => {
+      const task = createTask({ meta, run: { context: [dependency.status, dependency.status], fn: (ctx) => ctx } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<[TaskStatus, TaskStatus]>>()
+    })
+
+    it("resolves a readonly tuple of Spots", () => {
+      const context = [literal("a"), literal(1)] as const
+
+      const task = createTask({ meta, run: { context, fn: (ctx) => ctx } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<readonly ["a", 1]>>()
+    })
+
+    it("resolves an array variable as an array", () => {
       const context: Spot<number>[] = [literal(42)]
 
-      const task = createTask({ meta: { name: "test" }, run: { context, fn: (ctx) => ctx } })
+      const task = createTask({ meta, run: { context, fn: (ctx) => ctx } })
 
       expectTypeOf(task).toEqualTypeOf<Task<number[]>>()
     })
 
-    it("accepts interface contexts", () => {
+    it("accepts an interface", () => {
       interface Input {
         value: Spot<number>
       }
 
       const context: Input = { value: literal(42) }
 
-      const task = createTask({ meta: { name: "test" }, run: { context, fn: (ctx) => ctx.value } })
+      const task = createTask({ meta, run: { context, fn: (ctx) => ctx.value } })
 
       expectTypeOf(task).toEqualTypeOf<Task<number>>()
     })
 
-    it("accepts a union of Spot inputs", () => {
-      const create = (context: Spot<number> | Spot<string>) =>
-        createTask({ meta: { name: "test" }, run: { context, fn: (ctx) => ctx } })
+    it("accepts a union of Spots", () => {
+      const create = (context: Spot<number> | Spot<string>) => createTask({ meta, run: { context, fn: (ctx) => ctx } })
 
       const task = create(literal(42))
 
@@ -162,7 +158,7 @@ describe("createTask", () => {
 
     it("rejects bare values", () => {
       // @ts-expect-error - bare primitive not allowed
-      const task = createTask({ meta: { name: "test" }, run: { fn: () => null, context: 1 } })
+      const task = createTask({ meta, run: { fn: () => null, context: 1 } })
 
       expectTypeOf(task).toExtend<Task<null>>()
     })
@@ -171,7 +167,7 @@ describe("createTask", () => {
       const key = Symbol()
 
       const task = createTask({
-        meta: { name: "test" },
+        meta,
         run: {
           fn: () => null,
           context: {
@@ -185,74 +181,51 @@ describe("createTask", () => {
       expectTypeOf(task).toExtend<Task<null>>()
     })
 
-    it("rejects mismatched types", () => {
+    it("rejects a Spot that does not fit fn", () => {
       // @ts-expect-error - string not assignable to boolean
-      const a = createTask({ meta: { name: "test" }, run: { fn: (_: boolean) => null, context: literal("x") } })
-      expectTypeOf(a).toExtend<Task<null>>()
-
-      // @ts-expect-error - empty context
-      createTask({ meta: { name: "test" }, run: { fn: (_) => null } })
-    })
-
-    it("infers fn type from context", () => {
-      const dep = createTask({ meta: { name: "dep" }, run: { fn: () => null } })
-
-      createTask({
-        meta: { name: "test" },
-        run: {
-          context: dep.status,
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<TaskStatus>(),
-        },
-      })
-    })
-
-    it("fn receives context", () => {
-      const dep = createTask({ meta: { name: "dep" }, run: { fn: () => null } })
-
-      createTask({
-        meta: { name: "test" },
-        run: {
-          context: { a: dep.status },
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<{ a: TaskStatus }>(),
-        },
-      })
-    })
-  })
-
-  describe("enabled.context", () => {
-    const fn = () => null
-
-    it("is optional when fn has no params", () => {
-      const task = createTask({ meta: { name: "test" }, run: { fn }, enabled: { fn: () => true } })
+      const task = createTask({ meta, run: { fn: (_: boolean) => null, context: literal("x") } })
 
       expectTypeOf(task).toExtend<Task<null>>()
     })
 
-    it("infers context type in fn", () => {
-      createTask({
-        meta: { name: "test" },
-        run: { fn },
-        enabled: { fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<1>(), context: literal(1) },
-      })
+    it("rejects fn with an argument and no context", () => {
+      // @ts-expect-error - fn takes an argument, so a context is required
+      const task = createTask({ meta, run: { fn: (_) => null } })
+
+      expectTypeOf(task).toExtend<Task<unknown>>()
+    })
+  })
+
+  describe("enabled.context", () => {
+    const run = { fn: () => null }
+
+    it("is optional when fn takes no argument", () => {
+      const task = createTask({ meta, run, enabled: { fn: () => true } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<null>>()
     })
 
-    it("infers shape context with optional", () => {
-      const dep = createTask({ meta: { name: "dep" }, run: { fn } })
+    it("resolves a Spot", () => {
+      createTask({ meta, run, enabled: { context: literal(1), fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<1>() } })
+    })
+
+    it("resolves a record with an optional Spot", () => {
+      type Expected = { a: TaskStatus; b: TaskStatus | undefined }
 
       createTask({
-        meta: { name: "test" },
-        run: { fn },
+        meta,
+        run,
         enabled: {
-          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<{ a: TaskStatus; b: TaskStatus | undefined }>(),
-          context: { a: dep.status, b: optional(dep.status) },
+          context: { a: dependency.status, b: optional(dependency.status) },
+          fn: (ctx) => expectTypeOf(ctx).toEqualTypeOf<Expected>(),
         },
       })
     })
 
     it("rejects bare values", () => {
-      const a = createTask({
-        meta: { name: "test" },
-        run: { fn },
+      const task = createTask({
+        meta,
+        run,
         enabled: {
           fn: () => true,
           // @ts-expect-error - bare primitive not allowed
@@ -260,11 +233,13 @@ describe("createTask", () => {
         },
       })
 
-      expectTypeOf(a).toExtend<Task<null>>()
+      expectTypeOf(task).toExtend<Task<null>>()
+    })
 
-      const b = createTask({
-        meta: { name: "test" },
-        run: { fn },
+    it("rejects nested bare values", () => {
+      const task = createTask({
+        meta,
+        run,
         enabled: {
           fn: () => true,
           context: {
@@ -274,27 +249,27 @@ describe("createTask", () => {
         },
       })
 
-      expectTypeOf(b).toExtend<Task<null>>()
+      expectTypeOf(task).toExtend<Task<null>>()
     })
   })
+})
 
-  describe("task properties", () => {
-    const task = createTask({ meta: { name: "test" }, run: { fn: () => "result" as const } })
+describe("Task", () => {
+  const task = createTask({ meta, run: { fn: () => "result" as const } })
 
-    it("result has inferred Spot type", () => {
-      expectTypeOf(task.result).toEqualTypeOf<Spot<"result">>()
-    })
+  it("exposes its result as a Spot", () => {
+    expectTypeOf(task.result).toEqualTypeOf<Spot<"result">>()
+  })
 
-    it("status is Spot<TaskStatus>", () => {
-      expectTypeOf(task.status).toEqualTypeOf<Spot<TaskStatus>>()
-    })
+  it("exposes its status as a Spot", () => {
+    expectTypeOf(task.status).toEqualTypeOf<Spot<TaskStatus>>()
+  })
 
-    it("error is Spot<unknown>", () => {
-      expectTypeOf(task.error).toEqualTypeOf<Spot<unknown>>()
-    })
+  it("exposes its error as an unknown Spot", () => {
+    expectTypeOf(task.error).toEqualTypeOf<Spot<unknown>>()
+  })
 
-    it("SpotValue unwraps result", () => {
-      expectTypeOf<SpotValue<typeof task.result>>().toEqualTypeOf<"result">()
-    })
+  it("unwraps its result through SpotValue", () => {
+    expectTypeOf<SpotValue<typeof task.result>>().toEqualTypeOf<"result">()
   })
 })

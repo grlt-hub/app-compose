@@ -5,42 +5,33 @@ import { optional } from "../optional"
 import { reference } from "../reference"
 import { shape } from "../shape"
 
-describe("optional", () => {
-  it("marks spot as optional", () => {
-    const source = reference<number>(Symbol())
-    const target = optional(source) as SpotInternal
+const registry = new Map<symbol, unknown>()
+const { compute } = createComputer(registry)
 
-    expect(target[Optional$]).toBe(true)
+describe("optional", () => {
+  it("marks the Spot optional", () => {
+    const spot = optional(reference<number>(Symbol())) as SpotInternal
+
+    expect(spot[Optional$]).toBe(true)
   })
 
-  it("coerces a missing input value to undefined", () => {
-    const map = new Map<symbol, unknown>()
-    const { compute } = createComputer(map)
+  it("turns a missing read into undefined", () => {
+    const spot = optional(reference<number>(Symbol())) as SpotInternal
 
-    const symbol = Symbol()
-    const source = reference<number>(symbol)
-    const target = optional(source)
-
-    const result = compute(target as SpotInternal)
+    const result = compute(spot)
 
     expect(result).toBeUndefined()
   })
 
-  it("coerces a missing mapped value to undefined", () => {
-    const symbol = Symbol()
-    const map = new Map<symbol, unknown>().set(symbol, 42)
+  it("turns a throwing mapper into undefined", () => {
+    const key = Symbol()
+    const raise = vi.fn<(value: number) => never>().mockThrow(new Error("test"))
+    const spot = optional(shape(reference<number>(key), raise)) as SpotInternal
 
-    const raise = vi.fn().mockThrowOnce(new Error("test"))
+    registry.set(key, 42)
+    const result = compute(spot)
 
-    const { compute } = createComputer(map)
-
-    const source = reference<number>(symbol)
-    const mapped = shape(source, raise)
-    const target = optional(mapped)
-
-    const result = compute(target as SpotInternal)
-
-    expect(raise).toHaveBeenCalledWith(42)
+    expect(raise).toHaveBeenCalledExactlyOnceWith(42)
     expect(result).toBeUndefined()
   })
 })

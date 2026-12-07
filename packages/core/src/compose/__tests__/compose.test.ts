@@ -16,19 +16,19 @@ describe("compose", () => {
   })
 
   describe("step", () => {
-    it("rejects non-composable arguments", () => {
+    it("throws on a non-composable argument", () => {
       const app = compose()
       const message = `${LIBRARY_NAME} Invalid argument passed to step.`
 
-      expect(
-        // @ts-expect-error
-        () => app.step({ value: 123 }),
-      ).toThrow(message)
+      // @ts-expect-error - exercise runtime validation on a non-composable argument
+      const step = () => app.step({ value: 123 })
+
+      expect(step).toThrow(message)
     })
   })
 
   describe("guard", () => {
-    it("throws on warning graph", () => {
+    it("throws on a warning", () => {
       const alpha = tag<number>("alpha")
       const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
 
@@ -39,7 +39,7 @@ describe("compose", () => {
       expect(() => app.guard()).toThrow(message)
     })
 
-    it("throws on error graph", () => {
+    it("throws on an error", () => {
       const alpha = tag<number>("alpha")
 
       const app = compose()
@@ -53,7 +53,7 @@ describe("compose", () => {
   })
 
   describe("graph", () => {
-    it("provides correct graph structure", () => {
+    it("returns the composition tree", () => {
       const alpha = tag<number>("alpha")
 
       const task = createTask({ meta: { name: "task" }, run: { fn: () => {} } })
@@ -61,8 +61,8 @@ describe("compose", () => {
 
       const graph = compose().meta({ name: "app" }).step(wire).step(task).graph()
 
-      const result = { type: "seq", meta: { name: "app" }, children: [{ type: "run" }, { type: "run" }] }
-      expect(graph).toMatchObject(result)
+      const expected = { type: "seq", meta: { name: "app" }, children: [{ type: "run" }, { type: "run" }] }
+      expect(graph).toMatchObject(expected)
     })
   })
 
@@ -71,7 +71,7 @@ describe("compose", () => {
 
     afterAll(() => warn.mockRestore())
 
-    it("warns on guard warning", async () => {
+    it("logs a guard warning", async () => {
       const alpha = tag<number>("alpha")
       const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
 

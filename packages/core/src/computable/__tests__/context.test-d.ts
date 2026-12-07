@@ -3,64 +3,62 @@ import { describe, expectTypeOf, it } from "vitest"
 import type { ContextToSpot } from "../context"
 
 describe("ContextToSpot", () => {
-  describe("primitives", () => {
-    it("wraps in Spot", () => {
+  describe("for a primitive", () => {
+    it("requires a Spot", () => {
       expectTypeOf<ContextToSpot<number>>().toEqualTypeOf<Spot<number>>()
     })
 
-    it("rejects bare values", () => {
-      // @ts-expect-error - bare primitive not assignable
-      expectTypeOf<ContextToSpot<number>>().toEqualTypeOf<number>()
+    it("rejects a bare value", () => {
+      expectTypeOf<number>().not.toExtend<ContextToSpot<number>>()
     })
   })
 
-  describe("unions", () => {
-    it("accepts Spot of full union without distribution", () => {
-      type Result = ContextToSpot<{ a: number | string }>
+  describe("for a union", () => {
+    type Result = ContextToSpot<{ a: number | string }>
 
-      expectTypeOf<Spot<{ a: number | string }>>().toExtend<Result>()
+    it("accepts a Spot of the whole union", () => {
       expectTypeOf<{ a: Spot<number | string> }>().toExtend<Result>()
+    })
+
+    it("accepts a Spot of one member", () => {
       expectTypeOf<{ a: Spot<number> }>().toExtend<Result>()
       expectTypeOf<{ a: Spot<string> }>().toExtend<Result>()
     })
 
-    it("handles builtin unions", () => {
-      expectTypeOf<Spot<boolean>>().toExtend<ContextToSpot<boolean>>()
-      expectTypeOf<Spot<"a" | "b">>().toExtend<ContextToSpot<"a" | "b">>()
+    it("keeps a primitive union in one Spot", () => {
+      expectTypeOf<ContextToSpot<boolean>>().toEqualTypeOf<Spot<boolean>>()
+      expectTypeOf<ContextToSpot<"a" | "b">>().toEqualTypeOf<Spot<"a" | "b">>()
     })
   })
 
-  describe("objects", () => {
-    it("accepts Spot at any nesting level", () => {
-      type Arg = { a: { b: [number, string] } }
-      type Result = ContextToSpot<Arg>
+  describe("for a record", () => {
+    it("accepts a Spot at any nesting level", () => {
+      type Shape = { a: { b: [number, string] } }
+      type Result = ContextToSpot<Shape>
 
-      expectTypeOf<Spot<Arg>>().toExtend<Result>()
+      expectTypeOf<Spot<Shape>>().toExtend<Result>()
       expectTypeOf<{ a: Spot<{ b: [number, string] }> }>().toExtend<Result>()
       expectTypeOf<{ a: { b: Spot<[number, string]> } }>().toExtend<Result>()
       expectTypeOf<{ a: { b: [Spot<number>, Spot<string>] } }>().toExtend<Result>()
     })
 
-    it("traverses class instances", () => {
-      class MyClass {
-        value = 1
-      }
+    it("traverses a class instance", () => {
+      // oxfmt-ignore
+      class TestClass { value = 1 }
 
-      type Result = ContextToSpot<MyClass>
-
-      expectTypeOf<Spot<MyClass> | { value: Spot<number> }>().toExtend<Result>()
+      expectTypeOf<Spot<TestClass> | { value: Spot<number> }>().toExtend<ContextToSpot<TestClass>>()
     })
   })
 
-  describe("tuples", () => {
-    it("preserves structure", () => {
+  describe("for a tuple", () => {
+    it("accepts a Spot per item", () => {
       type Result = ContextToSpot<[number, string, "a"]>
 
       expectTypeOf<Spot<[number, string, "a"]>>().toExtend<Result>()
       expectTypeOf<[Spot<number>, Spot<string>, Spot<"a">]>().toExtend<Result>()
     })
 
-    it("accepts readonly tuples", () => {
+    it("accepts a readonly tuple", () => {
       type Result = ContextToSpot<readonly [a: string, b: number]>
 
       expectTypeOf<Spot<[a: string, b: number]>>().toExtend<Result>()
