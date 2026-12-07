@@ -1,10 +1,7 @@
+import { createComputer, Missing$, optional, reference, type Registry, type SpotInternal } from "@computable"
 import { describe, expect, it } from "vitest"
-import { createComputer } from "../computer"
-import { Missing$, type SpotInternal } from "../definition"
-import { optional } from "../optional"
-import { reference } from "../reference"
 
-const registry = new Map<symbol, unknown>()
+const registry: Registry = new Map()
 const { compute } = createComputer(registry)
 
 describe("reference.lensed", () => {

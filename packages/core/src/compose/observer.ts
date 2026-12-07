@@ -12,7 +12,7 @@ type ComposeEvent =
   | { type: "run"; scope: Scope; phase: "enter"; node: ComposeNode.Run }
   | { type: "run"; scope: Scope; phase: "exit" ; node: ComposeNode.Run }
 
-type Dispatch = (stack: ComposeNode.Any[], phase: ComposePhase) => void
+type Observer = (stack: ComposeNode.Any[], phase: ComposePhase) => void
 type ComposeObserver = (event: ComposeEvent, path: readonly ComposeNode.Any[]) => void
 
 const toEvent = (node: ComposeNode.Any, scope: Scope, phase: ComposePhase): ComposeEvent =>
@@ -25,7 +25,7 @@ const notify = (observe: ComposeObserver, event: ComposeEvent, path: readonly Co
     .catch((error) => console.error(LIBRARY_NAME, error))
 
 const createObserver =
-  (scope: Scope): Dispatch =>
+  (scope: Scope): Observer =>
   (stack, phase): void => {
     const path = [...stack].reverse()
     const event = toEvent(path.at(0)!, scope, phase)
@@ -35,4 +35,4 @@ const createObserver =
     }
   }
 
-export { createObserver, type ComposeEvent, type ComposeObserver, type Dispatch }
+export { createObserver, type ComposeEvent, type ComposeObserver, type Observer }

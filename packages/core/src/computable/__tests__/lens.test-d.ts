@@ -1,6 +1,5 @@
+import { reference, type Spot } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
-import type { Spot } from "../definition"
-import { reference } from "../reference"
 
 describe("reference.lensed", () => {
   it("exposes each field as a readonly Spot", () => {

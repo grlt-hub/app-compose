@@ -61,35 +61,35 @@ type WireTarget<T> =
         ? { [K in keyof T]: K extends symbol ? never : WireTarget<T[K]> }
         : never
 
-type TargetValue<T> =
-  T extends ReadonlyTag<infer V> ? V : T extends object ? { readonly [K in keyof T]: CommonTargetValue<T[K]> } : never
+type WireTargetValue<T> =
+  T extends ReadonlyTag<infer V> ? V : T extends object ? { readonly [K in keyof T]: WireValue<T[K]> } : never
 
 // oxfmt-ignore
-type CommonTargetValue<T> = (
+type WireValue<T> = (
   T extends unknown
-    ? (value: TargetValue<T>) => void
+    ? (value: WireTargetValue<T>) => void
     : never
 ) extends (value: infer V) => void
   ? V
   : never
 
-type MapFn<Source, Result> = (value: NoInfer<SpotToContext<Source>>) => Result
+type WireMap<Source, Result> = (value: NoInfer<SpotToContext<Source>>) => Result
 
 type WireConfig<Source, Target, Result> = {
   meta: RunnableMeta
   source: Source & WireSource<Source>
   target: Target & WireTarget<Target>
 } & (
-  | { map: MapFn<Source, Result> }
-  | { source: NoInfer<ContextToSpot<CommonTargetValue<Target>>>; map?: MapFn<Source, Result> }
+  | { map: WireMap<Source, Result> }
+  | { source: NoInfer<ContextToSpot<WireValue<Target>>>; map?: WireMap<Source, Result> }
 )
 
-type WireResult = { value: unknown }
-type WireEntry = { tag: Tag<unknown>; fn: (result: WireResult) => unknown }
+type WireExecution = { value: unknown }
+type WireEntry = { tag: Tag<unknown>; fn: (result: WireExecution) => unknown }
 
 const pluck =
   (path: PropertyKey[]) =>
-  ({ value }: WireResult): unknown =>
+  ({ value }: WireExecution): unknown =>
     value !== Missing$ ? path.reduce<any>((acc, key) => acc?.[key], value) : Missing$
 
 function* walk(shape: unknown, path: PropertyKey[] = []): Generator<WireEntry> {
@@ -105,13 +105,13 @@ function* walk(shape: unknown, path: PropertyKey[] = []): Generator<WireEntry> {
 
 const createWire = <
   const Target,
-  const Source = ContextToSpot<CommonTargetValue<Target>>,
-  const Result extends CommonTargetValue<Target> = CommonTargetValue<Target>,
+  const Source = ContextToSpot<WireValue<Target>>,
+  const Result extends WireValue<Target> = WireValue<Target>,
 >(
   config: WireConfig<Source, Target, Result>,
 ): Wire => {
   const tags: Set<Tag<unknown>> = new Set()
-  const dispatch: RunnableDispatch<WireResult> = {}
+  const dispatch: RunnableDispatch<WireExecution> = {}
 
   const map = config.map ? safe(config.map) : identity
 
@@ -120,7 +120,7 @@ const createWire = <
       throw new Error(`${LIBRARY_NAME} Duplicate tag "${entry.tag.name}" found in Wire destination.`)
     else void (tags.add(entry.tag), (dispatch[entry.tag[Tag$]] = entry.fn))
 
-  const wire: RunnableInternal<WireResult> & Wire = {
+  const wire: RunnableInternal<WireExecution> & Wire = {
     kind: "wire",
     meta: Object.freeze(config.meta),
 

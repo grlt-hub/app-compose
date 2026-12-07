@@ -1,43 +1,43 @@
-import { createComputer, type Computer } from "@computable"
+import { createComputer, type Computer, type Registry } from "@computable"
 import { Context$, Dispatch$, Execute$, type RunnableInternal } from "@runnable"
-import { Children$, type ComposeNode, type Registry, type Scope } from "./definition"
-import { createObserver, type Dispatch } from "./observer"
+import { Children$, type ComposeNode, type Scope } from "./definition"
+import { createObserver, type Observer } from "./observer"
 import { createScope } from "./scope"
 
-type Context = { computer: Computer; registry: Registry; dispatch: Dispatch }
+type Runtime = { computer: Computer; registry: Registry; observe: Observer }
 
-const execute = (run: Context, runnable: RunnableInternal): Promise<void> =>
+const execute = (runtime: Runtime, runnable: RunnableInternal): Promise<void> =>
   Promise.resolve()
     .then(() => {
-      const ctx = run.computer.compute(runnable[Context$])
+      const ctx = runtime.computer.compute(runnable[Context$])
       return runnable[Execute$](ctx)
     })
     .then((res) => {
       for (const key of Object.getOwnPropertySymbols(runnable[Dispatch$]))
-        run.registry.set(key, runnable[Dispatch$][key]!(res))
+        runtime.registry.set(key, runnable[Dispatch$][key]!(res))
     })
 
-const traverse = async (ctx: Context, stack: ComposeNode.Any[]) => {
+const traverse = async (runtime: Runtime, stack: ComposeNode.Any[]) => {
   const current = stack.at(-1)!
 
-  ctx.dispatch(stack, "enter")
+  runtime.observe(stack, "enter")
 
   switch (current.type) {
     case "seq":
-      for (const child of current[Children$]) await traverse(ctx, [...stack, child])
+      for (const child of current[Children$]) await traverse(runtime, [...stack, child])
       break
 
     case "con":
-      const children = current[Children$].map((child) => traverse(ctx, [...stack, child]))
+      const children = current[Children$].map((child) => traverse(runtime, [...stack, child]))
       await Promise.all(children)
       break
 
     case "run":
-      await execute(ctx, current.runnable as unknown as RunnableInternal) // safety: Execute$
+      await execute(runtime, current.runnable as unknown as RunnableInternal) // safety: Execute$
       break
   }
 
-  ctx.dispatch(stack, "exit")
+  runtime.observe(stack, "exit")
 }
 
 const run = async (node: ComposeNode.Any): Promise<Scope> => {
@@ -45,11 +45,11 @@ const run = async (node: ComposeNode.Any): Promise<Scope> => {
 
   const computer = createComputer(registry)
   const scope = createScope(computer)
-  const dispatch = createObserver(scope)
+  const observe = createObserver(scope)
 
-  const ctx: Context = { computer, registry, dispatch }
+  const runtime: Runtime = { computer, registry, observe }
 
-  await traverse(ctx, [node])
+  await traverse(runtime, [node])
 
   return scope
 }

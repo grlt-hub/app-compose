@@ -1,12 +1,22 @@
 import { isObject, LIBRARY_NAME, type AnyShape } from "@shared"
-import { Build$, Compute$, Literal$, Missing$, Optional$, Read$, Spot$, type SpotInternal } from "./definition"
+import {
+  Build$,
+  Compute$,
+  Literal$,
+  Missing$,
+  Optional$,
+  Read$,
+  Spot$,
+  type Registry,
+  type SpotInternal,
+} from "./definition"
 
 type Computer = {
   compute: <T = unknown>(spot: SpotInternal<T>) => T | typeof Missing$
   computeSafe: <T = unknown>(spot: SpotInternal<T>) => T | undefined
 }
 
-const createComputer = (registry: Map<symbol, unknown>): Computer => {
+const createComputer = (registry: Registry): Computer => {
   const context = (value: unknown): unknown | typeof Missing$ => {
     if (isObject(value))
       if (Spot$ in value) return compute(value as SpotInternal)

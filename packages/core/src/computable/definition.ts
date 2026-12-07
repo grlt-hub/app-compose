@@ -25,5 +25,7 @@ type Read = { [Read$]: symbol }
 
 type SpotInternal<T = unknown> = (Literal | Read | Build) & Compute & Optional & Spot<T>
 
+type Registry = Map<symbol, unknown>
+
 export { Build$, Compute$, Literal$, Missing$, Optional$, Read$, Spot$ }
-export type { ComputeStep, Spot, SpotInternal, SpotValue }
+export type { ComputeStep, Registry, Spot, SpotInternal, SpotValue }

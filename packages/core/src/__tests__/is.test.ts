@@ -1,7 +1,7 @@
 import { literal, optional, shape } from "@computable"
+import { is } from "@is"
 import { createTask, createWire, tag } from "@runnable"
 import { describe, expect, it } from "vitest"
-import { is } from "../is"
 
 const writable = tag<number>("total")
 const readonly = tag.readonly(writable)
@@ -47,9 +47,27 @@ describe("is.tag.readonly", () => {
   })
 })
 
+describe("is.runnable", () => {
+  it("accepts a task", () => {
+    expect(is.runnable(task)).toBe(true)
+  })
+
+  it("accepts a wire", () => {
+    expect(is.runnable(wire)).toBe(true)
+  })
+
+  it("rejects a plain object", () => {
+    expect(is.runnable({})).toBe(false)
+  })
+})
+
 describe("is.task", () => {
   it("accepts a task", () => {
     expect(is.task(task)).toBe(true)
+  })
+
+  it("rejects a wire", () => {
+    expect(is.task(wire)).toBe(false)
   })
 
   it("rejects a non-object", () => {
@@ -66,6 +84,10 @@ describe("is.wire", () => {
     expect(is.wire(wire)).toBe(true)
   })
 
+  it("rejects a task", () => {
+    expect(is.wire(task)).toBe(false)
+  })
+
   it("rejects a non-object", () => {
     expect(is.wire(1)).toBe(false)
   })
@@ -76,25 +98,24 @@ describe("is.wire", () => {
 })
 
 describe("is.spot", () => {
-  const task = createTask({ meta: { name: "_" }, run: { fn: () => ({ value: 1 }) } })
-  const target = tag<number>("_")
+  const source = createTask({ meta: { name: "source" }, run: { fn: () => ({ value: 1 }) } })
 
   it.each([
     { kind: "literal", value: literal(1) },
     { kind: "shape", value: shape(literal(1), (value) => value + 1) },
     { kind: "optional", value: optional(literal(1)) },
-    { kind: "tag value", value: target.value },
-    { kind: "task result", value: task.result },
-    { kind: "task result value", value: task.result.value },
-  ])("returns true for a $kind Spot", ({ value }) => {
+    { kind: "tag value", value: writable.value },
+    { kind: "task result", value: source.result },
+    { kind: "task result field", value: source.result.value },
+  ])("accepts a $kind Spot", ({ value }) => {
     expect(is.spot(value)).toBe(true)
   })
 
-  it("returns false for a non object", () => {
+  it("rejects a non-object", () => {
     expect(is.spot(1)).toBe(false)
   })
 
-  it("returns false for an object", () => {
+  it("rejects a plain object", () => {
     expect(is.spot({})).toBe(false)
   })
 })

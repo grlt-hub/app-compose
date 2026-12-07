@@ -1,8 +1,8 @@
 import { Context$, Dispatch$, type Runnable, type RunnableInternal, type RunnableMeta } from "@runnable"
-import type { ComposableKind, KnownRunnable } from "./definition"
+import type { KnownRunnable, RunnableKind } from "./definition"
 import { resolve, type Dependency } from "./resolver"
 
-type RunnableSpec = { kind: ComposableKind; meta: Readonly<RunnableMeta>; writes: symbol[]; dependencies: Dependency }
+type RunnableSpec = { kind: RunnableKind; meta: Readonly<RunnableMeta>; writes: symbol[]; dependencies: Dependency }
 
 type RunnableRepr = Runnable | RunnableInternal
 type ComposeAnalyzer = { get: (runnable: RunnableRepr) => RunnableSpec }

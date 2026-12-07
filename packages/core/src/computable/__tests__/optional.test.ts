@@ -1,11 +1,7 @@
+import { createComputer, Optional$, optional, reference, shape, type Registry, type SpotInternal } from "@computable"
 import { describe, expect, it, vi } from "vitest"
-import { createComputer } from "../computer"
-import { Optional$, type SpotInternal } from "../definition"
-import { optional } from "../optional"
-import { reference } from "../reference"
-import { shape } from "../shape"
 
-const registry = new Map<symbol, unknown>()
+const registry: Registry = new Map()
 const { compute } = createComputer(registry)
 
 describe("optional", () => {

@@ -8,6 +8,7 @@ export {
   Optional$,
   Read$,
   Spot$,
+  type Registry,
   type Spot,
   type SpotInternal,
   type SpotValue,
