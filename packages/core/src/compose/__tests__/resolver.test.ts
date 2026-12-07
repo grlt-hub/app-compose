@@ -19,7 +19,7 @@ describe("read", () => {
     const spot = reference(id)
     const result = resolve(spot as SpotInternal)
 
-    expect(Array.from(result.required)).toStrictEqual([id])
+    expect([...result.required]).toStrictEqual([id])
     expect(result.optional.size).toBe(0)
   })
 
@@ -30,7 +30,7 @@ describe("read", () => {
     const result = resolve(spot as SpotInternal)
 
     expect(result.required.size).toBe(0)
-    expect(Array.from(result.optional)).toStrictEqual([id])
+    expect([...result.optional]).toStrictEqual([id])
   })
 })
 
@@ -42,7 +42,7 @@ describe("build", () => {
     const ctx = build({ a: reference(aID), b: { c: reference(bID) } })
     const result = resolve(ctx as SpotInternal)
 
-    expect(Array.from(result.required)).toStrictEqual([aID, bID])
+    expect([...result.required]).toStrictEqual([aID, bID])
   })
 
   it("collects arrays", () => {
@@ -52,8 +52,8 @@ describe("build", () => {
     const ctx = build({ a: [reference(aID), optional(reference(bID))] })
     const result = resolve(ctx as SpotInternal)
 
-    expect(Array.from(result.required)).toStrictEqual([aID])
-    expect(Array.from(result.optional)).toStrictEqual([bID])
+    expect([...result.required]).toStrictEqual([aID])
+    expect([...result.optional]).toStrictEqual([bID])
   })
 
   it("optional: propagates optionality to nested reads", () => {
@@ -62,7 +62,7 @@ describe("build", () => {
     const ctx = optional(build({ a: reference(id) }))
     const result = resolve(ctx as SpotInternal)
 
-    expect(Array.from(result.optional)).toStrictEqual([id])
+    expect([...result.optional]).toStrictEqual([id])
     expect(result.required.size).toBe(0)
   })
 

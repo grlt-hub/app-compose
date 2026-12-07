@@ -10,4 +10,12 @@ describe("lens", () => {
 
     expectTypeOf(x).toExtend<{ readonly a: Spot<number> }>()
   })
+
+  it("does not expose symbol properties", () => {
+    const key = Symbol()
+
+    const x = reference.lensed<{ [key]: number }>(Symbol())
+
+    expectTypeOf(x).not.toHaveProperty(key)
+  })
 })

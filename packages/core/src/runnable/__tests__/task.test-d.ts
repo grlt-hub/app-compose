@@ -167,6 +167,24 @@ describe("createTask", () => {
       expectTypeOf(task).toExtend<Task<null>>()
     })
 
+    it("rejects symbol keys", () => {
+      const key = Symbol()
+
+      const task = createTask({
+        meta: { name: "test" },
+        run: {
+          fn: () => null,
+          context: {
+            value: literal(42),
+            // @ts-expect-error - symbol keys are not read
+            [key]: literal(42),
+          },
+        },
+      })
+
+      expectTypeOf(task).toExtend<Task<null>>()
+    })
+
     it("rejects mismatched types", () => {
       // @ts-expect-error - string not assignable to boolean
       const a = createTask({ meta: { name: "test" }, run: { fn: (_: boolean) => null, context: literal("x") } })
