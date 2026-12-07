@@ -1,11 +1,11 @@
-import type { Context, SpotToContext } from "@computable"
+import type { SpotContext, SpotToContext } from "@computable"
 import { build, literal, Missing$, reference, type Spot, type SpotProvider } from "@computable"
 import { T, type Eventual } from "@shared"
 import { Context$, Dispatch$, Execute$, type Runnable, type RunnableInternal, type RunnableMeta } from "./definition"
 
-type WithContext<Input, Return> =
+type WithContext<Context, Return> =
   | { fn: () => Return; context?: never }
-  | { fn: (ctx: NoInfer<SpotToContext<Input>>) => Return; context: Input & Context<Input> }
+  | { fn: (ctx: NoInfer<SpotToContext<Context>>) => Return; context: Context & SpotContext<Context> }
 
 type TaskConfig<RunResult, RunContext, EnabledContext> = {
   meta: RunnableMeta

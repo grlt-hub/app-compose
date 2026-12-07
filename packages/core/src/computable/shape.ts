@@ -1,4 +1,4 @@
-import type { Context, ContextToSpot, SpotToContext } from "./context"
+import type { ContextToSpot, SpotContext, SpotToContext } from "./context"
 import type { Spot } from "./definition"
 import { build } from "./build"
 import { safe } from "./safe"
@@ -10,9 +10,9 @@ type Shape = {
     fn: (input: NoInfer<Value>) => Return,
   ): Spot<Return>
 
-  <Source>(source: Source & Context<Source>): Spot<SpotToContext<Source>>
+  <Source>(source: Source & SpotContext<Source>): Spot<SpotToContext<Source>>
   <Source, Return>(
-    source: Source & Context<Source>,
+    source: Source & SpotContext<Source>,
     fn: (input: NoInfer<SpotToContext<Source>>) => Return,
   ): Spot<Return>
 }

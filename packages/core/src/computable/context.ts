@@ -13,13 +13,13 @@ type SpotToContext<T> =
         ? { [Key in keyof T]: SpotToContext<T[Key]> }
         : never
 
-type Context<T> =
+type SpotContext<T> =
   T extends Spot<unknown>
     ? T
     : T extends BuiltInObject
       ? never
       : T extends object
-        ? { [Key in keyof T]-?: Context<T[Key]> }
+        ? { [Key in keyof T]-?: SpotContext<T[Key]> }
         : never
 
-export type { Context, ContextToSpot, SpotToContext }
+export type { ContextToSpot, SpotContext, SpotToContext }
