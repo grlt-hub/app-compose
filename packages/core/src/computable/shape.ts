@@ -4,10 +4,10 @@ import { build } from "./build"
 import { safe } from "./safe"
 
 type Shape = {
-  <Input = never>(source: NoInfer<ContextToSpot<Input>>): Spot<Input>
-  <Input = never, Return = never>(
-    source: NoInfer<ContextToSpot<Input>>,
-    fn: (input: NoInfer<Input>) => Return,
+  <Value = never>(source: NoInfer<ContextToSpot<Value>>): Spot<Value>
+  <Value = never, Return = never>(
+    source: NoInfer<ContextToSpot<Value>>,
+    fn: (input: NoInfer<Value>) => Return,
   ): Spot<Return>
 
   <Source>(source: Source & Context<Source>): Spot<SpotToContext<Source>>
