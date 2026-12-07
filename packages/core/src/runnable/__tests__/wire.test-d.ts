@@ -113,6 +113,38 @@ describe("createWire", () => {
     expectTypeOf(wire).toEqualTypeOf<Wire>()
   })
 
+  it("rejects a symbol-keyed source", () => {
+    const key = Symbol()
+
+    const wire = createWire({
+      meta: { name: "alpha" },
+      source: {
+        a: literal(1),
+        // @ts-expect-error - symbol keys are not read
+        [key]: literal("x"),
+      },
+      target: { a },
+    })
+
+    expectTypeOf(wire).toEqualTypeOf<Wire>()
+  })
+
+  it("rejects a symbol-keyed target", () => {
+    const key = Symbol()
+
+    const wire = createWire({
+      meta: { name: "alpha" },
+      source: literal({ a: 1, [key]: "x" }),
+      target: {
+        a,
+        // @ts-expect-error - symbol keys are not written
+        [key]: b,
+      },
+    })
+
+    expectTypeOf(wire).toEqualTypeOf<Wire>()
+  })
+
   describe("map", () => {
     const meta = { name: "mapped" }
     const source = [a.value, b.value] as const

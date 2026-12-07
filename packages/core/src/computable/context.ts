@@ -2,7 +2,7 @@ import type { Spot } from "@computable"
 import type { BuiltInObject } from "@shared"
 
 type ContextToSpot<T> = [T] extends [BuiltInObject] ? Spot<T> : Spot<T> | ContextShapeToSpot<T>
-type ContextShapeToSpot<T> = { readonly [K in keyof T]: ContextToSpot<T[K]> }
+type ContextShapeToSpot<T> = { readonly [K in keyof T]: K extends symbol ? never : ContextToSpot<T[K]> }
 
 type SpotToContext<T> =
   T extends Spot<infer Value>
@@ -19,7 +19,7 @@ type SpotContext<T> =
     : T extends BuiltInObject
       ? never
       : T extends object
-        ? { [Key in keyof T]-?: SpotContext<T[Key]> }
+        ? { [Key in keyof T]-?: Key extends symbol ? never : SpotContext<T[Key]> }
         : never
 
 export type { ContextToSpot, SpotContext, SpotToContext }

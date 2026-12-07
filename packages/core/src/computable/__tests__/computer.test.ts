@@ -47,6 +47,24 @@ describe("computer", () => {
       expect(result).toStrictEqual({ a: { b: 42 } })
     })
 
+    it("ignores symbol-keyed context fields", () => {
+      const key = Symbol()
+
+      const value = build({ [key]: literal(0), value: literal(42) })
+      const result = compute(value)
+
+      expect(result).toStrictEqual({ value: 42 })
+    })
+
+    it("ignores non-enumerable context fields", () => {
+      const context = Object.defineProperty({ value: literal(42) }, "hidden", { value: 0 })
+
+      const value = build(context)
+      const result = compute(value)
+
+      expect(result).toStrictEqual({ value: 42 })
+    })
+
     it("reads nested array registry value", () => {
       const key = Symbol()
 
