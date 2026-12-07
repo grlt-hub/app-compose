@@ -1,65 +1,66 @@
 import { describe, expect, it, vi } from "vitest"
 import { createComputer } from "../computer"
-import { Compute$, Missing$, type SpotInternal } from "../definition"
+import { Missing$, type SpotInternal } from "../definition"
 import { literal } from "../literal"
+import { reference } from "../reference"
 import { shape } from "../shape"
 
 const registry = new Map<symbol, unknown>()
 const { compute } = createComputer(registry)
 
 describe("shape", () => {
-  it("maps spot + fn -> spot", () => {
-    const source = literal<string>("test")
-    const target = shape(source, (x) => x.length)
+  describe("without a mapper", () => {
+    it("passes a Spot's value through", () => {
+      const spot = shape(literal(42)) as SpotInternal
 
-    const result = compute(target as SpotInternal)
+      const result = compute(spot)
 
-    expect(result).toBe(4)
+      expect(result).toBe(42)
+    })
+
+    it("builds a record from Spots", () => {
+      const spot = shape({ a: literal(42), b: literal("other") }) as SpotInternal
+
+      const result = compute(spot)
+
+      expect(result).toStrictEqual({ a: 42, b: "other" })
+    })
   })
 
-  it("maps shape + fn -> spot", () => {
-    const source = literal<string>("test")
-    const target = shape({ a: source }, ({ a }) => a.length)
+  describe("with a mapper", () => {
+    it("maps a Spot's value", () => {
+      const spot = shape(literal<string>("test"), (value) => value.length) as SpotInternal
 
-    const result = compute(target as SpotInternal)
+      const result = compute(spot)
 
-    expect(result).toBe(4)
-  })
+      expect(result).toBe(4)
+    })
 
-  it("maps spot -> spot", () => {
-    const source = shape(literal(42))
-    const result = compute(source as SpotInternal)
+    it("maps a record of Spots", () => {
+      const spot = shape({ a: literal<string>("test") }, ({ a }) => a.length) as SpotInternal
 
-    expect(result).toBe(42)
-  })
+      const result = compute(spot)
 
-  it("maps shape -> spot", () => {
-    const source = shape({ a: literal(42), b: literal("other") })
-    const result = compute(source as SpotInternal)
+      expect(result).toBe(4)
+    })
 
-    expect(result).toStrictEqual({ a: 42, b: "other" })
-  })
+    it("resolves to Missing$ when the mapper throws", () => {
+      const raise = vi.fn<(value: number) => never>().mockThrow(new Error("test"))
+      const spot = shape(literal<number>(1), raise) as SpotInternal
 
-  it("catches userland errors", () => {
-    const raise = () => {
-      throw new Error("test")
-    }
+      const result = compute(spot)
 
-    const a = shape(literal(1), raise)
-    const result = compute(a as SpotInternal)
+      expect(result).toBe(Missing$)
+    })
 
-    expect(result).toStrictEqual(Missing$)
-  })
+    it("skips the mapper for a missing source", () => {
+      const fn = vi.fn<(value: number) => number>()
+      const spot = shape(reference<number>(Symbol()), fn) as SpotInternal
 
-  it("skips mapping over missing value", () => {
-    const fn = vi.fn((x: unknown) => x)
-    const value = shape(literal(0), fn) as SpotInternal
+      const result = compute(spot)
 
-    value[Compute$].unshift(() => Missing$)
-
-    const result = compute(value as SpotInternal)
-
-    expect(fn).not.toHaveBeenCalled()
-    expect(result).toBe(Missing$)
+      expect(fn).not.toHaveBeenCalled()
+      expect(result).toBe(Missing$)
+    })
   })
 })

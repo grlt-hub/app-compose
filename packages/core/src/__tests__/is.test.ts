@@ -3,61 +3,74 @@ import { createTask, createWire, tag } from "@runnable"
 import { describe, expect, it } from "vitest"
 import { is } from "../is"
 
+const writable = tag<number>("total")
+const readonly = tag.readonly(writable)
+
+const task = createTask({ meta: { name: "task" }, run: { fn: () => null } })
+const wire = createWire({ meta: { name: "wire" }, source: literal(1), target: writable })
+
 describe("is.tag", () => {
-  it("recognizes a writable tag", () => {
-    const value = tag("_")
-
-    expect(is.tag(value)).toBe(true)
-    expect(is.tag.writable(value)).toBe(true)
-    expect(is.tag.readonly(value)).toBe(false)
+  it("accepts a writable tag", () => {
+    expect(is.tag(writable)).toBe(true)
   })
 
-  it("recognizes a read-only tag", () => {
-    const value = tag("_")
-    const readonly = tag.readonly(value)
-
+  it("accepts a read-only tag", () => {
     expect(is.tag(readonly)).toBe(true)
-    expect(is.tag.writable(readonly)).toBe(false)
-    expect(is.tag.readonly(readonly)).toBe(true)
   })
 
-  it("returns false for a non object", () => {
+  it("rejects a non-object", () => {
     expect(is.tag(1)).toBe(false)
   })
 
-  it("returns false for an object", () => {
+  it("rejects a plain object", () => {
     expect(is.tag({})).toBe(false)
   })
 })
 
-describe("is.task", () => {
-  it("returns true for a task", () => {
-    const task = createTask({ meta: { name: "_" }, run: { fn: async () => null } })
+describe("is.tag.writable", () => {
+  it("accepts a writable tag", () => {
+    expect(is.tag.writable(writable)).toBe(true)
+  })
 
+  it("rejects a read-only tag", () => {
+    expect(is.tag.writable(readonly)).toBe(false)
+  })
+})
+
+describe("is.tag.readonly", () => {
+  it("accepts a read-only tag", () => {
+    expect(is.tag.readonly(readonly)).toBe(true)
+  })
+
+  it("rejects a writable tag", () => {
+    expect(is.tag.readonly(writable)).toBe(false)
+  })
+})
+
+describe("is.task", () => {
+  it("accepts a task", () => {
     expect(is.task(task)).toBe(true)
   })
 
-  it("returns false for a non object", () => {
+  it("rejects a non-object", () => {
     expect(is.task(1)).toBe(false)
   })
 
-  it("returns false for an object", () => {
+  it("rejects a plain object", () => {
     expect(is.task({})).toBe(false)
   })
 })
 
 describe("is.wire", () => {
-  it("returns true for a wire", () => {
-    const wire = createWire({ meta: { name: "x" }, source: literal(1), target: tag<number>("x") })
-
+  it("accepts a wire", () => {
     expect(is.wire(wire)).toBe(true)
   })
 
-  it("returns false for a non object", () => {
+  it("rejects a non-object", () => {
     expect(is.wire(1)).toBe(false)
   })
 
-  it("returns false for an object", () => {
+  it("rejects a plain object", () => {
     expect(is.wire({})).toBe(false)
   })
 })

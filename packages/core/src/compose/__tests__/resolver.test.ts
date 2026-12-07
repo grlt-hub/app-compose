@@ -3,87 +3,87 @@ import { LIBRARY_NAME } from "@shared"
 import { describe, expect, it } from "vitest"
 import { resolve } from "../resolver"
 
-describe("literal", () => {
-  it("returns empty sets", () => {
-    const spot = literal(42) as SpotInternal
-    const result = resolve(spot)
+describe("resolve", () => {
+  describe("a literal", () => {
+    it("has no dependencies", () => {
+      const spot = literal(42) as SpotInternal
 
-    expect(result.required.size + result.optional.size).toBe(0)
-  })
-})
+      const result = resolve(spot)
 
-describe("read", () => {
-  it("required: adds to required set", () => {
-    const id = Symbol()
-
-    const spot = reference(id)
-    const result = resolve(spot as SpotInternal)
-
-    expect([...result.required]).toStrictEqual([id])
-    expect(result.optional.size).toBe(0)
+      expect(result).toStrictEqual({ required: new Set(), optional: new Set() })
+    })
   })
 
-  it("optional: adds to optional set", () => {
-    const id = Symbol()
+  describe("a read", () => {
+    it("requires its id", () => {
+      const id = Symbol()
+      const spot = reference(id) as SpotInternal
 
-    const spot = optional(reference(id))
-    const result = resolve(spot as SpotInternal)
+      const result = resolve(spot)
 
-    expect(result.required.size).toBe(0)
-    expect([...result.optional]).toStrictEqual([id])
-  })
-})
+      expect(result).toStrictEqual({ required: new Set([id]), optional: new Set() })
+    })
 
-describe("build", () => {
-  it("collects nested reads recursively", () => {
-    const aID = Symbol()
-    const bID = Symbol()
+    it("lists its id as optional when optional", () => {
+      const id = Symbol()
+      const spot = optional(reference(id)) as SpotInternal
 
-    const ctx = build({ a: reference(aID), b: { c: reference(bID) } })
-    const result = resolve(ctx as SpotInternal)
+      const result = resolve(spot)
 
-    expect([...result.required]).toStrictEqual([aID, bID])
+      expect(result).toStrictEqual({ required: new Set(), optional: new Set([id]) })
+    })
   })
 
-  it("collects arrays", () => {
-    const aID = Symbol()
-    const bID = Symbol()
+  describe("a context", () => {
+    it("collects nested reads", () => {
+      const a = Symbol()
+      const b = Symbol()
+      const spot = build({ a: reference(a), b: { c: reference(b) } })
 
-    const ctx = build({ a: [reference(aID), optional(reference(bID))] })
-    const result = resolve(ctx as SpotInternal)
+      const result = resolve(spot)
 
-    expect([...result.required]).toStrictEqual([aID])
-    expect([...result.optional]).toStrictEqual([bID])
+      expect(result).toStrictEqual({ required: new Set([a, b]), optional: new Set() })
+    })
+
+    it("keeps the optionality of each read in an array", () => {
+      const a = Symbol()
+      const b = Symbol()
+      const spot = build({ a: [reference(a), optional(reference(b))] })
+
+      const result = resolve(spot)
+
+      expect(result).toStrictEqual({ required: new Set([a]), optional: new Set([b]) })
+    })
+
+    it("lists every read as optional when optional", () => {
+      const id = Symbol()
+      const spot = optional(build({ a: reference(id) })) as SpotInternal
+
+      const result = resolve(spot)
+
+      expect(result).toStrictEqual({ required: new Set(), optional: new Set([id]) })
+    })
+
+    it("ignores nested literals", () => {
+      const spot = build({ a: literal(1) })
+
+      const result = resolve(spot)
+
+      expect(result).toStrictEqual({ required: new Set(), optional: new Set() })
+    })
+
+    it("throws on a raw value", () => {
+      const spot = build({ a: 42 })
+
+      expect(() => resolve(spot)).toThrow(`${LIBRARY_NAME} Literal value found in context`)
+    })
   })
 
-  it("optional: propagates optionality to nested reads", () => {
-    const id = Symbol()
+  describe("an invalid Spot", () => {
+    it("throws on a Spot without a flavor", () => {
+      const spot = { [Spot$]: true } as SpotInternal
 
-    const ctx = optional(build({ a: reference(id) }))
-    const result = resolve(ctx as SpotInternal)
-
-    expect([...result.optional]).toStrictEqual([id])
-    expect(result.required.size).toBe(0)
-  })
-
-  it("nested literal produces no dependencies", () => {
-    const ctx = build({ a: literal(1) })
-    const result = resolve(ctx as SpotInternal)
-
-    expect(result.required.size + result.optional.size).toBe(0)
-  })
-})
-
-describe("throws", () => {
-  it("on invalid unit (no flavor)", () => {
-    const invalid = { [Spot$]: true } as SpotInternal
-
-    expect(() => resolve(invalid)).toThrow("Invalid Unit")
-  })
-
-  it("on raw literal value in build context", () => {
-    const ctx = build({ a: 42 })
-
-    expect(() => resolve(ctx)).toThrow(`${LIBRARY_NAME} Literal value found in context`)
+      expect(() => resolve(spot)).toThrow("Invalid Unit")
+    })
   })
 })

@@ -4,51 +4,47 @@ import { Missing$, type SpotInternal } from "../definition"
 import { optional } from "../optional"
 import { reference } from "../reference"
 
-describe("lens", () => {
-  it("cannot be modified", async () => {
-    const id = Symbol()
+const registry = new Map<symbol, unknown>()
+const { compute } = createComputer(registry)
 
-    const x = reference.lensed<{ a: number }>(id)
-    const a = reference<number>(id)
-
-    // @ts-expect-error: x.a readonly by type, checking runtime error
-    expect(() => (x.a = a)).toThrow("Modifying a Reference is not allowed.")
-  })
-
-  it("propagates Missing$ through a non-optional lensed read", () => {
+describe("reference.lensed", () => {
+  it("reads a nested field", () => {
     const key = Symbol()
-
-    const registry = new Map<symbol, unknown>().set(key, Missing$)
-    const { compute } = createComputer(registry)
-
     const spot = reference.lensed<{ a: { b: number } }>(key).a.b as SpotInternal
 
+    registry.set(key, { a: { b: 7 } })
+
     const result = compute(spot)
-    expect(result).toStrictEqual(Missing$)
+    expect(result).toBe(7)
   })
 
-  it("coerces Missing$ to undefined of an optional lensed read", () => {
+  it("returns Missing$ for a missing source", () => {
     const key = Symbol()
+    const spot = reference.lensed<{ a: { b: number } }>(key).a.b as SpotInternal
 
-    const registry = new Map<symbol, unknown>().set(key, Missing$)
-    const { compute } = createComputer(registry)
+    registry.set(key, Missing$)
 
-    const spot = reference.lensed<{ a: { b: number } }>(key).a.b
-    const mapped = optional(spot) as SpotInternal
+    const result = compute(spot)
+    expect(result).toBe(Missing$)
+  })
 
-    const result = compute(mapped)
+  it("returns undefined for a missing source when optional", () => {
+    const key = Symbol()
+    const spot = optional(reference.lensed<{ a: { b: number } }>(key).a.b) as SpotInternal
+
+    registry.set(key, Missing$)
+
+    const result = compute(spot)
     expect(result).toBeUndefined()
   })
 
-  it("reads through a present lensed source", () => {
+  it("throws on assignment", () => {
     const key = Symbol()
+    const spot = reference.lensed<{ a: number }>(key)
 
-    const registry = new Map<symbol, unknown>().set(key, { a: { b: 7 } })
-    const { compute } = createComputer(registry)
+    // @ts-expect-error - fields are readonly, so this exercises the runtime guard
+    const assign = () => (spot.a = reference<number>(key))
 
-    const spot = reference.lensed<{ a: { b: number } }>(key).a.b as SpotInternal
-
-    const result = compute(spot)
-    expect(result).toStrictEqual(7)
+    expect(assign).toThrow("Modifying a Reference is not allowed.")
   })
 })

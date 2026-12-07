@@ -4,241 +4,212 @@ import { createTask, createWire, tag, type TaskStatus } from "@runnable"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { run } from "../runner"
 
-const alphaTask = createTask({ meta: { name: "alpha" }, run: { fn: () => ({ api: "alpha_api" }) } })
+const alpha = createTask({ meta: { name: "alpha" }, run: { fn: () => ({ api: "alpha_api" }) } })
 
-describe("runner", () => {
-  describe("contexts", () => {
-    it("void contexts | run.fn", async () => {
+describe("run", () => {
+  describe("run.context", () => {
+    it("is undefined without a context", async () => {
       const fn = vi.fn()
+      const beta = createTask({ meta: { name: "beta" }, run: { fn } })
 
-      const betaTask = createTask({ meta: { name: "beta" }, run: { fn } })
-      const app = compose().step(betaTask)
-
+      const app = compose().step(beta)
       await run(app[Node$])
 
       expect(fn).toHaveBeenCalledWith(undefined)
     })
 
-    it("void contexts | both", async () => {
-      const fn = vi.fn()
-      const enabled = vi.fn(() => true)
+    it("receives a task result", async () => {
+      const fn = vi.fn<(api: string) => void>()
+      const beta = createTask({ meta: { name: "beta" }, run: { fn, context: alpha.result.api } })
 
-      const betaTask = createTask({ meta: { name: "beta" }, run: { fn }, enabled: { fn: enabled } })
-      const app = compose().step(betaTask)
-
-      await run(app[Node$])
-
-      expect(fn).toHaveBeenCalledWith(undefined)
-      expect(enabled).toHaveBeenCalledWith(undefined)
-    })
-
-    it("simple contexts | run.fn", async () => {
-      const fn = vi.fn<(_: string) => void>()
-
-      const betaTask = createTask({ meta: { name: "beta" }, run: { fn, context: alphaTask.result.api } })
-      const app = compose().step(alphaTask).step(betaTask)
-
+      const app = compose().step(alpha).step(beta)
       await run(app[Node$])
 
       expect(fn).toHaveBeenCalledWith("alpha_api")
     })
 
-    it("simple contexts | enabled.fn", async () => {
-      const fn = vi.fn()
-      const enabled = vi.fn((_: string) => true)
+    it("receives a task status", async () => {
+      const fn = vi.fn<(status: TaskStatus) => void>()
+      const beta = createTask({ meta: { name: "beta" }, run: { fn, context: alpha.status } })
 
-      const betaTask = createTask({
-        meta: { name: "beta" },
-        run: { fn },
-        enabled: { fn: enabled, context: alphaTask.result.api },
-      })
-
-      const app = compose().step(alphaTask).step(betaTask)
-
+      const app = compose().step(alpha).step(beta)
       await run(app[Node$])
 
-      expect(fn).toHaveBeenCalledWith(undefined)
-      expect(enabled).toHaveBeenCalledWith("alpha_api")
+      expect(fn).toHaveBeenCalledWith("done")
     })
 
-    it("simple contexts | both", async () => {
-      const fn = vi.fn<(_: string) => void>()
-      const enabled = vi.fn((_: string) => true)
+    it("receives the status and error of a failed task", async () => {
+      const error = new Error("test")
+      const fn = vi.fn<(outcome: { status: TaskStatus; error: unknown }) => void>()
 
-      const betaTask = createTask({
+      const gamma = createTask({ meta: { name: "gamma" }, run: { fn: () => Promise.reject(error) } })
+      const beta = createTask({
         meta: { name: "beta" },
-        run: { fn, context: alphaTask.result.api },
-        enabled: { fn: enabled, context: alphaTask.result.api },
+        run: {
+          context: { status: gamma.status, error: gamma.error },
+          fn,
+        },
       })
 
-      const app = compose().step(alphaTask).step(betaTask)
-
+      const app = compose().step(gamma).step(beta)
       await run(app[Node$])
 
-      expect(fn).toHaveBeenCalledWith("alpha_api")
-      expect(enabled).toHaveBeenCalledWith("alpha_api")
+      expect(fn).toHaveBeenCalledWith({ status: "fail", error })
     })
 
-    it("literal | run.fn", async () => {
-      const fn = vi.fn<(_: string) => void>()
+    it("receives a literal", async () => {
+      const fn = vi.fn<(value: string) => void>()
+      const beta = createTask({ meta: { name: "beta" }, run: { fn, context: literal("str") } })
 
-      const betaTask = createTask({ meta: { name: "beta" }, run: { fn, context: literal("str") } })
-      const app = compose().step(betaTask)
-
+      const app = compose().step(beta)
       await run(app[Node$])
 
       expect(fn).toHaveBeenCalledWith("str")
     })
 
-    it("literal | enabled.fn", async () => {
-      const fn = vi.fn()
-      const enabled = vi.fn((_: string) => true)
+    it("receives undefined for a missing optional read", async () => {
+      const fn = vi.fn<(api?: string) => void>()
+      const beta = createTask({ meta: { name: "beta" }, run: { fn, context: optional(alpha.result.api) } })
 
-      const betaTask = createTask({
+      const app = compose().step(beta)
+      await run(app[Node$])
+
+      expect(fn).toHaveBeenCalledWith(undefined)
+    })
+  })
+
+  describe("enabled.context", () => {
+    const fn = () => null
+
+    it("is undefined without a context", async () => {
+      const enabled = vi.fn(() => true)
+      const beta = createTask({ meta: { name: "beta" }, run: { fn }, enabled: { fn: enabled } })
+
+      const app = compose().step(beta)
+      await run(app[Node$])
+
+      expect(enabled).toHaveBeenCalledWith(undefined)
+    })
+
+    it("receives a task result", async () => {
+      const enabled = vi.fn((_: string) => true)
+      const beta = createTask({
+        meta: { name: "beta" },
+        run: { fn },
+        enabled: { fn: enabled, context: alpha.result.api },
+      })
+
+      const app = compose().step(alpha).step(beta)
+      await run(app[Node$])
+
+      expect(enabled).toHaveBeenCalledWith("alpha_api")
+    })
+
+    it("receives a task status", async () => {
+      const enabled = vi.fn((_: TaskStatus) => true)
+      const beta = createTask({ meta: { name: "beta" }, run: { fn }, enabled: { fn: enabled, context: alpha.status } })
+
+      const app = compose().step(alpha).step(beta)
+      await run(app[Node$])
+
+      expect(enabled).toHaveBeenCalledWith("done")
+    })
+
+    it("receives no error from a task that is done", async () => {
+      const enabled = vi.fn((_: { status: TaskStatus; error: unknown }) => true)
+      const beta = createTask({
+        meta: { name: "beta" },
+        run: { fn },
+        enabled: { fn: enabled, context: { status: alpha.status, error: optional(alpha.error) } },
+      })
+
+      const app = compose().step(alpha).step(beta)
+      await run(app[Node$])
+
+      expect(enabled).toHaveBeenCalledWith({ status: "done", error: undefined })
+    })
+
+    it("receives a literal", async () => {
+      const enabled = vi.fn((_: string) => true)
+      const beta = createTask({
         meta: { name: "beta" },
         run: { fn },
         enabled: { fn: enabled, context: literal("str") },
       })
 
-      const app = compose().step(betaTask)
-
+      const app = compose().step(beta)
       await run(app[Node$])
 
-      expect(fn).toHaveBeenCalledWith(undefined)
       expect(enabled).toHaveBeenCalledWith("str")
     })
 
-    it("literal | both", async () => {
-      const fn = vi.fn<(_: number) => void>()
+    it("receives undefined for a missing optional read", async () => {
+      const enabled = vi.fn((_?: string) => true)
+      const beta = createTask({
+        meta: { name: "beta" },
+        run: { fn },
+        enabled: { fn: enabled, context: optional(alpha.result.api) },
+      })
+
+      const app = compose().step(beta)
+      await run(app[Node$])
+
+      expect(enabled).toHaveBeenCalledWith(undefined)
+    })
+
+    it("resolves apart from run.context", async () => {
+      const fn = vi.fn<(value: number) => void>()
       const enabled = vi.fn((_: string) => true)
 
-      const betaTask = createTask({
+      const beta = createTask({
         meta: { name: "beta" },
         run: { fn, context: literal(7) },
         enabled: { fn: enabled, context: literal("str") },
       })
 
-      const app = compose().step(betaTask)
-
+      const app = compose().step(beta)
       await run(app[Node$])
 
       expect(fn).toHaveBeenCalledWith(7)
       expect(enabled).toHaveBeenCalledWith("str")
     })
 
-    it("status | run.fn", async () => {
-      const fn = vi.fn<(_: TaskStatus) => void>()
+    it("shares a Spot with run.context", async () => {
+      const fn = vi.fn<(api: string) => void>()
+      const enabled = vi.fn((_: string) => true)
 
-      const betaTask = createTask({
+      const beta = createTask({
         meta: { name: "beta" },
-        run: { fn, context: alphaTask.status },
+        run: { fn, context: alpha.result.api },
+        enabled: { fn: enabled, context: alpha.result.api },
       })
 
-      const app = compose().step(alphaTask).step(betaTask)
-
+      const app = compose().step(alpha).step(beta)
       await run(app[Node$])
 
-      expect(fn).toHaveBeenCalledWith("done")
-    })
-
-    it("status | enabled.fn", async () => {
-      const fn = vi.fn()
-      const enabled = vi.fn((_: TaskStatus) => true)
-
-      const betaTask = createTask({
-        meta: { name: "beta" },
-        run: { fn },
-        enabled: { fn: enabled, context: alphaTask.status },
-      })
-
-      const app = compose().step(alphaTask).step(betaTask)
-
-      await run(app[Node$])
-
-      expect(fn).toHaveBeenCalledWith(undefined)
-      expect(enabled).toHaveBeenCalledWith("done")
-    })
-
-    it("status | both", async () => {
-      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-
-      type StatusCtx = { name: TaskStatus; error: unknown }
-
-      const fn = vi.fn<(_: StatusCtx) => void>()
-      const enabled = vi.fn((_: StatusCtx) => true)
-
-      const error = new Error("bip-bop")
-
-      const gammaTask = createTask({
-        meta: { name: "gamma" },
-        run: {
-          fn: () => {
-            throw error
-          },
-        },
-      })
-
-      const betaTask = createTask({
-        meta: { name: "beta" },
-        run: { fn, context: { name: gammaTask.status, error: gammaTask.error } },
-        enabled: { fn: enabled, context: { name: alphaTask.status, error: optional(alphaTask.error) } },
-      })
-
-      const app = compose().step(alphaTask).step(gammaTask).step(betaTask)
-
-      await run(app[Node$])
-
-      expect(fn).toHaveBeenCalledWith({ name: "fail", error })
-      expect(enabled).toHaveBeenCalledWith({ name: "done" })
-
-      warn.mockRestore()
-    })
-
-    it("optional | run.fn", async () => {
-      const fn = vi.fn<(__?: string) => void>()
-
-      const betaTask = createTask({
-        meta: { name: "beta" },
-        run: { fn, context: optional(alphaTask.result.api) },
-      })
-
-      const app = compose().step(betaTask)
-
-      await run(app[Node$])
-
-      expect(fn).toHaveBeenCalledWith(undefined)
-    })
-
-    it("optional | enabled.fn", async () => {
-      const fn = vi.fn()
-      const enabled = vi.fn((_?: string) => true)
-
-      const betaTask = createTask({
-        meta: { name: "beta" },
-        run: { fn },
-        enabled: { fn: enabled, context: optional(alphaTask.result.api) },
-      })
-
-      const app = compose().step(betaTask)
-
-      await run(app[Node$])
-
-      expect(fn).toHaveBeenCalledWith(undefined)
-      expect(enabled).toHaveBeenCalledWith(undefined)
+      expect(fn).toHaveBeenCalledWith("alpha_api")
+      expect(enabled).toHaveBeenCalledWith("alpha_api")
     })
   })
 
   describe("scope", () => {
-    it("can read task value from scope", async () => {
-      const app = compose().step(alphaTask)
+    it("reads a task's result", async () => {
+      const app = compose().step(alpha)
 
       const scope = await run(app[Node$])
 
-      expect(scope.get(alphaTask.result)).toStrictEqual({ api: "alpha_api" })
-      expect(scope.get(alphaTask.status)).toBe("done")
+      expect(scope.get(alpha.result)).toStrictEqual({ api: "alpha_api" })
     })
 
-    it("can read tag value from scope", async () => {
+    it("reads a task's status", async () => {
+      const app = compose().step(alpha)
+
+      const scope = await run(app[Node$])
+
+      expect(scope.get(alpha.status)).toBe("done")
+    })
+
+    it("reads a tag's value", async () => {
       const test = tag<string>("test")
       const app = compose().step(createWire({ meta: { name: "test" }, source: literal("value"), target: test }))
 
@@ -246,82 +217,66 @@ describe("runner", () => {
 
       expect(scope.get(test.value)).toBe("value")
     })
+
+    it("reads the results of concurrent tasks", async () => {
+      const a = createTask({ meta: { name: "a" }, run: { fn: () => "a" } })
+      const b = createTask({ meta: { name: "b" }, run: { fn: () => "b" } })
+
+      const app = compose().step([a, b])
+      const scope = await run(app[Node$])
+
+      expect(scope.get(a.result)).toBe("a")
+      expect(scope.get(b.result)).toBe("b")
+    })
   })
 
-  describe("concurrent execution", () => {
-    describe("unit execution", () => {
-      let lock: Promise<void>
-      let finished: "before-await" | "after-await" = "before-await"
+  describe("order", () => {
+    let lock: Promise<void>
+    let finished: "before-await" | "after-await" = "before-await"
 
-      const task = {
-        a: createTask({ meta: { name: "a" }, run: { fn: () => lock.then(() => (finished = "after-await")) } }),
-        b: createTask({ meta: { name: "b" }, run: { fn: () => finished } }),
-      }
+    const a = createTask({ meta: { name: "a" }, run: { fn: () => lock.then(() => (finished = "after-await")) } })
+    const b = createTask({ meta: { name: "b" }, run: { fn: () => finished } })
 
-      beforeEach(() => (finished = "before-await"))
+    beforeEach(() => ((finished = "before-await"), (lock = new Promise((resolve) => setImmediate(resolve)))))
 
-      it("waits for previous members in seq mode", async () => {
-        const app = compose().step(task.a).step(task.b)
-
-        lock = new Promise((res) => setImmediate(res))
-        const scope = await app.run()
-
-        expect(scope.get(task.a.status)).toBe("done")
-        expect(scope.get(task.b.result)).toBe("after-await")
-      })
-
-      it("starts concurrent members simultaneously in con mode", async () => {
-        const app = compose.concurrent().branch(task.a).branch(task.b)
-
-        lock = new Promise((res) => setImmediate(res))
-        const scope = await app.run()
-
-        expect(scope.get(task.a.status)).toBe("done")
-        expect(scope.get(task.b.result)).toBe("before-await")
-      })
-    })
-
-    it("runs tasks in a concurrent step in parallel", async () => {
-      const log: string[] = []
-      const lock = new Promise<void>(vi.fn())
-
-      const taskA = createTask({ meta: { name: "a" }, run: { fn: () => (log.push("a"), lock) } })
-      const taskB = createTask({ meta: { name: "b" }, run: { fn: () => (log.push("b"), lock) } })
-
-      const app = compose().step([taskA, taskB])
-
-      /* no await */ run(app[Node$])
-
-      await new Promise((res) => process.nextTick(res)) // wait for tasks to start
-
-      expect(log).toStrictEqual(["a", "b"]) // b isn't locked by a
-    })
-
-    it("exposes concurrent tasks in scope", async () => {
-      const taskA = createTask({ meta: { name: "a" }, run: { fn: () => "a" } })
-      const taskB = createTask({ meta: { name: "b" }, run: { fn: () => "b" } })
-
-      const app = compose().step([taskA, taskB])
+    it("runs sequential steps one after another", async () => {
+      const app = compose().step(a).step(b)
 
       const scope = await run(app[Node$])
 
-      expect(scope.get(taskA.result)).toBe("a")
-      expect(scope.get(taskB.status)).toBe("done")
+      expect(scope.get(b.result)).toBe("after-await")
     })
-  })
 
-  describe("nested compose", () => {
-    it("executes nested compose sequentially", async () => {
-      const fn = vi.fn<(_: string) => void>()
+    it("starts concurrent branches together", async () => {
+      const app = compose.concurrent().branch(a).branch(b)
 
-      const betaTask = createTask({ meta: { name: "beta" }, run: { fn, context: alphaTask.result.api } })
+      const scope = await run(app[Node$])
 
-      const inner = compose().step(alphaTask).step(betaTask)
-      const outer = compose().step(inner)
+      expect(scope.get(b.result)).toBe("before-await")
+    })
 
-      await run(outer[Node$])
+    it("waits for every concurrent branch", async () => {
+      const app = compose.concurrent().branch(a).branch(b)
 
-      expect(fn).toHaveBeenCalledWith("alpha_api")
+      const scope = await run(app[Node$])
+
+      expect(scope.get(a.status)).toBe("done")
+    })
+
+    it("starts the members of an array step together", async () => {
+      const app = compose().step([a, b])
+
+      const scope = await run(app[Node$])
+
+      expect(scope.get(b.result)).toBe("before-await")
+    })
+
+    it("runs the steps of a nested composer in sequence", async () => {
+      const app = compose().step(compose().step(a).step(b))
+
+      const scope = await run(app[Node$])
+
+      expect(scope.get(b.result)).toBe("after-await")
     })
   })
 })

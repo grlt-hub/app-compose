@@ -5,24 +5,31 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 describe("observer", () => {
   describe("registration", () => {
-    it("keeps registrations ordered, including duplicates", async () => {
-      const observe = vi.fn<(name: string) => void>()
+    const observe = vi.fn<(name: string) => void>()
 
-      const first = () => observe("first")
-      const second = () => observe("second")
+    const first = () => observe("first")
+    const second = () => observe("second")
 
-      await compose().observe(first).observe(first).observe(second).run()
+    beforeEach(() => observe.mockClear())
+
+    it("calls observers in registration order", async () => {
+      await compose().observe(first).observe(second).run()
 
       expect(observe).toHaveBeenNthCalledWith(1, "first")
+      expect(observe).toHaveBeenNthCalledWith(2, "second")
+    })
+
+    it("calls a repeated observer once per registration", async () => {
+      await compose().observe(first).observe(first).observe(second).run()
+
       expect(observe).toHaveBeenNthCalledWith(2, "first")
       expect(observe).toHaveBeenNthCalledWith(3, "second")
     })
 
-    it("does not mutate the original composer", async () => {
-      const observe = vi.fn<ComposeObserver>()
+    it("leaves the original composer unobserved", async () => {
       const original = compose()
 
-      original.observe(observe)
+      original.observe(first)
 
       await original.run()
 
@@ -31,7 +38,7 @@ describe("observer", () => {
   })
 
   describe("lifecycle", () => {
-    it("emits concurrent unit lifecycle events", async () => {
+    it("emits a concurrent unit around its branches", async () => {
       const observe = vi.fn<ComposeObserver>()
 
       const a = createTask({ meta: { name: "a" }, run: { fn: () => "a" } })
@@ -54,7 +61,7 @@ describe("observer", () => {
       expect(observe).toHaveBeenNthCalledWith(6, { type: "con", scope, phase: "exit", node: root }, [root])
     })
 
-    it("captures ordered enter & exit", async () => {
+    it("emits events in traversal order", async () => {
       const observe = vi.fn<ComposeObserver>()
       const meta = { name: "app" }
 
@@ -73,8 +80,8 @@ describe("observer", () => {
       expect(observe).toHaveBeenNthCalledWith(4, { type: "seq", scope, phase: "exit", node: root }, [root])
     })
 
-    it("delivers enter before checking whether a task is enabled", async () => {
-      const track = vi.fn()
+    it("emits enter before a task checks enabled", async () => {
+      const track = vi.fn<(step: string) => void>()
       const enabled = () => (track("enabled"), true)
       const task = createTask({ meta: { name: "task" }, enabled: { fn: enabled }, run: { fn: () => "okay" } })
 
@@ -83,10 +90,12 @@ describe("observer", () => {
         .step(task)
         .run()
 
-      expect(track.mock.calls).toEqual([["enter"], ["enabled"], ["exit"]])
+      expect(track).toHaveBeenNthCalledWith(1, "enter")
+      expect(track).toHaveBeenNthCalledWith(2, "enabled")
+      expect(track).toHaveBeenNthCalledWith(3, "exit")
     })
 
-    it("emits a concurrent step and its children", async () => {
+    it("emits an array step around its members", async () => {
       const observe = vi.fn<ComposeObserver>()
       const meta = { name: "app" }
 
@@ -116,7 +125,7 @@ describe("observer", () => {
       expect(observe).toHaveBeenNthCalledWith(7, { type: "con", scope, phase: "exit", node: con }, path.outer) // 5 + 2 = run exit
     })
 
-    it("preserves node reference between enter and exit", async () => {
+    it("passes the same node on enter and exit", async () => {
       const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
 
       const set = new WeakSet<ComposeNode.Any>()
@@ -132,7 +141,7 @@ describe("observer", () => {
       expect(observe).toHaveNthReturnedWith(6, true)
     })
 
-    it("provides empty metadata without configuration", async () => {
+    it("passes empty metadata for an unnamed composer", async () => {
       const observe = vi.fn<ComposeObserver>(({ node }) => ("meta" in node ? node.meta : undefined))
 
       await compose().observe(observe).step([]).run()
@@ -142,8 +151,8 @@ describe("observer", () => {
     })
   })
 
-  describe("bubbling", () => {
-    it("isolates between seq branches", async () => {
+  describe("propagation", () => {
+    it("skips events outside its composer", async () => {
       const inside = createTask({ meta: { name: "inside" }, run: { fn: () => "in" } })
       const outside = createTask({ meta: { name: "outside" }, run: { fn: () => "out" } })
 
@@ -159,20 +168,22 @@ describe("observer", () => {
       expect(observe).not.toHaveReturnedWith("outside")
     })
 
-    it("captures bottom-up ordered path", async () => {
+    it("orders the path from the event's node to its own", async () => {
       const observer = { inner: vi.fn<ComposeObserver>(), outer: vi.fn<ComposeObserver>() }
 
       const leaf = compose()
       const inner = compose().observe(observer.inner).step(leaf)
       const outer = compose().observe(observer.outer).step(inner)
 
-      await outer.run()
+      const scope = await outer.run()
 
-      expect(observer.inner).toHaveBeenNthCalledWith(2, expect.anything(), [leaf[Node$], inner[Node$]])
-      expect(observer.outer).toHaveBeenNthCalledWith(3, expect.anything(), [leaf[Node$], inner[Node$], outer[Node$]])
+      const event = { type: "seq", scope, phase: "enter", node: leaf[Node$] }
+
+      expect(observer.inner).toHaveBeenNthCalledWith(2, event, [leaf[Node$], inner[Node$]])
+      expect(observer.outer).toHaveBeenNthCalledWith(3, event, [leaf[Node$], inner[Node$], outer[Node$]])
     })
 
-    it("distinguishes same-compose branches", async () => {
+    it("tells apart branches built from one composer", async () => {
       const home = createTask({ meta: { name: "home" }, run: { fn: () => "home" } })
       const about = createTask({ meta: { name: "about" }, run: { fn: () => "about" } })
 
@@ -188,7 +199,7 @@ describe("observer", () => {
       expect(observe).toHaveNthReturnedWith(6, "about")
     })
 
-    it("shares events with inner observers before outer observers", async () => {
+    it("passes one event to inner observers before outer ones", async () => {
       const marks = new WeakMap<ComposeEvent, string>()
       const observer = {
         inner: vi.fn<ComposeObserver>((event) => marks.set(event, "inner")),
@@ -202,7 +213,7 @@ describe("observer", () => {
       expect(observer.outer).toHaveNthReturnedWith(3, "inner")
     })
 
-    it("does not wait for inner observers to resume after await", async () => {
+    it("calls outer observers without awaiting inner ones", async () => {
       const marks = new Map<ComposeEvent, string>()
 
       const observer = {
@@ -219,13 +230,13 @@ describe("observer", () => {
     })
   })
 
-  describe("safety", () => {
+  describe("failure", () => {
     const error = vi.spyOn(console, "error").mockImplementation(identity)
 
     beforeEach(() => error.mockClear())
     afterAll(() => error.mockRestore())
 
-    it("swallows observer error", async () => {
+    it("isolates an observer that throws", async () => {
       const boom = new Error("boom")
 
       const observe = vi.fn<ComposeObserver>().mockThrow(boom)
@@ -240,7 +251,7 @@ describe("observer", () => {
       expect(error).toHaveBeenCalledWith(LIBRARY_NAME, boom)
     })
 
-    it("swallows observer rejection", async () => {
+    it("isolates an observer that rejects", async () => {
       const boom = new Error("boom")
       const observe = vi.fn<ComposeObserver>().mockRejectedValue(boom)
 

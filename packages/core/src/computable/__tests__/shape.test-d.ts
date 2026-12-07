@@ -5,25 +5,25 @@ import { reference } from "../reference"
 import { shape } from "../shape"
 
 describe("shape", () => {
-  describe("in no-fn overload", () => {
-    it("maps single spot -> Spot of its value", () => {
+  describe("without a mapper", () => {
+    it("keeps a Spot's value", () => {
       const result = shape(literal<number>(1))
       expectTypeOf(result).toEqualTypeOf<Spot<number>>()
     })
 
-    it("builds record of spots -> Spot<record>", () => {
+    it("builds a record from Spots", () => {
       const result = shape({ a: literal<number>(1), b: reference<string>(Symbol()) })
 
       expectTypeOf(result).toEqualTypeOf<Spot<{ a: number; b: string }>>()
     })
 
-    it("builds tuple of spots -> Spot<tuple>", () => {
+    it("builds a readonly tuple from Spots", () => {
       const result = shape([literal(1), reference<string>(Symbol())] as const)
 
       expectTypeOf(result).toEqualTypeOf<Spot<readonly [1, string]>>()
     })
 
-    it("infers union inputs", () => {
+    it("accepts a union of Spots", () => {
       const create = (source: Spot<number> | Spot<string>) => shape(source)
 
       const result = create(literal(42))
@@ -31,7 +31,7 @@ describe("shape", () => {
       expectTypeOf(result).toEqualTypeOf<Spot<number | string>>()
     })
 
-    it("rejects raw context values", () => {
+    it("rejects bare values", () => {
       const source = { value: 42 }
 
       // @ts-expect-error - context values must be Spots
@@ -52,7 +52,7 @@ describe("shape", () => {
   })
 
   describe("with a mapper", () => {
-    it("infers its input from the source union", () => {
+    it("infers its input from a union of Spots", () => {
       const create = (source: Spot<number> | Spot<string>) => shape(source, (input) => input)
 
       const result = create(literal(42))
@@ -60,7 +60,7 @@ describe("shape", () => {
       expectTypeOf(result).toEqualTypeOf<Spot<number | string>>()
     })
 
-    it("preserves the returned promise type", () => {
+    it("keeps a returned promise as is", () => {
       const source = literal<number>(42)
 
       const result = shape(source, (input) => Promise.resolve(input))
@@ -68,7 +68,7 @@ describe("shape", () => {
       expectTypeOf(result).toEqualTypeOf<Spot<Promise<number>>>()
     })
 
-    it("rejects a mapper that cannot handle the source", () => {
+    it("rejects a mapper that does not accept the source", () => {
       const source = literal<number | string>(42)
       const fn = (input: number) => input
 
@@ -80,7 +80,7 @@ describe("shape", () => {
   })
 
   describe("with a value hint", () => {
-    it("preserves the declared context value", () => {
+    it("returns a Spot of the declared value", () => {
       const source = { value: literal(42) }
 
       const result = shape<{ value: number }>(source)
@@ -98,7 +98,7 @@ describe("shape", () => {
       expectTypeOf(result).toEqualTypeOf<Spot<{ [key]: number }>>()
     })
 
-    it("preserves the declared mapper input and return", () => {
+    it("returns a Spot of the declared mapper result", () => {
       const source = literal(42)
 
       const result = shape<number, string>(source, (input) => input.toFixed())

@@ -1,8 +1,10 @@
-import { Missing$ } from "@computable"
-import { createTask, Execute$, type RunnableInternal } from "@runnable"
+import { compose, Node$ } from "@compose"
+import { reference } from "@computable"
+import { createTask } from "@runnable"
 import { describe, expect, it, vi } from "vitest"
+import { run } from "../../compose/runner"
 
-describe("task", () => {
+describe("createTask", () => {
   describe("meta", () => {
     it("preserves the supplied reference", () => {
       const meta = { name: "test" }
@@ -21,42 +23,40 @@ describe("task", () => {
     })
   })
 
-  describe("execute.context", () => {
-    it("skips on missing context", async () => {
-      const fn = vi.fn()
+  describe("run", () => {
+    it("skips when its context is missing", async () => {
+      const fn = vi.fn<(value: number) => void>()
+      const task = createTask({ meta: { name: "test" }, run: { context: reference<number>(Symbol()), fn } })
 
-      const task = createTask({ meta: { name: "test" }, run: { fn } })
-      const runnable = task as unknown as RunnableInternal<unknown>
-
-      const result = await runnable[Execute$](Missing$)
+      const app = compose().step(task)
+      const scope = await run(app[Node$])
 
       expect(fn).not.toHaveBeenCalled()
-      expect(result).toStrictEqual({ status: "skip" })
+      expect(scope.get(task.status)).toBe("skip")
     })
   })
 
-  describe("execute.enabled", () => {
-    it("skips on false result", async () => {
-      const task = createTask({ meta: { name: "test" }, run: { fn: vi.fn() }, enabled: { fn: () => false } })
-      const runnable = task as unknown as RunnableInternal<unknown>
+  describe("enabled", () => {
+    it("skips when it returns false", async () => {
+      const task = createTask({ meta: { name: "test" }, run: { fn: () => null }, enabled: { fn: () => false } })
 
-      const result = await runnable[Execute$]({ run: undefined, enabled: undefined })
+      const app = compose().step(task)
+      const scope = await run(app[Node$])
 
-      expect(result).toStrictEqual({ status: "skip" })
+      expect(scope.get(task.status)).toBe("skip")
     })
 
-    it("fails on throw", async () => {
-      const task = createTask({
-        meta: { name: "test" },
-        run: { fn: vi.fn() },
-        enabled: { fn: () => Promise.reject("error") },
-      })
+    it("fails when it throws", async () => {
+      const error = new Error("test")
+      const enabled = { fn: () => Promise.reject(error) }
 
-      const runnable = task as unknown as RunnableInternal<unknown>
+      const task = createTask({ meta: { name: "test" }, run: { fn: () => null }, enabled })
 
-      const result = await runnable[Execute$]({ run: undefined, enabled: undefined })
+      const app = compose().step(task)
+      const scope = await run(app[Node$])
 
-      expect(result).toStrictEqual({ status: "fail", error: "error" })
+      expect(scope.get(task.status)).toBe("fail")
+      expect(scope.get(task.error)).toBe(error)
     })
   })
 })
