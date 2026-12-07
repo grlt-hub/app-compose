@@ -1,8 +1,10 @@
+import type { Composer } from "@compose"
 import { Spot$, type Spot } from "@computable"
 import {
   Execute$,
   Tag$,
   WritableTag$,
+  type AnyTag,
   type ReadonlyTag,
   type Runnable,
   type Tag,
@@ -11,8 +13,10 @@ import {
 } from "@runnable"
 import { isObject } from "@shared"
 
+type AppComposeObject = AnyTag | Runnable | Composer
+
 const tag = {
-  is: (x: unknown): x is ReadonlyTag<unknown> => isObject(x) && Tag$ in x,
+  is: (x: unknown): x is AnyTag => isObject(x) && Tag$ in x,
   readonly: (x: unknown): x is ReadonlyTag<unknown> & { readonly [WritableTag$]?: never } =>
     is.tag(x) && !(WritableTag$ in x),
   writable: (x: unknown): x is Tag<unknown> => is.tag(x) && WritableTag$ in x,
@@ -29,4 +33,4 @@ const is = {
   wire: (x: unknown): x is Wire => is.runnable(x) && x.kind === "wire",
 }
 
-export { is }
+export { is, type AppComposeObject }

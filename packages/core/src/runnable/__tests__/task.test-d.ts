@@ -1,5 +1,5 @@
 import { literal, optional, type Spot, type SpotValue } from "@computable"
-import { createTask, type Task, type TaskStatus } from "@runnable"
+import { createTask, tag, type Task, type TaskStatus } from "@runnable"
 import { describe, expectTypeOf, it } from "vitest"
 
 const meta = { name: "test" }
@@ -159,6 +159,40 @@ describe("createTask", () => {
     it("rejects bare values", () => {
       // @ts-expect-error - bare primitive not allowed
       const task = createTask({ meta, run: { fn: () => null, context: 1 } })
+
+      expectTypeOf(task).toExtend<Task<null>>()
+    })
+
+    it("rejects a tag", () => {
+      const total = tag<number>("total")
+
+      const task = createTask({
+        meta,
+        run: {
+          fn: () => null,
+          context: {
+            value: total.value,
+            // @ts-expect-error - a tag is not a Spot, its value is
+            total,
+          },
+        },
+      })
+
+      expectTypeOf(task).toExtend<Task<null>>()
+    })
+
+    it("rejects a task", () => {
+      const task = createTask({
+        meta,
+        run: {
+          fn: () => null,
+          context: {
+            value: dependency.result,
+            // @ts-expect-error - a task is not a Spot, its result is
+            dependency,
+          },
+        },
+      })
 
       expectTypeOf(task).toExtend<Task<null>>()
     })
