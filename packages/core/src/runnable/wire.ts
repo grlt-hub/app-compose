@@ -80,8 +80,8 @@ type WireConfig<Source, Target, Result> = {
   source: Source & WireSource<Source>
   target: Target & WireTarget<Target>
 } & (
-  | { source: NoInfer<ContextToSpot<CommonTargetValue<Target>>>; map?: MapFn<Source, Result> }
   | { map: MapFn<Source, Result> }
+  | { source: NoInfer<ContextToSpot<CommonTargetValue<Target>>>; map?: MapFn<Source, Result> }
 )
 
 type WireResult = { value: unknown }
