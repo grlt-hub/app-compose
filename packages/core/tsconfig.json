@@ -2,6 +2,8 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "paths": {
+      "@app-compose/core": ["./src/index"],
+
       "@computable": ["./src/computable"],
       "@runnable": ["./src/runnable"],
       "@compose": ["./src/compose"],
