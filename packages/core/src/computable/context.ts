@@ -1,4 +1,5 @@
 import type { Spot } from "@computable"
+import type { AppComposeObject } from "@is"
 import type { BuiltInObject } from "@shared"
 
 type ContextToSpot<T> = [T] extends [BuiltInObject] ? Spot<T> : Spot<T> | ContextShapeToSpot<T>
@@ -16,7 +17,7 @@ type SpotToContext<T> =
 type SpotContext<T> =
   T extends Spot<unknown>
     ? T
-    : T extends BuiltInObject
+    : T extends BuiltInObject | AppComposeObject
       ? never
       : T extends object
         ? { [Key in keyof T]-?: Key extends symbol ? never : SpotContext<T[Key]> }

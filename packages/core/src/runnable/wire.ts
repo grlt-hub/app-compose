@@ -1,4 +1,4 @@
-import type { ContextToSpot, Spot, SpotToContext } from "@computable"
+import type { ContextToSpot, Spot, SpotContext, SpotToContext } from "@computable"
 import { build, Missing$, reference, safe, type SpotProvider } from "@computable"
 import { is } from "@is"
 import { identity, isObject, LIBRARY_NAME, type BuiltInObject } from "@shared"
@@ -28,6 +28,8 @@ type ReadonlyTag<out T> = {
   readonly value: SpotProvider<T>
 }
 
+type AnyTag = ReadonlyTag<unknown>
+
 const tag = <T = never>(name: string): Tag<T> => {
   const id = Symbol(`Tag[${name}]`)
 
@@ -42,15 +44,6 @@ tag.readonly = <T>(tag: ReadonlyTag<T>): ReadonlyTag<T> => {
 }
 
 type Wire = Runnable<"wire">
-
-type WireSource<T> =
-  T extends Spot<unknown>
-    ? T
-    : T extends BuiltInObject | ReadonlyTag<unknown>
-      ? never
-      : T extends object
-        ? { [K in keyof T]: K extends symbol ? never : WireSource<T[K]> }
-        : never
 
 type WireTarget<T> =
   T extends ReadonlyTag<infer V>
@@ -77,7 +70,7 @@ type WireMap<Source, Result> = (value: NoInfer<SpotToContext<Source>>) => Result
 
 type WireConfig<Source, Target, Result> = {
   meta: RunnableMeta
-  source: Source & WireSource<Source>
+  source: Source & SpotContext<Source>
   target: Target & WireTarget<Target>
 } & (
   | { map: WireMap<Source, Result> }
@@ -132,4 +125,4 @@ const createWire = <
   return wire
 }
 
-export { createWire, tag, Tag$, WritableTag$, type ReadonlyTag, type Tag, type Wire }
+export { createWire, tag, Tag$, WritableTag$, type AnyTag, type ReadonlyTag, type Tag, type Wire }
