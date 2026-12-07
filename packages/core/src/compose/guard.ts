@@ -1,29 +1,29 @@
 import type { AnyShape } from "@shared"
 import { createAnalyzer, type ComposeAnalyzer, type RunnableSpec } from "./analyze"
-import { Children$, type ComposableKind, type ComposeNode, type ReadonlyMeta } from "./definition"
+import { Children$, type ComposeNode, type ReadonlyMeta, type RunnableKind } from "./definition"
 
 type GuardHandler = Record<"warn" | "error", (message: string) => void>
 type GuardConfig = { handler: GuardHandler }
 
 const createGuard = ({ handler }: GuardConfig) => {
-  const notify = createNotify(handler)
+  const notify = createNotifier(handler)
   const analyzer = createAnalyzer()
 
   return (root: ComposeNode.Any) => {
-    const context = { root, analyzer, notify }
+    const runtime = { root, analyzer, notify }
 
-    return (guard(context, duplicate), guard(context, unsatisfied), guard(context, unused))
+    return (guard(runtime, duplicate), guard(runtime, unsatisfied), guard(runtime, unused))
   }
 }
 
 type Stack = { index?: number; node: ComposeNode.Any }[]
-type State = { stack: Stack; scope: ReadonlySet<symbol> }
-type Context<T extends AnyShape> = T & { notify: Notifier }
+type TraversalState = { stack: Stack; scope: ReadonlySet<symbol> }
+type VisitorState<T extends AnyShape> = T & { notify: Notifier }
 
 type Visitor<T extends AnyShape> = {
   enter: () => T
-  visit: (spec: RunnableSpec, state: State, ctx: Context<T>) => void
-  exit: (ctx: Context<T>) => void
+  visit: (spec: RunnableSpec, state: TraversalState, ctx: VisitorState<T>) => void
+  exit: (ctx: VisitorState<T>) => void
 }
 
 const duplicate: Visitor<{ seen: Set<symbol> }> = {
@@ -61,9 +61,9 @@ const unused: Visitor<{ mark: Map<symbol, Candidate> }> = {
   },
 }
 
-type GuardState = { root: ComposeNode.Any; analyzer: ComposeAnalyzer; notify: Notifier }
+type GuardRuntime = { root: ComposeNode.Any; analyzer: ComposeAnalyzer; notify: Notifier }
 
-const guard = <T extends AnyShape>({ analyzer, notify, root }: GuardState, visitor: Visitor<T>): void => {
+const guard = <T extends AnyShape>({ analyzer, notify, root }: GuardRuntime, visitor: Visitor<T>): void => {
   const ctx = { ...visitor.enter(), notify }
 
   traverse(root, { analyzer, visitor, ctx })
@@ -71,19 +71,19 @@ const guard = <T extends AnyShape>({ analyzer, notify, root }: GuardState, visit
   return visitor.exit(ctx)
 }
 
-type Traversal<T extends AnyShape> = { analyzer: ComposeAnalyzer; visitor: Visitor<T>; ctx: Context<T> }
+type TraversalRuntime<T extends AnyShape> = { analyzer: ComposeAnalyzer; visitor: Visitor<T>; ctx: VisitorState<T> }
 
-const traverse = <T extends AnyShape>(node: ComposeNode.Any, traversal: Traversal<T>) => {
-  const initial: State = { stack: [{ node }], scope: new Set() }
+const traverse = <T extends AnyShape>(node: ComposeNode.Any, runtime: TraversalRuntime<T>) => {
+  const initial: TraversalState = { stack: [{ node }], scope: new Set() }
 
-  const next = (state: State): Iterable<symbol> => {
+  const next = (state: TraversalState): Iterable<symbol> => {
     const { node: current } = state.stack.at(-1)!
 
     switch (current.type) {
       case "run": {
-        const spec = traversal.analyzer.get(current.runnable)
+        const spec = runtime.analyzer.get(current.runnable)
 
-        traversal.visitor.visit(spec, state, traversal.ctx)
+        runtime.visitor.visit(spec, state, runtime.ctx)
 
         return spec.writes
       }
@@ -113,7 +113,7 @@ const traverse = <T extends AnyShape>(node: ComposeNode.Any, traversal: Traversa
   return next(initial)
 }
 
-type NotifyContext = { kind: ComposableKind; name: string; stack: Stack }
+type NotifyContext = { kind: RunnableKind; name: string; stack: Stack }
 type Candidate = NotifyContext & { id: symbol }
 
 type Notifier = {
@@ -122,7 +122,7 @@ type Notifier = {
   unused: (context: Candidate) => void
 }
 
-const createNotify = (handler: GuardHandler): Notifier => ({
+const createNotifier = (handler: GuardHandler): Notifier => ({
   duplicate: ({ kind, name, stack }) => {
     const message = `A duplicate ${KindMap[kind]} found with name ${KindMap[kind]}[${name}] in step ${stackToName(stack)}.`
 
@@ -157,6 +157,6 @@ const metaOf = <const K extends keyof ReadonlyMeta>(node: ComposeNode.Any, key: 
   "meta" in node && node.meta[key] ? node.meta[key] : undefined
 
 const UNKNOWN_NAME = "<unknown>"
-const KindMap = { task: "Task", wire: "Wire" } satisfies Record<ComposableKind, string>
+const KindMap = { task: "Task", wire: "Wire" } satisfies Record<RunnableKind, string>
 
 export { createGuard, type GuardHandler }

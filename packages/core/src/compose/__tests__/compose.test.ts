@@ -27,6 +27,18 @@ describe("compose", () => {
     })
   })
 
+  describe("branch", () => {
+    it("throws on a non-composable argument", () => {
+      const app = compose.concurrent()
+      const message = `${LIBRARY_NAME} Invalid argument passed to branch.`
+
+      // @ts-expect-error - exercise runtime validation on a non-composable argument
+      const branch = () => app.branch({ value: 123 })
+
+      expect(branch).toThrow(message)
+    })
+  })
+
   describe("guard", () => {
     it("throws on a warning", () => {
       const alpha = tag<number>("alpha")
@@ -79,6 +91,17 @@ describe("compose", () => {
 
       const message = "Unused Wire found with name Wire[alpha] for Tag[alpha] in step root > #1."
       expect(warn).toHaveBeenCalledWith(LIBRARY_NAME, message)
+    })
+
+    it("throws on a guard error", async () => {
+      const alpha = tag<number>("alpha")
+
+      const app = compose()
+        .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
+        .step(createWire({ meta: { name: "alpha" }, source: literal(2), target: alpha }))
+
+      const message = "A duplicate Wire found with name Wire[alpha] in step root > #2."
+      await expect(app.run()).rejects.toThrow(message)
     })
   })
 })

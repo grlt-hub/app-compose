@@ -18,13 +18,12 @@ declare namespace ComposeNode {
   type Any = Seq | Con | Run
 }
 
-type Registry = Map<symbol, unknown>
-type ComposableKind = "task" | "wire"
+type RunnableKind = "task" | "wire"
 
 type KnownRunnableMap = { task: Task<unknown>; wire: Wire }
-type KnownRunnable = KnownRunnableMap[ComposableKind]
+type KnownRunnable = KnownRunnableMap[RunnableKind]
 
 type Scope = { get: <T>(spot: Spot<T>) => T | undefined }
 
 export { Observer$, Children$ }
-export type { ComposableKind, ComposeNode, ComposerMeta, KnownRunnable, ReadonlyMeta, Registry, Scope }
+export type { ComposeNode, ComposerMeta, KnownRunnable, ReadonlyMeta, RunnableKind, Scope }

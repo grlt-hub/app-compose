@@ -21,12 +21,12 @@ type Task<R> = {
 
 type TaskResult<T> = T extends Task<infer R> ? R : never
 type TaskStatus = "done" | "fail" | "skip"
-type TaskExecutionValue<R> = { status: "done"; value: R } | { status: "fail"; error: unknown } | { status: "skip" }
+type TaskExecution<R> = { status: "done"; value: R } | { status: "fail"; error: unknown } | { status: "skip" }
 
 const dispatch = {
-  result: <R>(result: TaskExecutionValue<R>) => (result.status === "done" ? result.value : Missing$),
-  status: <R>(result: TaskExecutionValue<R>) => result.status,
-  error: <R>(result: TaskExecutionValue<R>) => (result.status === "fail" ? result.error : Missing$),
+  result: <R>(result: TaskExecution<R>) => (result.status === "done" ? result.value : Missing$),
+  status: <R>(result: TaskExecution<R>) => result.status,
+  error: <R>(result: TaskExecution<R>) => (result.status === "fail" ? result.error : Missing$),
 }
 
 const createTask = <
@@ -49,10 +49,10 @@ const createTask = <
   }
 
   type Return = Awaited<RunResult>
-  type ExecutionResult = TaskExecutionValue<Return>
+  type Execution = TaskExecution<Return>
   type ExecutionContext = { run: SpotToContext<RunContext>; enabled: SpotToContext<EnabledContext> } | typeof Missing$
 
-  const runnable: RunnableInternal<ExecutionResult> & Task<Return> = {
+  const runnable: RunnableInternal<Execution> & Task<Return> = {
     kind: "task",
     meta: Object.freeze(config.meta),
 

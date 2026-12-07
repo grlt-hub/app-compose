@@ -1,18 +1,18 @@
 import type { RunnableMeta } from "@runnable"
 import { createAnalyzer } from "./analyze"
-import { Children$, type ComposableKind, type ComposeNode, type ReadonlyMeta } from "./definition"
+import { Children$, type ComposeNode, type ReadonlyMeta, type RunnableKind } from "./definition"
 
 type EntryID = number
 
 type Scope = Map<symbol, EntryID>
 const Scope = Map<symbol, EntryID>
 
-type GraphRunDeps = { required: EntryID[]; optional: EntryID[] }
+type GraphDependency = { required: EntryID[]; optional: EntryID[] }
 
 type GraphNode =
   | { type: "con"; meta: ReadonlyMeta; children: GraphNode[] }
   | { type: "seq"; meta: ReadonlyMeta; children: GraphNode[] }
-  | { type: "run"; meta: Readonly<RunnableMeta>; kind: ComposableKind; id: EntryID; dependencies: GraphRunDeps }
+  | { type: "run"; meta: Readonly<RunnableMeta>; kind: RunnableKind; id: EntryID; dependencies: GraphDependency }
 
 type GraphState = { node: GraphNode; wrote: Scope }
 

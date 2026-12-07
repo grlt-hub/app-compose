@@ -1,8 +1,5 @@
+import { literal, reference, shape, type Spot } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
-import type { Spot } from "../definition"
-import { literal } from "../literal"
-import { reference } from "../reference"
-import { shape } from "../shape"
 
 describe("shape", () => {
   describe("without a mapper", () => {

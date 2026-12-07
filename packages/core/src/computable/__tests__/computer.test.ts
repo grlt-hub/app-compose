@@ -1,8 +1,18 @@
-import { build, literal, Missing$, optional, reference, shape, Spot$, type SpotInternal } from "@computable"
+import {
+  build,
+  createComputer,
+  literal,
+  Missing$,
+  optional,
+  reference,
+  shape,
+  Spot$,
+  type Registry,
+  type SpotInternal,
+} from "@computable"
 import { describe, expect, it, vi } from "vitest"
-import { createComputer } from "../computer"
 
-const registry = new Map<symbol, unknown>()
+const registry: Registry = new Map()
 const { compute, computeSafe } = createComputer(registry)
 
 describe("compute", () => {

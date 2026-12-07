@@ -1,6 +1,5 @@
-import type { Spot } from "@computable"
+import type { ContextToSpot, Spot } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
-import type { ContextToSpot } from "../context"
 
 describe("ContextToSpot", () => {
   describe("for a primitive", () => {

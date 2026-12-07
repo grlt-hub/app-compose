@@ -64,7 +64,9 @@ const builder =
       const handler: GuardHandler = { warn: (message) => console.warn(LIBRARY_NAME, message), error: raiseOnGuard }
       const guard = createGuard({ handler })
 
-      return (guard(node), run(node))
+      return Promise.resolve()
+        .then(() => guard(node))
+        .then(() => run(node))
     },
 
     guard: () => {
