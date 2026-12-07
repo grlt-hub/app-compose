@@ -12,13 +12,13 @@ describe("defaultTo", () => {
     })
 
     it("reads a tag fallback for a task result", async () => {
-      const source = createTask({ name: "source", run: { fn: () => value } })
+      const source = createTask({ meta: { name: "source" }, run: { fn: () => value } })
       const fallback = tag<string>("fallback")
       const result = defaultTo(source.result, fallback.value)
-      const consumer = createTask({ name: "consumer", run: { context: result, fn: (value) => value } })
+      const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn: (value) => value } })
       const scope = await compose()
         .step(source)
-        .step(createWire({ from: literal("fallback"), to: fallback }))
+        .step(createWire({ meta: { name: "fallback" }, source: literal("fallback"), target: fallback }))
         .step(consumer)
         .run()
 
@@ -60,7 +60,7 @@ describe("defaultTo", () => {
   it.each([null, undefined])("preserves a spot fallback of %s", async (value) => {
     const result = defaultTo(literal(null), literal(value))
     const fn = vi.fn((value: unknown) => value)
-    const consumer = createTask({ name: "consumer", run: { context: result, fn } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(consumer).run()
 
     expect(scope.get(consumer.status)).toBe("done")
@@ -71,10 +71,10 @@ describe("defaultTo", () => {
     { kind: "value", fallback: "fallback" },
     { kind: "spot", fallback: literal("fallback") },
   ])("keeps the source required with a $kind fallback", async ({ fallback }) => {
-    const source = createTask({ name: "source", enabled: { fn: () => false }, run: { fn: () => "source" } })
+    const source = createTask({ meta: { name: "source" }, enabled: { fn: () => false }, run: { fn: () => "source" } })
     const result = defaultTo(source.result, fallback)
     const fn = vi.fn()
-    const consumer = createTask({ name: "consumer", run: { context: result, fn } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(source).step(consumer).run()
 
     expect(scope.get(consumer.status)).toBe("skip")
@@ -85,19 +85,23 @@ describe("defaultTo", () => {
     { kind: "value", fallback: "fallback" },
     { kind: "spot", fallback: literal("fallback") },
   ])("supports an optional missing source with a $kind fallback", async ({ fallback }) => {
-    const source = createTask({ name: "source", enabled: { fn: () => false }, run: { fn: () => "source" } })
+    const source = createTask({ meta: { name: "source" }, enabled: { fn: () => false }, run: { fn: () => "source" } })
     const result = defaultTo(optional(source.result), fallback)
-    const consumer = createTask({ name: "consumer", run: { context: result, fn: (value) => value } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn: (value) => value } })
     const scope = await compose().step(source).step(consumer).run()
 
     expect(scope.get(consumer.result)).toBe("fallback")
   })
 
   it("keeps the spot fallback required even when the source is present", async () => {
-    const fallback = createTask({ name: "fallback", enabled: { fn: () => false }, run: { fn: () => "fallback" } })
+    const fallback = createTask({
+      meta: { name: "fallback" },
+      enabled: { fn: () => false },
+      run: { fn: () => "fallback" },
+    })
     const result = defaultTo(literal("source"), fallback.result)
     const fn = vi.fn()
-    const consumer = createTask({ name: "consumer", run: { context: result, fn } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(fallback).step(consumer).run()
 
     expect(scope.get(consumer.status)).toBe("skip")
@@ -108,10 +112,14 @@ describe("defaultTo", () => {
     { value: "source", expected: "source" },
     { value: null, expected: undefined },
   ])("supports an optional missing fallback for $value", async ({ value, expected }) => {
-    const fallback = createTask({ name: "fallback", enabled: { fn: () => false }, run: { fn: () => "fallback" } })
+    const fallback = createTask({
+      meta: { name: "fallback" },
+      enabled: { fn: () => false },
+      run: { fn: () => "fallback" },
+    })
     const result = defaultTo(literal(value), optional(fallback.result))
     const fn = vi.fn((value: unknown) => value)
-    const consumer = createTask({ name: "consumer", run: { context: result, fn } })
+    const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(fallback).step(consumer).run()
 
     expect(scope.get(consumer.status)).toBe("done")
