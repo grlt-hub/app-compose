@@ -28,8 +28,8 @@ type Visitor<T extends AnyShape> = {
 
 const duplicate: Visitor<{ seen: Set<symbol> }> = {
   enter: () => ({ seen: new Set() }),
-  visit: ({ kind, display, writes }, { stack }, ctx) => {
-    if (writes.some((id) => ctx.seen.has(id))) ctx.notify.duplicate({ kind, name: display.name, stack })
+  visit: ({ kind, meta, writes }, { stack }, ctx) => {
+    if (writes.some((id) => ctx.seen.has(id))) ctx.notify.duplicate({ kind, name: meta.name, stack })
 
     for (const id of writes) ctx.seen.add(id)
   },
@@ -38,23 +38,23 @@ const duplicate: Visitor<{ seen: Set<symbol> }> = {
 
 const unsatisfied: Visitor<AnyShape> = {
   enter: () => ({/* empty */}),
-  visit: ({ kind, display, dependencies }, { stack, scope }, ctx) => {
+  visit: ({ kind, meta, dependencies }, { stack, scope }, ctx) => {
     const missing = new Set<symbol>()
 
     for (const id of dependencies.required) if (!scope.has(id)) missing.add(id)
 
-    if (missing.size > 0) ctx.notify.notSatisfied({ kind, name: display.name, stack, missing })
+    if (missing.size > 0) ctx.notify.notSatisfied({ kind, name: meta.name, stack, missing })
   },
   exit: () => undefined,
 }
 
 const unused: Visitor<{ mark: Map<symbol, Candidate> }> = {
   enter: () => ({ mark: new Map() }),
-  visit: ({ kind, display, writes, dependencies }, { stack, scope }, ctx) => {
+  visit: ({ kind, meta, writes, dependencies }, { stack, scope }, ctx) => {
     for (const id of dependencies.required) if (scope.has(id)) ctx.mark.delete(id)
     for (const id of dependencies.optional) if (scope.has(id)) ctx.mark.delete(id)
 
-    if (kind === "wire") for (const id of writes) ctx.mark.set(id, { id, kind, name: display.name, stack })
+    if (kind === "wire") for (const id of writes) ctx.mark.set(id, { id, kind, name: meta.name, stack })
   },
   exit: (ctx) => {
     for (const context of ctx.mark.values()) ctx.notify.unused(context)
