@@ -1,7 +1,7 @@
 import { AST_NODE_TYPES as NodeType, ASTUtils, type TSESTree as Node } from "@typescript-eslint/utils"
 import esquery from "esquery"
 
-type KeyedProp = Node.Property & { key: Node.Identifier }
+type KeyedProp = Node.ObjectExpressionProperty & { key: Node.Identifier }
 
 // A plain `key: value` (or shorthand) property — the shape the options-order rules relocate by name.
 // Matched with an esquery selector, like the rules' node matches; the `prop is KeyedProp` annotation
