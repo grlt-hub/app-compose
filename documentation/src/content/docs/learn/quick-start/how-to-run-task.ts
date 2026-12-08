@@ -1,7 +1,7 @@
 import { compose, createTask } from "@app-compose/core"
 
 const fetchUser = createTask({
-  name: "fetch-user",
+  meta: { name: "fetch-user" },
   run: {
     fn: async () => {
       const response = await fetch("https://jsonplaceholder.typicode.com/users/1")

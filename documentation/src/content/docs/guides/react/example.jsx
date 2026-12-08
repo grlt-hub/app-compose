@@ -7,7 +7,7 @@ import { ThemeProvider } from "./theme-provider"
 
 // page-level — reads Tasks directly
 const renderApp = createTask({
-  name: "render-app",
+  meta: { name: "render-app" },
   run: {
     context: {
       AppearanceLayout: Appearance.result.ui.Layout,
@@ -29,27 +29,29 @@ compose()
   // fill features data into shared tags
   .step([
     createWire({
-      from: {
+      meta: { name: "preferences" },
+      source: {
         theme: ThemeSelect.result.api.$theme,
         language: LanguageSelect.result.api.$language,
       },
-      to: { theme: selectedTheme, language: selectedLanguage },
+      target: { theme: selectedTheme, language: selectedLanguage },
     }),
   ])
   // collect feature widgets into one tag
   .step(
     createWire({
-      from: [
+      meta: { name: "appearanceWidgets" },
+      source: [
         {
           Widget: ThemeSelect.result.ui.Widget,
-          key: literal(ThemeSelect.name),
+          key: literal(ThemeSelect.meta.name),
         },
         {
           Widget: LanguageSelect.result.ui.Widget,
-          key: literal(LanguageSelect.name),
+          key: literal(LanguageSelect.meta.name),
         },
       ],
-      to: appearanceWidgets,
+      target: appearanceWidgets,
     }),
   )
   .step([Appearance, ThemeProvider])

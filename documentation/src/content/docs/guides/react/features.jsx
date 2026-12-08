@@ -2,7 +2,7 @@ import { createTask } from "@app-compose/core"
 import { atom } from "nanostores"
 
 const ThemeSelect = createTask({
-  name: "ThemeSelect",
+  meta: { name: "ThemeSelect" },
   run: {
     fn: () => {
       const $theme = atom("light")
@@ -25,7 +25,7 @@ const ThemeSelect = createTask({
 })
 
 const LanguageSelect = createTask({
-  name: "LanguageSelect",
+  meta: { name: "LanguageSelect" },
   run: {
     fn: () => {
       const $language = atom("en")

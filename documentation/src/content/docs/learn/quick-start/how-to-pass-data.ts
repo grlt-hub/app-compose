@@ -3,7 +3,7 @@ import { createWire, compose, tag, createTask } from "@app-compose/core"
 const userId = tag<number>("userId")
 
 const fetchUser = createTask({
-  name: "fetch-user",
+  meta: { name: "fetch-user" },
   run: {
     context: { userId: userId.value },
     fn: async (ctx) => {
@@ -19,7 +19,7 @@ const fetchUser = createTask({
 })
 
 const logIn = createTask({
-  name: "log-in",
+  meta: { name: "log-in" },
   run: {
     fn: () => {
       // 👇 Try different values here
@@ -30,6 +30,6 @@ const logIn = createTask({
 
 compose()
   .step(logIn)
-  .step(createWire({ from: logIn.result.id, to: userId }))
+  .step(createWire({ meta: { name: "userId" }, source: logIn.result.id, target: userId }))
   .step(fetchUser)
   .run()

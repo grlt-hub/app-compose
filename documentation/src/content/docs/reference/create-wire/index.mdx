@@ -7,25 +7,28 @@ tableOfContents: false
 Supplies a value to a Tag.
 
 - `createWire(config)` — Returns a Wire
-- `config.from` — A `Spot`, or a record or array of Spots
-- `config.to` — A Tag, or a record or array of Tags; must match `from`'s shape
-- `wire.name` — Destination Tag names joined with `+`
+- `config.meta.name` — Required string used in errors and graph output
+- `config.source` — A `Spot`, or a record or array of Spots
+- `config.target` — A writable Tag, or a record or array of writable Tags that receive the source values
+- `wire.meta.name` — The name from `config.meta.name`
 - `wire.kind` — Literal string `"wire"`
 
 ```ts
 const userId = tag<number>("userId")
 
-createWire({ from: user.result.id, to: userId })
+createWire({ meta: { name: "userId" }, source: user.result.id, target: userId })
 
 const userRole = tag<number>("userRole")
 
 createWire({
-  from: { id: user.result.id, role: user.result.role },
-  to: { id: userId, role: userRole },
+  meta: { name: "userDetails" },
+  source: { id: user.result.id, role: user.result.role },
+  target: { id: userId, role: userRole },
 })
 
 createWire({
-  from: [user.result.id, user.result.role],
-  to: [userId, userRole],
+  meta: { name: "userDetails" },
+  source: [user.result.id, user.result.role],
+  target: [userId, userRole],
 })
 ```

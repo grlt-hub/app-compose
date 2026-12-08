@@ -14,7 +14,7 @@ const titles = {
 const appearanceWidgets = tag("appearanceWidgets")
 
 const Appearance = createTask({
-  name: "Appearance",
+  meta: { name: "Appearance" },
   run: {
     context: {
       widgets: appearanceWidgets.value,

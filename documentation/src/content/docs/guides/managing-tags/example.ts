@@ -7,7 +7,7 @@ const userTag = tag<User>("user")
 
 const dashboardTag = tag<{ widgets: Widget[] }>("dashboard")
 const dashboard = createTask({
-  name: "dashboard",
+  meta: { name: "dashboard" },
   run: {
     context: {
       user: userTag.value,
@@ -19,7 +19,7 @@ const dashboard = createTask({
 
 const profileTag = tag<{ settings: Setting[] }>("profile")
 const profile = createTask({
-  name: "profile",
+  meta: { name: "profile" },
   run: {
     context: {
       user: userTag.value,
@@ -31,9 +31,9 @@ const profile = createTask({
 
 compose()
   .step([
-    createWire({ from: literal(1), to: userTag }),
-    createWire({ from: { widgets: literal([]) }, to: dashboardTag }),
-    createWire({ from: { settings: literal([]) }, to: profileTag }),
+    createWire({ meta: { name: "user" }, source: literal(1), target: userTag }),
+    createWire({ meta: { name: "dashboard" }, source: { widgets: literal([]) }, target: dashboardTag }),
+    createWire({ meta: { name: "profile" }, source: { settings: literal([]) }, target: profileTag }),
   ])
   .step([dashboard, profile])
   .run()

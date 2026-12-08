@@ -1,7 +1,7 @@
 import { compose, createTask } from "@app-compose/core"
 
 const auth = createTask({
-  name: "auth",
+  meta: { name: "auth" },
   run: {
     fn: () => {
       console.log("auth ran")

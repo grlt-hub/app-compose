@@ -139,7 +139,7 @@ renderUser(scope.get(login.result))
 
 // ✅ Correct
 const showUser = createTask({
-  name: "show-user",
+  meta: { name: "show-user" },
   run: {
     context: login.result,
     fn: (user) => renderUser(user),
@@ -157,13 +157,13 @@ await compose().step(login).step(showUser).run()
 
 <hr />
 
-This order matches how a Task reads top-to-bottom: `name` first, then `run` before the optional `enabled`. Inside both,
+This order matches how a Task reads top-to-bottom: `meta` first, then `run` before the optional `enabled`. Inside both,
 `context` comes before `fn`. The plugin reports when the order differs.
 
 ```ts
 // ❌ Wrong
 createTask({
-  name: "alpha",
+  meta: { name: "alpha" },
   enabled: {
     fn: check,
     context: { authorized: authorizedTag },
@@ -176,7 +176,7 @@ createTask({
 
 // ✅ Correct
 createTask({
-  name: "alpha",
+  meta: { name: "alpha" },
   run: {
     context: { timeout: timeoutTag },
     fn: init,
@@ -196,19 +196,20 @@ createTask({
 
 <hr />
 
-A Wire carries data from a source to a destination tag, so `from` is listed before `to`. The plugin reports when
-the order differs.
+The expected order is `meta`, `source`, optional `map`, then `target`. The plugin reports when the order differs.
 
 ```ts
 // ❌ Wrong
 createWire({
-  to: apiUrl,
-  from: literal("https://api.example.com"),
+  meta: { name: "apiUrl" },
+  target: apiUrl,
+  source: literal("https://api.example.com"),
 })
 
 // ✅ Correct
 createWire({
-  from: literal("https://api.example.com"),
-  to: apiUrl,
+  meta: { name: "apiUrl" },
+  source: literal("https://api.example.com"),
+  target: apiUrl,
 })
 ```

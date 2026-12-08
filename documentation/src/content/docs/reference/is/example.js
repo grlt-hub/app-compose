@@ -1,13 +1,14 @@
 const apiUrl = tag("apiUrl")
 
 const auth = createTask({
-  name: "auth",
+  meta: { name: "auth" },
   run: { fn: () => {} },
 })
 
 const apiUrlWire = createWire({
-  from: literal(""),
-  to: apiUrl,
+  meta: { name: "apiUrl" },
+  source: literal(""),
+  target: apiUrl,
 })
 
 describe("is", () => {

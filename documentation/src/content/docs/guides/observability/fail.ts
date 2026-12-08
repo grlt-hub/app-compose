@@ -1,7 +1,7 @@
 import { compose, createTask } from "@app-compose/core"
 
 const auth = createTask({
-  name: "auth",
+  meta: { name: "auth" },
   run: {
     fn: () => {
       throw new Error("Ooops!")
@@ -14,7 +14,7 @@ compose()
     name: "auth-page",
     hooks: {
       onTaskFail: (event) => {
-        console.log(`Task ${event.task.name} failed`)
+        console.log(`Task ${event.task.meta.name} failed`)
         console.log(`With an error: ${event.error}`)
       },
     },

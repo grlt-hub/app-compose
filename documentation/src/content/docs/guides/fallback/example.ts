@@ -1,7 +1,7 @@
 import { compose, createTask } from "@app-compose/core"
 
 const auth = createTask({
-  name: "auth",
+  meta: { name: "auth" },
   run: {
     fn: () => {
       // uncomment to make auth fail
@@ -15,7 +15,7 @@ const auth = createTask({
 
 // critical to the app
 const dashboard = createTask({
-  name: "dashboard",
+  meta: { name: "dashboard" },
   run: {
     context: auth.result,
     fn: (user) => console.log(`#${user.id} dashboard is ready`),
@@ -24,7 +24,7 @@ const dashboard = createTask({
 
 // runs when dashboard doesn't reach "done"
 const fallback = createTask({
-  name: "fallback",
+  meta: { name: "fallback" },
   run: { fn: () => console.log("fallback shown") },
   enabled: {
     context: dashboard.status,

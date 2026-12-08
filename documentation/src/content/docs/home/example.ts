@@ -5,7 +5,7 @@ import { createTask, createWire, compose, tag } from "@app-compose/core"
 const whoToGreet = tag<string>("whoToGreet")
 
 const greeting = createTask({
-  name: "greeting",
+  meta: { name: "greeting" },
   run: {
     // greeting reads from it
     context: whoToGreet.value,
@@ -14,13 +14,13 @@ const greeting = createTask({
 })
 
 const user = createTask({
-  name: "user",
+  meta: { name: "user" },
   run: { fn: () => ({ name: "World" }) },
 })
 
 compose()
   .step(user)
   // filled by the user task
-  .step(createWire({ from: user.result.name, to: whoToGreet }))
+  .step(createWire({ meta: { name: "whoToGreet" }, source: user.result.name, target: whoToGreet }))
   .step(greeting)
   .run()

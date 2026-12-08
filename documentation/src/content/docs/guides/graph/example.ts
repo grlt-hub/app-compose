@@ -6,12 +6,12 @@ createWire, compose, tag, createTask, optional
 const title = tag<string>("title")
 
 const alpha = createTask({
-  name: "alpha",
+  meta: { name: "alpha" },
   run: { fn: () => ({ list: [0], title: "hello" }) },
 })
 
 const beta = createTask({
-  name: "beta",
+  meta: { name: "beta" },
   run: {
     context: { title: title.value },
     fn: console.log,
@@ -19,7 +19,7 @@ const beta = createTask({
 })
 
 const gamma = createTask({
-  name: "gamma",
+  meta: { name: "gamma" },
   run: {
     context: { list: optional(alpha.result.list) },
     fn: console.log,
@@ -30,7 +30,7 @@ const app = compose()
   .step(alpha)
   .step([
     compose()
-      .step(createWire({ from: alpha.result.title, to: title }))
+      .step(createWire({ meta: { name: "wire-title" }, source: alpha.result.title, target: title }))
       .step(beta),
     gamma,
   ])

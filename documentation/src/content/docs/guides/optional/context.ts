@@ -1,19 +1,19 @@
 import { compose, createTask, optional } from "@app-compose/core"
 
 const user = createTask({
-  name: "user",
+  meta: { name: "user" },
   run: {
     fn: () => ({ name: "John" }),
   },
 })
 
 const location = createTask({
-  name: "location",
+  meta: { name: "location" },
   run: { fn: () => "Antarctica" },
 })
 
 const greeting = createTask({
-  name: "greeting",
+  meta: { name: "greeting" },
   run: {
     context: { user: optional(user.result) }, // 👈
     fn: ({ user }) => {
@@ -23,7 +23,7 @@ const greeting = createTask({
 })
 
 const recommendations = createTask({
-  name: "recommendations",
+  meta: { name: "recommendations" },
   run: {
     fn: () => console.log("recommendations loaded"),
   },

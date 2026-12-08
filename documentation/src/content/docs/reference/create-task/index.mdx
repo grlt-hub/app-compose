@@ -4,15 +4,15 @@ description: Creates a Task — one unit of work with a name, a run function, an
 tableOfContents: false
 ---
 
-Creates a Task — one unit of work with a `name` and a `run.fn`.
+Creates a Task — one unit of work with `meta.name` and `run.fn`.
 
 - `createTask(config)` — Returns a Task
-- `config.name` — Required string used in errors and `task.name`
+- `config.meta.name` — Required string used in errors and `task.meta.name`
 - `config.run.fn` — Required function; receives `config.run.context` resolved, returns the Task's value. Sync or async
 - `config.run.context` — Optional `Spot`, or record or array of Spots
 - `config.enabled.fn` — Optional function; receives `config.enabled.context` resolved, returns a boolean. `false` skips the Task. Sync or async
 - `config.enabled.context` — Optional `Spot`, or record or array of Spots
-- `task.name` — Mirror of `config.name`
+- `task.meta.name` — Mirror of `config.meta.name`
 - `task.kind` — Literal string `"task"`
 - `task.result` — What `run.fn` returns
 - `task.status` — `Spot<"done" | "fail" | "skip">`
@@ -20,12 +20,12 @@ Creates a Task — one unit of work with a `name` and a `run.fn`.
 
 ```ts
 createTask({
-  name: "ping",
+  meta: { name: "ping" },
   run: { fn: () => "pong" },
 })
 
 createTask({
-  name: "fetchUser",
+  meta: { name: "fetchUser" },
   run: {
     context: userId.value,
     fn: (id) => fetch(`/users/${id}`).then((r) => r.json()),
@@ -33,7 +33,7 @@ createTask({
 })
 
 createTask({
-  name: "loadProfile",
+  meta: { name: "loadProfile" },
   run: { context: user.result, fn: (u) => u.profile },
   enabled: { context: featureFlag.value, fn: (f) => f.profile },
 })

@@ -3,7 +3,7 @@ import { createWire, literal, compose, tag, createTask } from "@app-compose/core
 const apiUrl = tag("apiUrl")
 
 const auth = createTask({
-  name: "auth",
+  meta: { name: "auth" },
   run: {
     context: { url: apiUrl.value },
     fn: ({ url }) => ({ token: "secret", url }),
@@ -11,7 +11,7 @@ const auth = createTask({
 })
 
 const dashboard = createTask({
-  name: "dashboard",
+  meta: { name: "dashboard" },
   run: {
     context: { token: auth.result.token },
     fn: ({ token }) => console.log(`token=${token}`),
@@ -22,10 +22,10 @@ const orphanTag = tag("orphan")
 
 const app = compose()
   // 👇 comment out — apiUrl never gets wired
-  .step(createWire({ from: literal("<url>"), to: apiUrl }))
+  .step(createWire({ meta: { name: "apiUrl" }, source: literal("<url>"), target: apiUrl }))
 
   // 👇 uncomment — apiUrl wired twice
-  // .step(createWire({ from: literal("<other-url>"), to: apiUrl }))
+  // .step(createWire({ meta: { name: "apiUrl" }, source: literal("<other-url>"), target: apiUrl }))
 
   .step(auth)
 
@@ -33,7 +33,7 @@ const app = compose()
   // .step(auth)
 
   // 👇 uncomment — orphan Wire (nothing reads it)
-  // .step(createWire({ from: literal(null), to: orphanTag }))
+  // .step(createWire({ meta: { name: "orphan" }, source: literal(null), target: orphanTag }))
 
   .step(dashboard)
 

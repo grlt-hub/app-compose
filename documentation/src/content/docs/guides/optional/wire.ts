@@ -3,14 +3,14 @@ import { compose, createTask, createWire, optional, tag } from "@app-compose/cor
 const userName = tag<string | undefined>("userName")
 
 const user = createTask({
-  name: "user",
+  meta: { name: "user" },
   run: {
     fn: () => ({ name: "John" }),
   },
 })
 
 const greeting = createTask({
-  name: "greeting",
+  meta: { name: "greeting" },
   run: {
     context: {
       name: userName.value,
@@ -22,8 +22,9 @@ const greeting = createTask({
 })
 
 const userNameWire = createWire({
-  from: optional(user.result.name), // 👈
-  to: userName,
+  meta: { name: "userName" },
+  source: optional(user.result.name), // 👈
+  target: userName,
 })
 
 // oxfmt-ignore

@@ -3,7 +3,7 @@ import { compose, createTask, createWire, tag } from "@app-compose/core"
 const userId = tag<number>("userId")
 
 const logIn = createTask({
-  name: "log-in",
+  meta: { name: "log-in" },
   run: {
     fn: () => {
       // 👇 uncomment to make logIn fail
@@ -17,7 +17,7 @@ const logIn = createTask({
 
 // reads through a Tag
 const fetchUser = createTask({
-  name: "fetch-user",
+  meta: { name: "fetch-user" },
   run: {
     context: userId.value,
     fn: () => {},
@@ -26,7 +26,7 @@ const fetchUser = createTask({
 
 // reads directly
 const loadCart = createTask({
-  name: "load-cart",
+  meta: { name: "load-cart" },
   run: {
     context: logIn.result.userId,
     fn: () => {},
@@ -35,19 +35,19 @@ const loadCart = createTask({
 
 // independent — runs no matter what
 const sendAnalytics = createTask({
-  name: "send-analytics",
+  meta: { name: "send-analytics" },
   run: { fn: () => {} },
 })
 
 // 👇 prints every task's status
 const debug = createTask({
-  name: "debug",
+  meta: { name: "debug" },
   run: {
     context: {
-      [logIn.name]: logIn.status,
-      [fetchUser.name]: fetchUser.status,
-      [loadCart.name]: loadCart.status,
-      [sendAnalytics.name]: sendAnalytics.status,
+      [logIn.meta.name]: logIn.status,
+      [fetchUser.meta.name]: fetchUser.status,
+      [loadCart.meta.name]: loadCart.status,
+      [sendAnalytics.meta.name]: sendAnalytics.status,
     },
     fn: (ctx) => {
       Object.entries(ctx).forEach(([name, status]) => {
@@ -59,7 +59,7 @@ const debug = createTask({
 
 compose()
   .step(logIn)
-  .step(createWire({ from: logIn.result.userId, to: userId }))
+  .step(createWire({ meta: { name: "userId" }, source: logIn.result.userId, target: userId }))
   .step([fetchUser, loadCart, sendAnalytics])
   .step(debug)
   .run()

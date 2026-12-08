@@ -11,7 +11,7 @@ Same as `every`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: {
     context: every([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
@@ -20,7 +20,7 @@ createTask({
 })
 
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: when.every([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
 })
@@ -32,7 +32,7 @@ Same as `every.status`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: {
     context: every.status([fetchUser, fetchOrder], "done"),
@@ -41,7 +41,7 @@ createTask({
 })
 
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: when.every.status([fetchUser, fetchOrder], "done"),
 })
@@ -53,7 +53,7 @@ Same as `some`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: {
     context: some([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
@@ -62,7 +62,7 @@ createTask({
 })
 
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: when.some([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
 })
@@ -74,7 +74,7 @@ Same as `some.status`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: {
     context: some.status([fetchUser, fetchOrder], "fail"),
@@ -83,7 +83,7 @@ createTask({
 })
 
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: when.some.status([fetchUser, fetchOrder], "fail"),
 })
@@ -95,7 +95,7 @@ Same as `not`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: {
     context: not(fetchUser.result),
@@ -104,7 +104,7 @@ createTask({
 })
 
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: when.not(fetchUser.result),
 })
@@ -116,7 +116,7 @@ Inverts `every`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: {
     context: not(every([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0)),
@@ -125,7 +125,7 @@ createTask({
 })
 
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: when.not.every([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
 })
@@ -137,7 +137,7 @@ Inverts `every.status`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: {
     context: not(every.status([fetchUser, fetchOrder], "done")),
@@ -146,7 +146,7 @@ createTask({
 })
 
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: when.not.every.status([fetchUser, fetchOrder], "done"),
 })
@@ -158,7 +158,7 @@ Inverts `some`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: {
     context: not(some([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0)),
@@ -167,7 +167,7 @@ createTask({
 })
 
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: when.not.some([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
 })
@@ -179,7 +179,7 @@ Inverts `some.status`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: {
     context: not(some.status([fetchUser, fetchOrder], "fail")),
@@ -188,7 +188,7 @@ createTask({
 })
 
 createTask({
-  name: "_",
+  meta: { name: "_" },
   run: { fn: console.log },
   enabled: when.not.some.status([fetchUser, fetchOrder], "fail"),
 })

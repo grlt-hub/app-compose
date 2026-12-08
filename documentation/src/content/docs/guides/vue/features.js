@@ -5,7 +5,7 @@ import LanguageSelectView from "./language-select.vue"
 import ThemeSelectView from "./theme-select.vue"
 
 const ThemeSelect = createTask({
-  name: "ThemeSelect",
+  meta: { name: "ThemeSelect" },
   run: {
     fn: () => {
       const $theme = atom("light")
@@ -20,7 +20,7 @@ const ThemeSelect = createTask({
 })
 
 const LanguageSelect = createTask({
-  name: "LanguageSelect",
+  meta: { name: "LanguageSelect" },
   run: {
     fn: () => {
       const $language = atom("en")

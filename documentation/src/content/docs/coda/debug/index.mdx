@@ -7,7 +7,7 @@ description: A runtime inspection Task — logs Tasks, Tags, and Spots to the co
 
 ```ts del={1-21} ins={23}
 createTask({
-  name: "debug",
+  meta: { name: "debug" },
   run: {
     context: {
       auth: {

@@ -1,12 +1,12 @@
 ---
 title: optional
-description: Marks a value as not required — works inside run.context, enabled.context, createWire.from, and shape.
+description: Marks a value as not required — works inside run.context, enabled.context, createWire.source, and shape.
 tableOfContents: false
 ---
 
 Marks a value as not required — the Task still runs when the source is missing.
 
-`optional<T>(spot)` — Wraps a `Spot<T>` and returns a `Spot<T | undefined>`. Works inside `run.context`, `enabled.context`, `createWire.from`, and `shape`
+`optional<T>(spot)` — Wraps a `Spot<T>` and returns a `Spot<T | undefined>`. Works inside `run.context`, `enabled.context`, `createWire.source`, and `shape`
 
 ```ts
 optional(user.result)

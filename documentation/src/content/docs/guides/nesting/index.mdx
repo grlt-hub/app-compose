@@ -10,7 +10,7 @@ A flat chain of `.step(...)` works for a small app. Once it grows, the layout st
 
 ```ts
 compose()
-  .step(createWire({ from: literal("https://api"), to: apiUrl }))
+  .step(createWire({ meta: { name: "apiUrl" }, source: literal("https://api"), target: apiUrl }))
   .step([auth, loadTranslations])
   .step([fetchUser, fetchPermissions])
   .step(dashboard)
@@ -28,7 +28,7 @@ compose()
   .step([
     loadTranslations,
     compose()
-      .step(createWire({ from: literal("https://api"), to: apiUrl }))
+      .step(createWire({ meta: { name: "apiUrl" }, source: literal("https://api"), target: apiUrl }))
       .step(auth)
       .step([fetchUser, fetchPermissions]),
   ])

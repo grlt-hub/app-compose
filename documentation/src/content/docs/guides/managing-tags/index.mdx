@@ -18,7 +18,7 @@ const dashboardTag = tag<{
 }>("dashboard")
 
 const dashboard = createTask({
-  name: "dashboard",
+  meta: { name: "dashboard" },
   run: { context: dashboardTag.value, fn: () => {} },
 })
 
@@ -28,7 +28,7 @@ const profileTag = tag<{
 }>("profile")
 
 const profile = createTask({
-  name: "profile",
+  meta: { name: "profile" },
   run: { context: profileTag.value, fn: () => {} },
 })
 ```
@@ -40,7 +40,7 @@ const dashboardUser = tag<User>("dashboard::user")
 const dashboardWidgets = tag<Widget[]>("dashboard::widgets")
 
 const dashboard = createTask({
-  name: "dashboard",
+  meta: { name: "dashboard" },
   run: {
     context: { user: dashboardUser.value, widgets: dashboardWidgets.value },
     fn: () => {},
@@ -51,7 +51,7 @@ const profileUser = tag<User>("profile::user")
 const profileSettings = tag<Setting[]>("profile::settings")
 
 const profile = createTask({
-  name: "profile",
+  meta: { name: "profile" },
   run: {
     context: { user: profileUser.value, settings: profileSettings.value },
     fn: () => {},

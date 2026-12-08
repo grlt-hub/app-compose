@@ -16,14 +16,14 @@ Returns the chain as a tree without executing it.
 - `con` — Concurrent group; children run in parallel
 - Both `seq` and `con` have `meta.name` (from `.meta({ name })`, or `undefined`) and `children`
 - `children` may contain `run`, `seq`, or `con` nodes; a nested `compose()` appears as a nested `seq`
-- `run` — Leaf for a Task or Wire with `meta.name` (Task name, or destination Tag names joined with `+` for a Wire), `meta.kind` (`"task"` or `"wire"`), `id`, and `dependencies`
+- `run` — Leaf for a Task or Wire with `meta.name` (the name set in the Task or Wire config), `meta.kind` (`"task"` or `"wire"`), `id`, and `dependencies`
 - `id` — Increments in tree-traversal order from `0`
 - `dependencies` — `{ required: number[], optional: number[] }`. IDs of `run` nodes this leaf reads from. In `required`, an entry of `-1` means no earlier `run` produces that value; `optional` omits missing producers
 
 ```ts
 compose()
   .meta({ name: "app" })
-  .step(createWire({ from: literal(1), to: userId }))
+  .step(createWire({ meta: { name: "userId" }, source: literal(1), target: userId }))
   .step([fetchUser, fetchPermissions])
   .step(compose().meta({ name: "cleanup" }).step(close))
   .graph()
@@ -107,7 +107,7 @@ compose()
     hooks: {
       onStart: ({ meta }) => console.log(`${meta?.name}: start`),
       onComplete: ({ meta }) => console.log(`${meta?.name}: complete`),
-      onTaskFail: ({ task, error }) => console.error(`${task.name}:`, error),
+      onTaskFail: ({ task, error }) => console.error(`${task.meta.name}:`, error),
     },
   })
   .step(loadUser)
@@ -123,7 +123,7 @@ Executes the chain.
 ```ts
 const scope = await compose()
   .step(loadUser)
-  .step(createWire({ from: loadUser.result.id, to: userId }))
+  .step(createWire({ meta: { name: "userId" }, source: loadUser.result.id, target: userId }))
   .run()
 
 scope.get(loadUser.result) // { id, name }
@@ -149,7 +149,7 @@ Appends a Task, Wire, or nested Composer to the chain.
 compose()
   .step(loadConfig)
   .step([fetchUser, fetchPermissions])
-  .step(createWire({ from: literal("/api"), to: apiUrl }))
+  .step(createWire({ meta: { name: "apiUrl" }, source: literal("/api"), target: apiUrl }))
   .step(compose().step(setup).step(start))
   .step([compose().step(dashboard), compose().step(analytics)])
 ```

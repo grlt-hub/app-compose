@@ -3,12 +3,12 @@ import { compose, createTask, createWire, optional, shape, tag } from "@app-comp
 const userName = tag<string>("userName")
 
 const user = createTask({
-  name: "user",
+  meta: { name: "user" },
   run: { fn: () => ({ name: "John" }) },
 })
 
 const greeting = createTask({
-  name: "greeting",
+  meta: { name: "greeting" },
   run: {
     context: {
       name: userName.value,
@@ -24,8 +24,9 @@ const userNameShape = shape(
 )
 
 const userNameWire = createWire({
-  from: userNameShape,
-  to: userName,
+  meta: { name: "userName" },
+  source: userNameShape,
+  target: userName,
 })
 
 // oxfmt-ignore

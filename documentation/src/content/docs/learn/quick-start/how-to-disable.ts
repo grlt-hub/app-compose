@@ -1,7 +1,7 @@
 import { compose, createTask } from "@app-compose/core"
 
 const featureFlags = createTask({
-  name: "feature-flags",
+  meta: { name: "feature-flags" },
   run: {
     fn: () => {
       // 👇 true = Task runs, false = Task is skipped
@@ -14,7 +14,7 @@ const featureFlags = createTask({
 })
 
 const logIn = createTask({
-  name: "log-in",
+  meta: { name: "log-in" },
   run: {
     fn: () => console.log("[log-in]: user logged"),
   },

@@ -5,7 +5,7 @@ import { compose, createTask, tag, createWire, literal } from "@app-compose/core
 const apiUrl = tag<string>("api-url")
 
 const auth = createTask({
-  name: "auth",
+  meta: { name: "auth" },
   run: {
     context: { url: apiUrl.value },
     fn: () => ({ id: 1 }),
@@ -13,7 +13,7 @@ const auth = createTask({
 })
 
 const fetchUser = createTask({
-  name: "fetch-user",
+  meta: { name: "fetch-user" },
   run: {
     context: { id: auth.result.id },
     fn: (ctx) => {
@@ -23,7 +23,7 @@ const fetchUser = createTask({
 })
 
 const fetchPermissions = createTask({
-  name: "fetch-permissions",
+  meta: { name: "fetch-permissions" },
   run: {
     context: { id: auth.result.id },
     fn: () => {
@@ -34,21 +34,21 @@ const fetchPermissions = createTask({
 
 // or as a function: (url: string) => compose()...
 const authPreset = compose()
-  .step(createWire({ from: literal("https://api"), to: apiUrl }))
+  .step(createWire({ meta: { name: "apiUrl" }, source: literal("https://api"), target: apiUrl }))
   .step(auth)
   .step([fetchUser, fetchPermissions])
 
 /** composition */
 
 const loadTranslations = createTask({
-  name: "load-translations",
+  meta: { name: "load-translations" },
   run: {
     fn: () => console.log(`Translations fetched`),
   },
 })
 
 const dashboard = createTask({
-  name: "dashboard",
+  meta: { name: "dashboard" },
   run: { fn: () => console.log("Dashboard ready") },
 })
 

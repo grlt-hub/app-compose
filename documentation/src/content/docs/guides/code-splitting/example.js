@@ -2,14 +2,14 @@ import { compose, createTask } from "@app-compose/core"
 import { themeSelectFeature } from "./theme-select"
 
 const themeSelect = createTask({
-  name: "theme-select",
+  meta: { name: "theme-select" },
   run: { fn: () => themeSelectFeature() },
   // Task is disabled — but the static import above already loaded the module
   enabled: { fn: () => false },
 })
 
 const languageSelect = createTask({
-  name: "language-select",
+  meta: { name: "language-select" },
   run: {
     fn: async () => {
       const { languageSelectFeature } = await import("./language-select")

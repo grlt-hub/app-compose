@@ -1,14 +1,14 @@
 import { compose, createTask } from "@app-compose/core"
 
 const logIn = createTask({
-  name: "log-in",
+  meta: { name: "log-in" },
   run: {
     fn: () => ({ userId: 1 }),
   },
 })
 
 const fetchUser = createTask({
-  name: "fetch-user",
+  meta: { name: "fetch-user" },
   run: {
     context: {
       // 👇 directly coupled to logIn

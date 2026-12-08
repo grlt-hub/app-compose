@@ -1,14 +1,14 @@
 import { compose, createTask, shape } from "@app-compose/core"
 
 const user = createTask({
-  name: "user",
+  meta: { name: "user" },
   run: {
     fn: () => ({ name: "John", role: "admin" }),
   },
 })
 
 const greeting = createTask({
-  name: "greeting",
+  meta: { name: "greeting" },
   run: {
     // run.context
     context: {
@@ -19,7 +19,7 @@ const greeting = createTask({
 })
 
 const adminPanel = createTask({
-  name: "admin-panel",
+  meta: { name: "admin-panel" },
   run: {
     fn: () => console.log("Admin panel ready"),
   },

@@ -7,7 +7,7 @@ import { selectedLanguage } from "./shared-tags.js"
 const appearanceWidgets = tag("appearanceWidgets")
 
 const Appearance = createTask({
-  name: "Appearance",
+  meta: { name: "Appearance" },
   run: {
     context: {
       widgets: appearanceWidgets.value,

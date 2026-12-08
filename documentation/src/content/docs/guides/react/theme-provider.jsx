@@ -4,7 +4,7 @@ import { useEffect } from "react"
 import { selectedTheme } from "./shared-tags"
 
 const ThemeProvider = createTask({
-  name: "ThemeProvider",
+  meta: { name: "ThemeProvider" },
   run: {
     context: { $theme: selectedTheme.value },
     fn: (ctx) => {

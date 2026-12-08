@@ -1,7 +1,7 @@
 import { type TaskResult, createTask } from "@app-compose/core"
 
 const alpha = createTask({
-  name: "alpha",
+  meta: { name: "alpha" },
   run: { fn: () => ({ value: "hello" }) },
 })
 

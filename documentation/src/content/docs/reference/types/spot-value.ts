@@ -7,7 +7,7 @@ const port = optional(literal(8080))
 type PortValue = SpotValue<typeof port> // => 8080 | undefined
 
 const fetchUser = createTask({
-  name: "fetchUser",
+  meta: { name: "fetchUser" },
   run: { fn: () => ({ id: 1 }) },
 })
 type FetchUserResult = SpotValue<typeof fetchUser.result> // => { id: string; name: string }

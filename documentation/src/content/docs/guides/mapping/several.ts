@@ -1,12 +1,12 @@
 import { compose, createTask, shape } from "@app-compose/core"
 
 const firstName = createTask({
-  name: "first-name",
+  meta: { name: "first-name" },
   run: { fn: () => "John" },
 })
 
 const lastName = createTask({
-  name: "last-name",
+  meta: { name: "last-name" },
   run: { fn: () => "Doe" },
 })
 
@@ -25,7 +25,7 @@ const fullNameShape = shape(
 // )
 
 const fullName = createTask({
-  name: "full-name",
+  meta: { name: "full-name" },
   run: {
     context: { fullName: fullNameShape },
     fn: console.log,

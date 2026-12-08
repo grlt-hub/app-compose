@@ -4,7 +4,7 @@ import { selectedTheme } from "./shared-tags.js"
 import ThemeProviderView from "./theme-provider.vue"
 
 const ThemeProvider = createTask({
-  name: "ThemeProvider",
+  meta: { name: "ThemeProvider" },
   run: {
     context: { $theme: selectedTheme.value },
     fn: (ctx) => {
