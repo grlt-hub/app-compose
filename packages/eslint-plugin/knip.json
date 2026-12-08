@@ -3,6 +3,6 @@
   "ignore": ["*.config.ts"],
   "entry": ["./src/index.ts!"],
   "ignoreBinaries": ["tsdown", "knip", "oxlint", "vitest", "tsgo"],
-  "ignoreDependencies": ["@app-compose/coda", "@app-compose/core", "vitest"],
+  "ignoreDependencies": ["@app-compose/coda", "vitest"],
   "vitest": { "config": "vitest.config.ts", "entry": "src/**/*.test.ts" }
 }
