@@ -13,6 +13,7 @@ export {
   type SpotInternal,
   type SpotValue,
   type LinkTable,
+  type Tag,
 } from "./definition"
 export { literal } from "./literal"
 export { optional } from "./optional"
@@ -20,3 +21,4 @@ export { reference, type SpotProvider } from "./reference"
 export { safe } from "./safe"
 export { shape } from "./shape"
 export { spot } from "./spot"
+export { wire, type Wire, Wire$ } from "./wire"

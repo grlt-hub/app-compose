@@ -45,6 +45,6 @@ const get: ProxyHandler<SpotInternal>["get"] = (target, property, recv) =>
 const set: ProxyHandler<SpotInternal>["set"] = () => raise()
 
 export const proxy = <T>(ref: SpotInternal<T>): SpotInternal<T> & SpotProvider<T> =>
-  new Proxy(ref, { get, set }) as SpotInternal<T> & SpotProvider<T>
+  (proxy.unwrap(ref) === ref ? new Proxy(ref, { get, set }) : ref) as SpotInternal<T> & SpotProvider<T>
 
 proxy.unwrap = <T>(lensable: Spot<T>): Spot<T> => (lensable as any)[Self$] ?? lensable

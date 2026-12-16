@@ -9,18 +9,6 @@ export {
   type GraphNode,
   type Scope,
 } from "@compose"
-export { literal, optional, shape, type Spot, type SpotValue } from "@computable"
-export {
-  createTask,
-  createWire,
-  tag,
-  type ReadonlyTag,
-  type Runnable,
-  type RunnableMeta,
-  type Tag,
-  type Task,
-  type TaskResult,
-  type TaskStatus,
-  type Wire,
-} from "@runnable"
+export { literal, optional, shape, spot, wire, type Spot, type SpotValue, type Tag, type Wire } from "@computable"
+export { createTask, type Runnable, type RunnableMeta, type Task, type TaskResult, type TaskStatus } from "@runnable"
 export { is } from "./is"

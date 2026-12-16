@@ -1,0 +1,109 @@
+import { literal, spot, wire, type Tag, type Wire } from "@computable"
+import { describe, expectTypeOf, it } from "vitest"
+
+describe("wire", () => {
+  describe("one target", () => {
+    const target = spot<1 | 2>()
+
+    it("accepts a narrower source", () => {
+      const result = wire({ source: literal(1), target })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+
+    it("rejects a wider source", () => {
+      // @ts-expect-error - number is wider than 1 | 2
+      const result = wire({ source: literal<number>(1), target })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+  })
+
+  describe("structured targets", () => {
+    const id = spot<number>()
+    const name = spot<string>()
+
+    it("selects fields and assembles contexts in the same wire", () => {
+      const source = { user: literal({ id: 1, name: "Ada" }), settings: { dark: literal(true) } }
+      const target = { user: { id }, settings: spot<{ dark: boolean }>() }
+
+      const result = wire({ source, target })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+
+    it("matches a tuple by position", () => {
+      const result = wire({ source: literal([1, "Ada"]), target: [id, name] })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+
+    it("rejects symbol keys in the source", () => {
+      const key = Symbol()
+
+      const result = wire({
+        // @ts-expect-error - symbol keys are not read
+        source: { [key]: literal("Ada") },
+        target: { id },
+      })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+
+    it("rejects symbol keys in the target", () => {
+      const key = Symbol()
+
+      const result = wire({
+        source: literal({ [key]: "Ada" }),
+        // @ts-expect-error - symbol keys are not written
+        target: { [key]: name },
+      })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+
+    it("rejects a mismatched field", () => {
+      const source = { id: literal(1), name: literal(2) }
+
+      // @ts-expect-error - name requires a string
+      const result = wire({ source, target: { id, name } })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+
+    it("rejects a missing source field", () => {
+      const source = literal({ id: 1 })
+
+      // @ts-expect-error - the target also requires a name
+      const result = wire({ source, target: { id, name } })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+
+    it("rejects a projection as a target", () => {
+      const user = spot<{ id: number }>()
+
+      // @ts-expect-error - projected fields are read-only
+      const result = wire({ source: literal(1), target: user.id })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+  })
+
+  describe("a union of targets", () => {
+    const target = spot<1 | 2>() as Tag<1 | 2> | Tag<2 | 3>
+
+    it("accepts a value every target accepts", () => {
+      const result = wire({ source: literal(2), target })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+
+    it("rejects a value some target cannot accept", () => {
+      // @ts-expect-error - the second target cannot accept 1
+      const result = wire({ source: literal(1), target })
+
+      expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+  })
+})
