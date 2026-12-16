@@ -1,10 +1,34 @@
-import { createComputer, literal, Missing$, reference, shape, type Registry, type SpotInternal } from "@computable"
+import {
+  createComputer,
+  literal,
+  Missing$,
+  reference,
+  shape,
+  type LinkTable,
+  type Registry,
+  type SpotInternal,
+} from "@computable"
 import { describe, expect, it, vi } from "vitest"
 
+const link: LinkTable = new Map()
 const registry: Registry = new Map()
-const { compute } = createComputer(registry)
+
+const { compute } = createComputer({ link, registry })
 
 describe("shape", () => {
+  it("caches a mapped shape separately from its source", () => {
+    const source = shape({ value: literal(1) })
+    const mapped = shape(source, ({ value }) => value + 1)
+
+    const registry: Registry = new Map()
+    const { compute } = createComputer({ registry, link })
+
+    const result = compute(mapped as SpotInternal)
+
+    expect(result).toBe(2)
+    expect(registry.size).toBe(2)
+  })
+
   describe("without a mapper", () => {
     it("passes a Spot's value through", () => {
       const spot = shape(literal(42)) as SpotInternal

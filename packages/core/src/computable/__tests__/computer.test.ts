@@ -7,13 +7,27 @@ import {
   reference,
   shape,
   Spot$,
+  type LinkTable,
   type Registry,
   type SpotInternal,
 } from "@computable"
 import { describe, expect, it, vi } from "vitest"
 
+const link: LinkTable = new Map()
 const registry: Registry = new Map()
-const { compute, computeSafe } = createComputer(registry)
+
+const { compute, peek } = createComputer({ link, registry })
+
+describe("peek", () => {
+  it("reuses a computed value by reference", () => {
+    const spot = shape({ value: literal(1) }) as SpotInternal
+    const value = compute(spot)
+
+    const result = peek(spot)
+
+    expect(result).toBe(value)
+  })
+})
 
 describe("compute", () => {
   describe("a literal", () => {
@@ -26,12 +40,13 @@ describe("compute", () => {
     })
   })
 
-  describe("a read", () => {
+  describe("a reference", () => {
     it("returns the registry value", () => {
       const key = Symbol()
-      const spot = reference(key) as SpotInternal
+      const spot = reference(key)
 
       registry.set(key, 42)
+
       const result = compute(spot)
 
       expect(result).toBe(42)
@@ -44,6 +59,7 @@ describe("compute", () => {
       const spot = build({ a: { b: reference(key) } })
 
       registry.set(key, 42)
+
       const result = compute(spot)
 
       expect(result).toStrictEqual({ a: { b: 42 } })
@@ -54,6 +70,7 @@ describe("compute", () => {
       const spot = build({ a: [reference(key), reference(key)] })
 
       registry.set(key, 42)
+
       const result = compute(spot)
 
       expect(result).toStrictEqual({ a: [42, 42] })
@@ -90,6 +107,7 @@ describe("compute", () => {
       const spot = build({ a: reference(key) })
 
       registry.set(key, Missing$)
+
       const result = compute(spot)
 
       expect(result).toBe(Missing$)
@@ -126,6 +144,7 @@ describe("compute", () => {
       const spot = optional(build({ a: reference(key) })) as SpotInternal
 
       registry.set(key, Missing$)
+
       const result = compute(spot)
 
       expect(result).toBeUndefined()
@@ -140,25 +159,25 @@ describe("compute", () => {
 
       expect(result).toStrictEqual({ x: 84 })
     })
+
+    it("reuses a shared result even when it is undefined", () => {
+      const fn = vi.fn(() => undefined)
+
+      const shared = shape(literal(1), fn)
+      const spot = build([shared, shared])
+
+      const result = compute(spot)
+
+      expect(result).toStrictEqual([undefined, undefined])
+      expect(fn).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe("an invalid Spot", () => {
-    it("throws on a Spot without a flavor", () => {
-      const spot = { [Spot$]: true } as SpotInternal
+    it("rejects an unknown kind", () => {
+      const spot = { [Spot$]: "unknown" } as unknown as SpotInternal
 
       expect(() => compute(spot)).toThrow("Invalid Unit")
     })
-  })
-})
-
-describe("computeSafe", () => {
-  it("returns undefined for a missing value", () => {
-    const key = Symbol()
-    const spot = reference(key) as SpotInternal
-
-    registry.set(key, Missing$)
-    const result = computeSafe(spot)
-
-    expect(result).toBeUndefined()
   })
 })

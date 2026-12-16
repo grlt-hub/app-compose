@@ -1,6 +1,6 @@
+import { identity } from "@shared"
 import type { ContextToSpot, SpotContext, SpotToContext } from "./context"
-import type { Spot } from "./definition"
-import { build } from "./build"
+import { Compute$, Source$, Spot$, Target$, type Spot, type SpotInternal } from "./definition"
 import { safe } from "./safe"
 
 type Shape = {
@@ -17,7 +17,13 @@ type Shape = {
   ): Spot<Return>
 }
 
-const shape: Shape = <S, T>(ctxOrSpot: ContextToSpot<S> | Spot<S>, fn?: (from: NoInfer<S>) => T): Spot<T> =>
-  build<T>(ctxOrSpot, fn ? [safe(fn)] : [])
+const shape: Shape = <S, T>(ctxOrSpot: ContextToSpot<S> | Spot<S>, fn?: (from: NoInfer<S>) => T): Spot<T> => {
+  const symbol = Symbol(/* shaped */)
+  const compute = fn ? safe(fn) : identity
+
+  const spot: SpotInternal<T> = { [Spot$]: "computation", [Source$]: ctxOrSpot, [Compute$]: compute, [Target$]: symbol }
+
+  return spot
+}
 
 export { shape }

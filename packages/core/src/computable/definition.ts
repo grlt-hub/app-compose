@@ -1,31 +1,54 @@
+import type { AnyShape, PhantomType } from "@shared"
+
 const Spot$ = Symbol("$spot")
 const Phantom$ = Symbol("$T")
 
-const Read$ = Symbol("$read")
-const Build$ = Symbol("$build")
 const Literal$ = Symbol("$literal")
 
+const Pointer$ = Symbol("$pointer")
+
+const Source$ = Symbol("$source")
 const Compute$ = Symbol("$compute")
+
+const Target$ = Symbol("$target")
 
 const Missing$ = Symbol("$missing")
 const Optional$ = Symbol("$optional")
 
-type Spot<T> = { [Spot$]: true; [Phantom$]?: T }
+type SpotType = SpotKind.Any[typeof Spot$]
+
+type Spot<out T> = { [Spot$]: SpotType; [Phantom$]?: PhantomType.Covariant<T> }
 type SpotValue<T extends Spot<any>> = T extends Spot<infer V> ? V : never
 
-type ComputeStep = (source: unknown) => unknown
+type Tag<in out T> = { [Spot$]: "link"; [Phantom$]?: PhantomType.Invariant<T> }
 
-type Compute = { [Compute$]: ComputeStep[] }
-type Optional = { [Optional$]: boolean }
+// oxfmt-ignore
+type SpotProvider<T> = 
+  [T] extends [never] ? Spot<T> :
+  [T] extends [AnyShape]
+    ? { readonly [Key in keyof T as Exclude<Key, symbol>]: SpotProvider<T[Key]> } & Spot<T>
+    : Spot<T>
 
-// Spot Flavors
-type Literal = { [Literal$]: unknown }
-type Build = { [Build$]: unknown }
-type Read = { [Read$]: symbol }
+namespace Transform {
+  export type Optional = typeof Optional$
+  export type Fn = (source: unknown) => unknown
+}
 
-type SpotInternal<T = unknown> = (Literal | Read | Build) & Compute & Optional & Spot<T>
+type Transform = Transform.Fn | Transform.Optional
+
+namespace SpotKind {
+  export type Literal = { [Spot$]: "literal"; [Literal$]: unknown }
+  export type Reference = { [Spot$]: "reference"; [Pointer$]: symbol }
+  export type Link = { [Spot$]: "link"; [Target$]: symbol }
+  export type Computation = { [Spot$]: "computation"; [Source$]: unknown; [Compute$]: Transform; [Target$]?: symbol }
+
+  export type Any = Literal | Reference | Link | Computation
+}
+
+type SpotInternal<T = unknown> = Spot<T> & SpotKind.Any
 
 type Registry = Map<symbol, unknown>
+type LinkTable = Map<symbol, SpotInternal>
 
-export { Build$, Compute$, Literal$, Missing$, Optional$, Read$, Spot$ }
-export type { ComputeStep, Registry, Spot, SpotInternal, SpotValue }
+export { Compute$, Literal$, Missing$, Optional$, Pointer$, Spot$, Source$, Target$ }
+export type { Tag, Transform, Registry, LinkTable, Spot, SpotInternal, SpotValue, SpotProvider, SpotKind }

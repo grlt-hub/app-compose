@@ -1,11 +1,13 @@
-import { Missing$, type ComputeStep } from "./definition"
+import { Missing$, type Transform } from "./definition"
 
-export const safe =
-  (fn: (value: any) => unknown): ComputeStep =>
+const safe =
+  (fn: (value: any) => unknown): Transform.Fn =>
   (value) => {
     try {
-      return value !== Missing$ ? /* USERLAND */ fn(value) : Missing$
+      return value === Missing$ ? Missing$ : /* USERLAND */ fn(value)
     } catch {
       return Missing$
     }
   }
+
+export { safe }
