@@ -1,8 +1,18 @@
-import { createComputer, Missing$, optional, reference, type Registry, type SpotInternal } from "@computable"
+import {
+  createComputer,
+  Missing$,
+  optional,
+  reference,
+  type LinkTable,
+  type Registry,
+  type SpotInternal,
+} from "@computable"
 import { describe, expect, it } from "vitest"
 
+const link: LinkTable = new Map()
 const registry: Registry = new Map()
-const { compute } = createComputer(registry)
+
+const { compute } = createComputer({ link, registry })
 
 describe("reference.lensed", () => {
   it("reads a nested field", () => {

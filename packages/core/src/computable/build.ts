@@ -1,12 +1,13 @@
-import { Build$, Compute$, Optional$, Spot$, type ComputeStep, type SpotInternal } from "./definition"
+import { identity } from "@shared"
+import { Source$, Compute$, Spot$, type Transform, type SpotInternal } from "./definition"
 
 /**
  * Creates a build context from a shape
  *
  * @internal
  */
-const build = <T = unknown>(context: unknown, compute: ComputeStep[] = []): SpotInternal<T> => {
-  return { [Spot$]: true, [Build$]: context, [Compute$]: compute, [Optional$]: false }
+const build = <T = unknown>(context: unknown, compute: Transform.Fn = identity): SpotInternal<T> => {
+  return { [Spot$]: "computation", [Source$]: context, [Compute$]: compute }
 }
 
 export { build }

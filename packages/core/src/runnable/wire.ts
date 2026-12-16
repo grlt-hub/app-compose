@@ -83,7 +83,7 @@ type WireEntry = { tag: Tag<unknown>; fn: (result: WireExecution) => unknown }
 const pluck =
   (path: PropertyKey[]) =>
   ({ value }: WireExecution): unknown =>
-    value !== Missing$ ? path.reduce<any>((acc, key) => acc?.[key], value) : Missing$
+    value === Missing$ ? Missing$ : path.reduce<any>((acc, key) => acc?.[key], value)
 
 function* walk(shape: unknown, path: PropertyKey[] = []): Generator<WireEntry> {
   if (is.tag.writable(shape)) yield { tag: shape, fn: pluck(path) }
