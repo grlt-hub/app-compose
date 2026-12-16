@@ -1,3 +1,4 @@
+import { isInternal } from "@is"
 import { isObject, LIBRARY_NAME, type AnyShape } from "@shared"
 import {
   Compute$,
@@ -93,7 +94,7 @@ const createReader = ({ link, registry }: Runtime, mode: keyof Computer): Reader
 
   const context = (value: unknown): unknown => {
     if (isObject(value))
-      if (Spot$ in value) return resolve(value as SpotInternal)
+      if (isInternal.spot(value)) return resolve(value)
       else {
         const out: AnyShape = {}
 

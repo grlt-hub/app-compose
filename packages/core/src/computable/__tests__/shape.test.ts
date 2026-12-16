@@ -48,6 +48,27 @@ describe("shape", () => {
   })
 
   describe("with a mapper", () => {
+    it("passes a promise to the mapper by reference", () => {
+      const fn = vi.fn(() => 0)
+      const value = Promise.resolve(42)
+
+      const spot = shape(literal(value), fn)
+
+      compute(spot as SpotInternal)
+
+      expect(fn).toHaveBeenCalledExactlyOnceWith(value)
+    })
+
+    it("preserves the promise returned by the mapper", () => {
+      const value = Promise.resolve(42)
+
+      const spot = shape(literal(1), () => value)
+
+      const result = compute(spot as SpotInternal)
+
+      expect(result).toBe(value)
+    })
+
     it("maps a Spot's value", () => {
       const spot = shape(literal<string>("test"), (value) => value.length) as SpotInternal
 
