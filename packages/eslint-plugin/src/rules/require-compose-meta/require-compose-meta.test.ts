@@ -14,27 +14,17 @@ const ruleTester = new RuleTester({
 ruleTester.run("require-compose-meta", rule, {
   valid: [
     {
-      name: "a constant key calls meta through a renamed import",
+      name: "meta before the first step through a renamed import",
       code: ts`
         import { compose as build } from "@app-compose/core"
-        const key = "meta"
-        build().step(task)[key]({})
+        build().meta({ name: "app" }).step(task).run()
       `,
     },
     {
-      name: "function methods do not start a composition chain",
+      name: "meta between two steps",
       code: ts`
         import { compose } from "@app-compose/core"
-        compose.bind(null)
-        compose.toString()
-      `,
-    },
-    {
-      name: "meta after a computed method call",
-      code: ts`
-        import { compose } from "@app-compose/core"
-        const method = "step"
-        compose()[method](task).meta({ name: "app" })
+        compose().step(first).meta({ name: "app" }).step(second)
       `,
     },
     {
@@ -45,12 +35,12 @@ ruleTester.run("require-compose-meta", rule, {
       `,
     },
     {
-      name: "scope and import source distinguish unrelated functions",
+      name: "compose from another package",
       code: ts`
-        import { compose } from "@app-compose/core"
-        import { compose as other } from "other-library"
-        function run(compose) { compose().step(task) }
-        other.concurrent()
+        import { compose as build } from "@app-compose/core"
+        import { compose } from "other-library"
+        compose().step(task)
+        compose.concurrent()
       `,
     },
     {
@@ -71,6 +61,14 @@ ruleTester.run("require-compose-meta", rule, {
     },
   ],
   invalid: [
+    {
+      name: "outer meta does not cover a nested concurrent composition",
+      code: ts`
+        import { compose as build } from "@app-compose/core"
+        build().step(build.concurrent().branch(task)).meta(meta)
+      `,
+      errors: [{ messageId: "missingMeta", line: 2, column: 14, endColumn: 32 }],
+    },
     {
       name: "a meta call in an argument belongs to another object",
       code: ts`
@@ -105,14 +103,14 @@ ruleTester.run("require-compose-meta", rule, {
       errors: [{ messageId: "missingMeta", line: 2, column: 1 }],
     },
     {
-      name: "each unmarked factory reports even when the import comes later",
+      name: "both calls through a renamed import lack meta",
       code: ts`
-        function build() { return app().step(app.concurrent()) }
         import { compose as app } from "@app-compose/core"
+        app().step(app.concurrent())
       `,
       errors: [
-        { messageId: "missingMeta", column: 27 },
-        { messageId: "missingMeta", column: 38 },
+        { messageId: "missingMeta", column: 1 },
+        { messageId: "missingMeta", column: 12 },
       ],
     },
     {

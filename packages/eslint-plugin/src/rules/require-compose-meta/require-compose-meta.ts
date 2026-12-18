@@ -1,21 +1,13 @@
-import type { compose } from "@app-compose/core"
-import { AST_NODE_TYPES as NodeType, ASTUtils, type TSESLint, type TSESTree as Node } from "@typescript-eslint/utils"
+import { AST_NODE_TYPES as NodeType, type TSESTree as Node } from "@typescript-eslint/utils"
 import { PACKAGE_NAME, UNITS } from "@/shared/constants"
 import { createRule } from "@/shared/create"
 
-const importSelector = `ImportDeclaration[source.value=${PACKAGE_NAME.CORE}] > ImportSpecifier[imported.name=${UNITS.COMPOSE}]`
-const variants = { concurrent: true } satisfies Record<keyof typeof compose, true>
-
-function hasMeta(receiver: Node.CallExpression, scope: TSESLint.Scope.Scope): boolean {
-  while (receiver.parent.type === NodeType.MemberExpression && receiver.parent.object === receiver) {
-    const member = receiver.parent
-    const call = member.parent
-    if (call.type !== NodeType.CallExpression || call.callee !== member) break
-    if (ASTUtils.getPropertyName(member, scope) === "meta") return true
-    receiver = call
-  }
-  return false
-}
+const importSelector = `ImportDeclaration[source.value=${PACKAGE_NAME.CORE}]`
+const specifierSelector = `ImportSpecifier[imported.name=${UNITS.COMPOSE}]`
+const composeSelector = 'CallExpression[callee.type="Identifier"]'
+const concurrentSelector =
+  'CallExpression[callee.object.type="Identifier"][callee.computed=false][callee.property.name="concurrent"]'
+const chainSelector = 'CallExpression[callee.object.type="CallExpression"][callee.computed=false]'
 
 export default createRule({
   name: "require-compose-meta",
@@ -27,22 +19,31 @@ export default createRule({
     hasSuggestions: false,
   },
   defaultOptions: [],
-  create: ({ sourceCode, report }) => ({
-    [importSelector](node: Node.ImportSpecifier) {
-      const [binding] = sourceCode.getDeclaredVariables(node)
-      for (const { identifier, from: scope } of binding?.references ?? []) {
-        const member = identifier.parent
-        let callee: Node.Node = identifier
-        if (member.type === NodeType.MemberExpression && member.object === identifier) {
-          const name = ASTUtils.getPropertyName(member, scope)
-          if (!name || !Object.hasOwn(variants, name)) continue
-          callee = member
-        }
-        const call = callee.parent
-        if (call?.type === NodeType.CallExpression && call.callee === callee && !hasMeta(call, scope)) {
-          report({ node: call, messageId: "missingMeta" })
-        }
-      }
-    },
-  }),
+  create: (context) => {
+    const imports = new Set<string>()
+    const withMeta = new WeakSet<Node.CallExpression>()
+
+    type ChainedCall = Node.CallExpression & {
+      callee: Node.MemberExpression & { object: Node.CallExpression; computed: false }
+    }
+    type FactoryCall = Node.CallExpression & {
+      callee: Node.Identifier | (Node.MemberExpression & { object: Node.Identifier })
+    }
+
+    return {
+      [`${importSelector} > ${specifierSelector}`]: (node: Node.ImportSpecifier) => void imports.add(node.local.name),
+
+      [chainSelector]: (node: ChainedCall) => {
+        if (!imports.size) return
+        if (node.callee.property.name === "meta" || withMeta.has(node)) withMeta.add(node.callee.object)
+      },
+
+      [`${composeSelector}, ${concurrentSelector}`]: (node: FactoryCall) => {
+        const { callee } = node
+        const factory = callee.type === NodeType.Identifier ? callee : callee.object
+        if (!imports.has(factory.name) || withMeta.has(node)) return
+        context.report({ node, messageId: "missingMeta" })
+      },
+    }
+  },
 })
