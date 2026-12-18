@@ -15,9 +15,11 @@ minimumReleaseAgeExclude:
   - wrangler@4.153.0
   - miniflare@5.20261023.0-beta
 
-# Monaco pins DOMPurify 3.4.15, which is vulnerable to GHSA-p98j-92pf-mc4p.
+# Monaco bundles DOMPurify; the patch makes it use the updated dependency.
 overrides:
-  monaco-editor>dompurify: 3.5.0
+  "@astrojs/markdown-satteri": ^0.5.0
+  monaco-editor>dompurify: 3.5.1
+  css-what@7: 8.1.0
 
 patchedDependencies:
-  monaco-editor@0.57.0: patches/monaco-editor@0.57.0.patch
+  monaco-editor@0.58.0: patches/monaco-editor@0.58.0.patch
