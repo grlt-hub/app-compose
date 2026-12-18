@@ -68,7 +68,7 @@
     "@app-compose/coda": "workspace:*",
     "@app-compose/core": "workspace:*",
     "@types/esquery": "^1.5.4",
-    "@typescript-eslint/rule-tester": "8.74.0",
+    "@typescript-eslint/rule-tester": "8.76.0",
     "eslint": "^10.16.0"
   },
   "peerDependencies": {
