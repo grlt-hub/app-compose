@@ -38,22 +38,24 @@ import { compose, createTask, createWire, tag } from "@app-compose/core"
 
 const name = tag<string>("name")
 const user = createTask({
-  name: "user",
+  meta: { name: "user" },
   run: { fn: () => ({ name: "World" }) },
 })
 const greeting = createTask({
-  name: "greeting",
+  meta: { name: "greeting" },
   run: {
     context: name.value,
     fn: (name) => console.log(`Hello, ${name}!`),
   },
 })
 
-await compose()
-  .step(user)
-  .step(createWire({ from: user.result.name, to: name }))
-  .step(greeting)
-  .run() // Hello, World!
+const wire = createWire({
+  meta: { name: "userName" },
+  source: user.result.name,
+  target: name,
+})
+
+await compose().step(user).step(wire).step(greeting).run() // Hello, World!
 ```
 
 ## Get started
