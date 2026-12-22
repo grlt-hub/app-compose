@@ -1,8 +1,8 @@
-import { compose, Node$ } from "@compose"
-import { reference } from "@computable"
-import { createTask } from "@runnable"
+import { Missing$ } from "@computable"
+import { createTask, Execute$, type Runnable, type RunnableInternal } from "@runnable"
 import { describe, expect, it, vi } from "vitest"
-import { run } from "../../compose/runner"
+
+const execute = (task: Runnable, context: unknown) => (task as RunnableInternal)[Execute$](context)
 
 describe("createTask", () => {
   describe("meta", () => {
@@ -25,25 +25,25 @@ describe("createTask", () => {
 
   describe("run", () => {
     it("skips when its context is missing", async () => {
-      const fn = vi.fn<(value: number) => void>()
-      const task = createTask({ meta: { name: "test" }, run: { context: reference<number>(Symbol()), fn } })
+      const fn = vi.fn()
+      const task = createTask({ meta: { name: "test" }, run: { fn } })
 
-      const app = compose().step(task)
-      const scope = await run(app[Node$])
+      const result = await execute(task, Missing$)
 
       expect(fn).not.toHaveBeenCalled()
-      expect(scope.get(task.status)).toBe("skip")
+      expect(result).toStrictEqual({ status: "skip" })
     })
   })
 
   describe("enabled", () => {
+    const context = { run: undefined, enabled: undefined }
+
     it("skips when it returns false", async () => {
       const task = createTask({ meta: { name: "test" }, run: { fn: () => null }, enabled: { fn: () => false } })
 
-      const app = compose().step(task)
-      const scope = await run(app[Node$])
+      const result = await execute(task, context)
 
-      expect(scope.get(task.status)).toBe("skip")
+      expect(result).toStrictEqual({ status: "skip" })
     })
 
     it("fails when it throws", async () => {
@@ -52,11 +52,9 @@ describe("createTask", () => {
 
       const task = createTask({ meta: { name: "test" }, run: { fn: () => null }, enabled })
 
-      const app = compose().step(task)
-      const scope = await run(app[Node$])
+      const result = await execute(task, context)
 
-      expect(scope.get(task.status)).toBe("fail")
-      expect(scope.get(task.error)).toBe(error)
+      expect(result).toStrictEqual({ status: "fail", error })
     })
   })
 })

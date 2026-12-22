@@ -1,83 +1,63 @@
 import type { RunnableKind, RunnableMeta } from "@runnable"
-import { createAnalyzer } from "./analyzer"
+import { unique } from "@shared"
+import type { ComposeAnalyzer } from "./analyzer"
+import type { SpotAnalysis } from "./resolver"
 import { Children$, type ComposeNode, type ReadonlyMeta } from "./definition"
 
 type EntryID = number
+type GraphMarker = "unmet-dependency" | "ambiguous-source" | "cyclic-dependency" | "invalid-shape"
 
-type Scope = Map<symbol, EntryID>
-const Scope = Map<symbol, EntryID>
-
-type GraphDependency = { required: EntryID[]; optional: EntryID[] }
+type GraphDependencySet = { required: (EntryID | GraphMarker)[]; optional: EntryID[] }
 
 type GraphNode =
   | { type: "con"; meta: ReadonlyMeta; children: GraphNode[] }
   | { type: "seq"; meta: ReadonlyMeta; children: GraphNode[] }
-  | { type: "run"; meta: Readonly<RunnableMeta>; kind: RunnableKind; id: EntryID; dependencies: GraphDependency }
+  | { type: "run"; meta: Readonly<RunnableMeta>; kind: RunnableKind; id: EntryID; dependencies: GraphDependencySet }
 
-type GraphState = { node: GraphNode; wrote: Scope }
+type ProducerTable = Map<symbol, EntryID>
+type Scope = readonly ProducerTable[]
 
-const graph = (root: ComposeNode.Any): GraphNode => {
+const graph = (root: ComposeNode.Any, { analyze }: ComposeAnalyzer): GraphNode => {
   let entryID = 0
 
-  const analyzer = createAnalyzer()
-
-  const toRun = (current: ComposeNode.Run, outer: Scope): GraphState => {
-    const { kind, writes, dependencies } = analyzer.get(current.runnable)
-
-    const wrote = writes.reduce((acc, sym) => acc.set(sym, entryID), new Scope())
-
-    const node: GraphNode = {
-      type: "run",
-      kind,
-      meta: current.runnable.meta,
-      id: entryID++,
-      dependencies: {
-        required: Array.from(dependencies.required, (id) => outer.get(id) ?? -1),
-        optional: Array.from(dependencies.optional, (id) => outer.get(id)).filter((id) => id !== undefined),
-      },
-    }
-
-    return { node, wrote }
-  }
-
-  const toCon = (current: ComposeNode.Con, outer: Scope): GraphState => {
-    const wrote = new Scope()
-
-    const visit = visitorOn(outer, [wrote]) // run isolated, on outer only
-    const children = current[Children$].map(visit)
-
-    return { node: { type: "con", meta: current.meta, children }, wrote }
-  }
-
-  const toSeq = (current: ComposeNode.Seq, outer: Scope): GraphState => {
-    const wrote = new Scope(),
-      local = new Scope(outer)
-
-    const visit = visitorOn(local, [local, wrote]) // run on shared local scope
-    const children = current[Children$].map(visit)
-
-    return { node: { type: "seq", meta: current.meta, children }, wrote }
-  }
-
-  /** using `local`, traverse `node` and update `into` scopes */
-  const visitorOn = (local: Scope, into: readonly Scope[]) => (node: ComposeNode.Any) => {
-    const step = traverse(node, local)
-    for (const target of into) step.wrote.forEach((id, sym) => target.set(sym, id))
-    return step.node
-  }
-
-  const traverse = (current: ComposeNode.Any, outer: Scope): GraphState => {
+  const visit = (current: ComposeNode.Any, scope: Scope, into: ProducerTable): GraphNode => {
     switch (current.type) {
       case "run":
-        return toRun(current, outer)
-      case "con":
-        return toCon(current, outer)
+        const { kind, meta } = current.runnable
+        const { requires, provides } = analyze(current.runnable)
+
+        const id = entryID++
+        const dependencies = spotToDependencySet(requires, scope)
+
+        for (const ref of provides) into.set(ref, id)
+
+        return { type: "run", kind, meta, id, dependencies }
+
       case "seq":
-        return toSeq(current, outer)
+      case "con":
+        const producer: ProducerTable = new Map()
+        const local = current.type === "seq" ? [...scope, producer] : scope
+
+        const children = current[Children$].map((child) => visit(child, local, producer))
+
+        for (const [ref, id] of producer) into.set(ref, id)
+
+        return { type: current.type, meta: current.meta, children }
     }
   }
 
-  return traverse(root, new Scope()).node
+  return visit(root, [], new Map())
+}
+
+const spotToDependencySet = (requires: SpotAnalysis, scope: Scope): GraphDependencySet => {
+  if (requires.type !== "signature") return { required: [requires.type], optional: [] }
+
+  const find = (ref: symbol) => scope.find((producer) => producer.has(ref))?.get(ref)
+
+  const required = Array.from(requires.required, find).map((id) => id ?? "unmet-dependency")
+  const optional = Array.from(requires.optional, find).filter((id) => id !== undefined)
+
+  return { required: unique(required), optional: unique(optional) }
 }
 
 export { graph, type GraphNode }

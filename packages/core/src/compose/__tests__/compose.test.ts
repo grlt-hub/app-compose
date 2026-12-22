@@ -79,9 +79,9 @@ describe("compose", () => {
     })
 
     it("throws on a guard error", async () => {
-      const app = compose().link(link).link(link)
+      const scope = compose().link(link).link(link).run()
 
-      await expect(app.run()).rejects.toThrow(AmbiguousSourceError)
+      await expect(scope).rejects.toThrow(AmbiguousSourceError)
     })
   })
 })

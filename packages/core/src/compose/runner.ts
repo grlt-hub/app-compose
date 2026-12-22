@@ -1,5 +1,6 @@
 import { createComputer, type Computer, type Registry } from "@computable"
 import { Context$, Dispatch$, Execute$, type RunnableInternal } from "@runnable"
+import type { ComposeAnalyzer } from "./analyzer"
 import { Children$, type ComposeNode, type Scope } from "./definition"
 import { createObserver, type Observer } from "./observer"
 import { createScope } from "./scope"
@@ -40,10 +41,10 @@ const traverse = async (runtime: Runtime, stack: ComposeNode.Any[]) => {
   runtime.observe(stack, "exit")
 }
 
-const run = async (node: ComposeNode.Any): Promise<Scope> => {
+const run = async (node: ComposeNode.Any, { link }: ComposeAnalyzer): Promise<Scope> => {
   const registry: Registry = new Map()
 
-  const computer = createComputer(registry)
+  const computer = createComputer({ link, registry })
   const scope = createScope(computer)
   const observe = createObserver(scope)
 

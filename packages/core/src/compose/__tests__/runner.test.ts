@@ -1,8 +1,12 @@
-import { compose, Node$ } from "@compose"
-import { literal, optional } from "@computable"
-import { createTask, createWire, tag, type TaskStatus } from "@runnable"
+import { compose, Node$, type Composer } from "@compose"
+import { literal, optional, shape, spot, wire } from "@computable"
+import { ReadonlySpotError } from "@error"
+import { createTask, type TaskStatus } from "@runnable"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { createAnalyzer } from "../analyzer"
 import { run } from "../runner"
+
+const execute = ({ [Node$]: node }: Composer) => run(node, createAnalyzer(node))
 
 const alpha = createTask({ meta: { name: "alpha" }, run: { fn: () => ({ api: "alpha_api" }) } })
 
@@ -13,7 +17,7 @@ describe("run", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn } })
 
       const app = compose().step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(fn).toHaveBeenCalledWith(undefined)
     })
@@ -23,7 +27,7 @@ describe("run", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn, context: alpha.result.api } })
 
       const app = compose().step(alpha).step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(fn).toHaveBeenCalledWith("alpha_api")
     })
@@ -33,7 +37,7 @@ describe("run", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn, context: alpha.status } })
 
       const app = compose().step(alpha).step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(fn).toHaveBeenCalledWith("done")
     })
@@ -52,7 +56,7 @@ describe("run", () => {
       })
 
       const app = compose().step(gamma).step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(fn).toHaveBeenCalledWith({ status: "fail", error })
     })
@@ -62,7 +66,7 @@ describe("run", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn, context: literal("str") } })
 
       const app = compose().step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(fn).toHaveBeenCalledWith("str")
     })
@@ -72,7 +76,7 @@ describe("run", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn, context: optional(alpha.result.api) } })
 
       const app = compose().step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(fn).toHaveBeenCalledWith(undefined)
     })
@@ -86,7 +90,7 @@ describe("run", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn }, enabled: { fn: enabled } })
 
       const app = compose().step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(enabled).toHaveBeenCalledWith(undefined)
     })
@@ -100,7 +104,7 @@ describe("run", () => {
       })
 
       const app = compose().step(alpha).step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(enabled).toHaveBeenCalledWith("alpha_api")
     })
@@ -110,7 +114,7 @@ describe("run", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn }, enabled: { fn: enabled, context: alpha.status } })
 
       const app = compose().step(alpha).step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(enabled).toHaveBeenCalledWith("done")
     })
@@ -124,7 +128,7 @@ describe("run", () => {
       })
 
       const app = compose().step(alpha).step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(enabled).toHaveBeenCalledWith({ status: "done", error: undefined })
     })
@@ -138,7 +142,7 @@ describe("run", () => {
       })
 
       const app = compose().step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(enabled).toHaveBeenCalledWith("str")
     })
@@ -152,7 +156,7 @@ describe("run", () => {
       })
 
       const app = compose().step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(enabled).toHaveBeenCalledWith(undefined)
     })
@@ -168,7 +172,7 @@ describe("run", () => {
       })
 
       const app = compose().step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(fn).toHaveBeenCalledWith(7)
       expect(enabled).toHaveBeenCalledWith("str")
@@ -185,7 +189,7 @@ describe("run", () => {
       })
 
       const app = compose().step(alpha).step(beta)
-      await run(app[Node$])
+      await execute(app)
 
       expect(fn).toHaveBeenCalledWith("alpha_api")
       expect(enabled).toHaveBeenCalledWith("alpha_api")
@@ -195,27 +199,29 @@ describe("run", () => {
   describe("scope", () => {
     it("reads a task's result", async () => {
       const app = compose().step(alpha)
-
-      const scope = await run(app[Node$])
+      const scope = await execute(app)
 
       expect(scope.get(alpha.result)).toStrictEqual({ api: "alpha_api" })
     })
 
     it("reads a task's status", async () => {
       const app = compose().step(alpha)
-
-      const scope = await run(app[Node$])
+      const scope = await execute(app)
 
       expect(scope.get(alpha.status)).toBe("done")
     })
 
-    it("reads a tag's value", async () => {
-      const test = tag<string>("test")
-      const app = compose().step(createWire({ meta: { name: "test" }, source: literal("value"), target: test }))
+    it("reads a linked Spot", async () => {
+      const test = spot<string>("test")
+      const reader = createTask({ meta: { name: "reader" }, run: { fn: vi.fn(), context: test } })
 
-      const scope = await run(app[Node$])
+      const app = compose()
+        .link(wire({ source: literal("value"), target: test }))
+        .step(reader)
 
-      expect(scope.get(test.value)).toBe("value")
+      const scope = await execute(app)
+
+      expect(scope.get(test)).toBe("value")
     })
 
     it("reads the results of concurrent tasks", async () => {
@@ -223,11 +229,24 @@ describe("run", () => {
       const b = createTask({ meta: { name: "b" }, run: { fn: () => "b" } })
 
       const app = compose().step([a, b])
-      const scope = await run(app[Node$])
+      const scope = await execute(app)
 
       expect(scope.get(a.result)).toBe("a")
       expect(scope.get(b.result)).toBe("b")
     })
+  })
+
+  it("rejects when a shape modifies a Spot", async () => {
+    const input = spot<{ a: number }>("input")
+
+    // @ts-expect-error - fields are readonly, so this exercises the runtime guard
+    const context = shape(alpha.result, () => (input.a = literal(1)))
+    const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context } })
+
+    const app = compose().step(alpha).step(beta)
+    const scope = execute(app)
+
+    await expect(scope).rejects.toThrow(ReadonlySpotError)
   })
 
   describe("order", () => {
@@ -241,40 +260,53 @@ describe("run", () => {
 
     it("runs sequential steps one after another", async () => {
       const app = compose().step(a).step(b)
-
-      const scope = await run(app[Node$])
+      const scope = await execute(app)
 
       expect(scope.get(b.result)).toBe("after-await")
     })
 
     it("starts concurrent branches together", async () => {
       const app = compose.concurrent().branch(a).branch(b)
-
-      const scope = await run(app[Node$])
+      const scope = await execute(app)
 
       expect(scope.get(b.result)).toBe("before-await")
     })
 
     it("waits for every concurrent branch", async () => {
       const app = compose.concurrent().branch(a).branch(b)
-
-      const scope = await run(app[Node$])
+      const scope = await execute(app)
 
       expect(scope.get(a.status)).toBe("done")
     })
 
     it("starts the members of an array step together", async () => {
       const app = compose().step([a, b])
-
-      const scope = await run(app[Node$])
+      const scope = await execute(app)
 
       expect(scope.get(b.result)).toBe("before-await")
     })
 
+    it("skips a task that reads a later step", async () => {
+      const reader = createTask({ meta: { name: "reader" }, run: { fn: vi.fn(), context: b.result } })
+
+      const app = compose().step(reader).step(b)
+      const scope = await execute(app)
+
+      expect(scope.get(reader.status)).toBe("skip")
+    })
+
+    it("skips a task that reads a concurrent sibling", async () => {
+      const reader = createTask({ meta: { name: "reader" }, run: { fn: vi.fn(), context: b.result } })
+
+      const app = compose().step([b, reader])
+      const scope = await execute(app)
+
+      expect(scope.get(reader.status)).toBe("skip")
+    })
+
     it("runs the steps of a nested composer in sequence", async () => {
       const app = compose().step(compose().step(a).step(b))
-
-      const scope = await run(app[Node$])
+      const scope = await execute(app)
 
       expect(scope.get(b.result)).toBe("after-await")
     })

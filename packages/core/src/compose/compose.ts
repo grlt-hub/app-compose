@@ -69,7 +69,7 @@ const builder =
 
       return Promise.resolve()
         .then(() => guard(node, analyzer))
-        .then(() => run(node))
+        .then(() => run(node, analyzer))
     },
 
     guard: () => {
@@ -79,7 +79,11 @@ const builder =
       return guard(node, analyzer)
     },
 
-    graph: () => graph(node),
+    graph: () => {
+      const analyzer = createAnalyzer(node)
+
+      return graph(node, analyzer)
+    },
   })
 
 const buildSeq = builder(seq)
