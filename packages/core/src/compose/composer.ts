@@ -1,3 +1,4 @@
+import type { Wire } from "@computable"
 import type { Runnable } from "@runnable"
 import type { ComposeNode, ReadonlyMeta, Scope } from "./definition"
 import type { GraphNode } from "./graph"
@@ -12,13 +13,13 @@ type Composable = Composer | Runnable
  */
 type Composer = Builder<Composer>
 
-declare namespace Composer {
-  type Seq = Builder<Seq> & {
+namespace Composer {
+  export type Seq = Builder<Seq> & {
     /** Chain a sequential step, entries in an array run concurrently. */
     step: (child: Composable | Composable[]) => Seq
   }
 
-  type Con = Builder<Con> & {
+  export type Con = Builder<Con> & {
     /** Set up a branch that runs concurrently with its siblings. */
     branch: (child: Composable) => Con
   }
@@ -51,6 +52,11 @@ interface Builder<T> {
    * Register an observer for lifecycle events of this and every nested {@linkcode Composer}.
    */
   observe: (observer: ComposeObserver) => T
+
+  /**
+   *
+   */
+  link: (wire: Wire) => T
 }
 
 export { Node$, type Builder, type Composable, type Composer }

@@ -15,6 +15,8 @@ const Target$ = Symbol("$target")
 const Missing$ = Symbol("$missing")
 const Optional$ = Symbol("$optional")
 
+const BrokenLink$ = Symbol(/* internal */)
+
 type SpotType = SpotKind.Any[typeof Spot$]
 
 type Spot<out T> = { [Spot$]: SpotType; [Phantom$]?: PhantomType.Covariant<T> }
@@ -47,7 +49,7 @@ namespace SpotKind {
 type SpotInternal<T = unknown> = Spot<T> & SpotKind.Any
 
 type Registry = Map<symbol, unknown>
-type LinkTable = ReadonlyMap<symbol, SpotInternal>
+type LinkTable = ReadonlyMap<symbol, SpotInternal | typeof BrokenLink$>
 
-export { Compute$, Literal$, Missing$, Optional$, Pointer$, Spot$, Source$, Target$ }
+export { Compute$, Literal$, Missing$, Optional$, Pointer$, Spot$, Source$, Target$, BrokenLink$ }
 export type { Tag, Transform, Registry, LinkTable, Spot, SpotInternal, SpotValue, SpotProvider, SpotKind }

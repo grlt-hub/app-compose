@@ -26,7 +26,7 @@ describe("wire", () => {
     it("preserves a promise by reference", () => {
       const value = Promise.resolve(42)
 
-      const target = spot<Promise<number>>()
+      const target = spot<Promise<number>>("target")
       const link = wire({ source: literal(value), target })
 
       const result = resolveWith(link, target)
@@ -35,7 +35,7 @@ describe("wire", () => {
     })
 
     it("assembles a context at the target", () => {
-      const target = spot<{ id: number; name: string }>()
+      const target = spot<{ id: number; name: string }>("target")
       const link = wire({ source: { id: literal(1), name: literal("Ada") }, target })
 
       const result = resolveWith(link, target)
@@ -45,7 +45,7 @@ describe("wire", () => {
 
     it("resolves a missing optional source to undefined", () => {
       const ref = reference<number>(Symbol())
-      const target = spot<number | undefined>()
+      const target = spot<number | undefined>("target")
 
       const link = wire({ source: optional(ref), target })
 
@@ -56,8 +56,8 @@ describe("wire", () => {
   })
 
   describe("structured targets", () => {
-    const a = spot<number>()
-    const b = spot<string>()
+    const a = spot<number>("a")
+    const b = spot<string>("b")
 
     it("resolves independent fields even when a sibling is missing", () => {
       const ref = reference<string>(Symbol())
@@ -134,7 +134,7 @@ describe("wire", () => {
   describe("invalid targets", () => {
     it("rejects mismatched tuple lengths", () => {
       const source = [literal(1), literal(2)]
-      const target = [spot<number>()]
+      const target = [spot<number>("target")]
 
       const create = () => wire({ source, target })
 
@@ -142,7 +142,7 @@ describe("wire", () => {
     })
 
     it("identifies the second occurrence of a repeated target", () => {
-      const id = spot<number>()
+      const id = spot<number>("id")
       const source = literal({ first: 1, rest: [{ id: 2 }] })
 
       const create = () => wire({ source, target: { first: id, rest: [{ id }] } })
@@ -151,7 +151,7 @@ describe("wire", () => {
     })
 
     it("rejects a read-only view", () => {
-      const target = spot.readonly(spot<number>())
+      const target = spot.readonly(spot<number>("target"))
 
       // @ts-expect-error - exercise runtime validation on a read-only target
       const create = () => wire({ source: literal(1), target })

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest"
 
 describe("spot", () => {
   it("caches the same value under each link in a chain", () => {
-    const a = spot<number[]>() as SpotKind.Link
-    const b = spot<number[]>() as SpotKind.Link
+    const a = spot<number[]>("a") as SpotKind.Link
+    const b = spot<number[]>("b") as SpotKind.Link
 
     const source = shape([literal(1)]) as SpotInternal
 
@@ -24,7 +24,7 @@ describe("spot", () => {
 
 describe("spot.readonly", () => {
   it("peeks without caching the link or its source", () => {
-    const source = spot<number>() as SpotKind.Link
+    const source = spot<number>("source") as SpotKind.Link
     const readonly = spot.readonly(source) as SpotInternal<number>
     const value = shape(literal(21), (n) => n * 2) as SpotInternal
 
@@ -40,7 +40,7 @@ describe("spot.readonly", () => {
   })
 
   it("removes the binding capability from the view only", () => {
-    const source = spot<number>()
+    const source = spot<number>("source")
     const readonly = spot.readonly(source)
 
     expect(readonly[Spot$]).not.toBe("link")

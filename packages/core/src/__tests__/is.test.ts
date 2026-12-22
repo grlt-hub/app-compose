@@ -3,7 +3,7 @@ import { is } from "@is"
 import { createTask } from "@runnable"
 import { describe, expect, it } from "vitest"
 
-const writable = spot<number>()
+const writable = spot<number>("writable")
 const readonly = spot.readonly(writable)
 
 const task = createTask({ meta: { name: "task" }, run: { fn: () => null } })

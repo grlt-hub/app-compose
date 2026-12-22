@@ -1,4 +1,4 @@
-import { LIBRARY_NAME } from "@shared"
+import { ReadonlySpotError } from "@error"
 import {
   Compute$,
   Missing$,
@@ -14,7 +14,7 @@ import {
 const Self$ = Symbol(/* internal */)
 
 const raise = () => {
-  throw new Error(`${LIBRARY_NAME} Modifying a Reference is not allowed.`)
+  throw new ReadonlySpotError()
 }
 
 const reader =

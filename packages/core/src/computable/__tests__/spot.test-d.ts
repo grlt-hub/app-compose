@@ -2,10 +2,10 @@ import { spot, type Spot } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
 
 describe("spot", () => {
-  const source = spot<string>()
+  const source = spot<string>("source")
 
   it("keeps the link type when the value defaults to never", () => {
-    const result = spot()
+    const result = spot("input")
 
     expectTypeOf(result).not.toBeNever()
   })
@@ -15,20 +15,20 @@ describe("spot", () => {
   })
 
   it("rejects widening a writable link", () => {
-    const target = spot<string | number>()
+    const target = spot<string | number>("target")
 
     expectTypeOf(source).not.toExtend<typeof target>()
   })
 
   it("rejects widening a link with projected fields", () => {
-    const narrow = spot<{ id: string }>()
-    const wide = spot<{ id: string | number }>()
+    const narrow = spot<{ id: string }>("narrow")
+    const wide = spot<{ id: string | number }>("wide")
 
     expectTypeOf(narrow).not.toExtend<typeof wide>()
   })
 
   it("exposes nested fields as Spots", () => {
-    const state = spot<{ user: { id: number } }>()
+    const state = spot<{ user: { id: number } }>("state")
 
     expectTypeOf(state.user.id).toEqualTypeOf<Spot<number>>()
   })
@@ -36,7 +36,7 @@ describe("spot", () => {
 
 describe("spot.readonly", () => {
   it("preserves field access", () => {
-    const source = spot<{ id: number }>()
+    const source = spot<{ id: number }>("source")
 
     const result = spot.readonly(source)
 
@@ -44,7 +44,7 @@ describe("spot.readonly", () => {
   })
 
   it("cannot be used as a link", () => {
-    const source = spot<string>()
+    const source = spot<string>("source")
 
     const result = spot.readonly(source)
 

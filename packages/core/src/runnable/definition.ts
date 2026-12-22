@@ -5,7 +5,9 @@ const Context$ = Symbol("$context")
 const Execute$ = Symbol("$execute")
 const Dispatch$ = Symbol("$dispatch")
 
-type Runnable<T extends string = string> = {
+type RunnableKind = "task"
+
+type Runnable<T extends RunnableKind = RunnableKind> = {
   readonly [Execute$]: unknown
 
   readonly kind: T
@@ -19,11 +21,10 @@ interface RunnableMeta {
 type RunnableExecute<T> = (ctx: unknown) => Eventual<T>
 type RunnableDispatch<T> = Record<symbol, (value: T) => unknown>
 
-type RunnableInternal<T = unknown> = {
-  [Context$]: SpotInternal<unknown>
-  [Execute$]: RunnableExecute<T>
-  [Dispatch$]: RunnableDispatch<T>
-}
+// oxfmt-ignore
+type RunnableInternal<T = unknown> = 
+  & Runnable 
+  & { [Context$]: SpotInternal<unknown>; [Execute$]: RunnableExecute<T>; [Dispatch$]: RunnableDispatch<T> }
 
 export { Context$, Dispatch$, Execute$ }
-export type { Runnable, RunnableMeta, RunnableInternal, RunnableDispatch }
+export type { Runnable, RunnableKind, RunnableMeta, RunnableInternal, RunnableDispatch }

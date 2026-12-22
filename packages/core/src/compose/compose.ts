@@ -1,17 +1,20 @@
+import { InvalidComposableError, type AppComposeError } from "@error"
 import { Execute$ } from "@runnable"
-import { LIBRARY_NAME } from "@shared"
+import { createAnalyzer } from "./analyzer"
 import { Node$, type Builder, type Composable, type Composer } from "./composer"
-import { Children$, Observer$, type ComposeNode, type ReadonlyMeta } from "./definition"
+import { Children$, Link$, Observer$, type ComposeNode, type ReadonlyMeta } from "./definition"
 import { graph } from "./graph"
-import { createGuard, type GuardHandler } from "./guard"
+import { createGuard } from "./guard"
 import { run } from "./runner"
-
-type Container = ComposeNode.Seq | ComposeNode.Con
 
 const EMPTY_META: ReadonlyMeta = Object.freeze({})
 
-const compose = (): Composer.Seq => seq({ type: "seq", meta: EMPTY_META, [Children$]: [], [Observer$]: [] })
-compose.concurrent = (): Composer.Con => con({ type: "con", meta: EMPTY_META, [Children$]: [], [Observer$]: [] })
+type InnerNode = ComposeNode.Seq | ComposeNode.Con
+
+const container = (): Omit<InnerNode, "type"> => ({ meta: EMPTY_META, [Children$]: [], [Observer$]: [], [Link$]: [] })
+
+const compose = (): Composer.Seq => seq({ ...container(), type: "seq" })
+compose.concurrent = (): Composer.Con => con({ ...container(), type: "con" })
 
 const seq = (node: ComposeNode.Seq): Composer.Seq => {
   const base = buildSeq(node)
@@ -21,7 +24,7 @@ const seq = (node: ComposeNode.Seq): Composer.Seq => {
 
     step: (arg) => {
       const child: ComposeNode.Any = Array.isArray(arg)
-        ? { type: "con", meta: EMPTY_META, [Children$]: arg.map((entry) => toNode(entry, "step")), [Observer$]: [] }
+        ? { ...container(), type: "con", [Children$]: arg.map((entry) => toNode(entry, "step")) }
         : toNode(arg, "step")
 
       return seq({ ...node, [Children$]: [...node[Children$], child] })
@@ -45,35 +48,35 @@ const con = (node: ComposeNode.Con): Composer.Con => {
 const toNode = (arg: Composable, method: "step" | "branch"): ComposeNode.Any => {
   if (Node$ in arg /* already a node */) return arg[Node$]
   else if (Execute$ in arg /* executable node */) return { type: "run", runnable: arg }
-  else throw new Error(`${LIBRARY_NAME} Invalid argument passed to ${method}.`)
+  else throw new InvalidComposableError(method)
 }
 
-const raiseOnGuard = (message: string): never => {
-  throw new Error(message)
-}
+// oxfmt-ignore
+const raiseOnGuard = (error: AppComposeError): never => { throw error }
 
 const builder =
-  <N extends Container, T>(build: (node: N) => T) =>
+  <N extends InnerNode, T>(build: (node: N) => T) =>
   (node: N): Builder<T> => ({
     [Node$]: node,
 
     meta: (meta) => build({ ...node, meta: Object.freeze({ ...node.meta, ...meta }) }),
     observe: (fn) => build({ ...node, [Observer$]: [...node[Observer$], fn] }),
+    link: (wire) => build({ ...node, [Link$]: [...node[Link$], wire] }),
 
     run: () => {
-      const handler: GuardHandler = { warn: (message) => console.warn(LIBRARY_NAME, message), error: raiseOnGuard }
-      const guard = createGuard({ handler })
+      const guard = createGuard({ warn: (error) => console.warn(error.message), error: raiseOnGuard })
+      const analyzer = createAnalyzer(node)
 
       return Promise.resolve()
-        .then(() => guard(node))
+        .then(() => guard(node, analyzer))
         .then(() => run(node))
     },
 
     guard: () => {
-      const handler: GuardHandler = { warn: raiseOnGuard, error: raiseOnGuard }
-      const guard = createGuard({ handler })
+      const guard = createGuard({ warn: raiseOnGuard, error: raiseOnGuard })
+      const analyzer = createAnalyzer(node)
 
-      return guard(node)
+      return guard(node, analyzer)
     },
 
     graph: () => graph(node),

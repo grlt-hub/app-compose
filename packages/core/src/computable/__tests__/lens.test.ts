@@ -7,6 +7,7 @@ import {
   type Registry,
   type SpotInternal,
 } from "@computable"
+import { ReadonlySpotError } from "@error"
 import { describe, expect, it } from "vitest"
 
 const link: LinkTable = new Map()
@@ -52,6 +53,6 @@ describe("reference.lensed", () => {
     // @ts-expect-error - fields are readonly, so this exercises the runtime guard
     const assign = () => (spot.a = reference<number>(key))
 
-    expect(assign).toThrow("Modifying a Reference is not allowed.")
+    expect(assign).toThrow(ReadonlySpotError)
   })
 })

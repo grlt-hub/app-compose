@@ -1,6 +1,6 @@
-import type { RunnableMeta } from "@runnable"
-import { createAnalyzer } from "./analyze"
-import { Children$, type ComposeNode, type ReadonlyMeta, type RunnableKind } from "./definition"
+import type { RunnableKind, RunnableMeta } from "@runnable"
+import { createAnalyzer } from "./analyzer"
+import { Children$, type ComposeNode, type ReadonlyMeta } from "./definition"
 
 type EntryID = number
 
