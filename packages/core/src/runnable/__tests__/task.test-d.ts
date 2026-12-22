@@ -164,7 +164,7 @@ describe("createTask", () => {
     })
 
     it("reads a tag directly", () => {
-      const total = spot<number>()
+      const total = spot<number>("total")
 
       const task = createTask({ meta, run: { context: total, fn: (value) => value } })
 
@@ -172,7 +172,7 @@ describe("createTask", () => {
     })
 
     it("rejects a wire", () => {
-      const total = spot<number>()
+      const total = spot<number>("total")
       const link = wire({ source: literal(1), target: total })
 
       const task = createTask({

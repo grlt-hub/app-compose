@@ -1,41 +1,38 @@
-import { compose, literal, shape, type Spot, createTask, createWire, tag } from "@app-compose/core"
+import { compose, createTask, literal, shape, spot, wire, type Spot } from "@app-compose/core"
 import { describe, expect, it, vi } from "vitest"
 
 const TIME_BUDGET = 400
 
 describe("multi layer, compute shapes", () => {
-  const rootTag = tag<number>("root")
-  const wire = createWire({ meta: { name: "root" }, source: literal(1), target: rootTag })
+  const root = spot<number>("root")
 
-  let app = compose().meta({ name: "bench" }).step(wire)
+  const initialize = wire({ source: literal(1), target: root })
 
-  let previous: Spot<number> = rootTag.value
+  let app = compose().meta({ name: "bench" }).link(initialize)
+
+  let previous: Spot<number> = root
 
   for (let layer = 0; layer < 20; layer++) {
     const source = shape({ layer: literal(layer), previous }, ({ layer, previous }) => layer + previous)
 
-    const a = tag<number>(`${layer}:a`)
-    const b = tag<number>(`${layer}:b`)
-    const c = tag<number>(`${layer}:c`)
-    const d = tag<number>(`${layer}:d`)
+    const a = spot<number>(`${layer}:a`)
+    const b = spot<number>(`${layer}:b`)
+    const c = spot<number>(`${layer}:c`)
+    const d = spot<number>(`${layer}:d`)
 
     const task = createTask({
       meta: { name: `${layer}:task` },
       run: {
-        context: [a.value, b.value, c.value, d.value],
+        context: [a, b, c, d],
         fn: (list) => list.reduce((acc, x) => acc + x, 0),
       },
     })
 
     app = app
-      .step([
-        createWire({ meta: { name: `${layer}:a` }, source, target: a }),
-        createWire({ meta: { name: `${layer}:b` }, source, target: b }),
-      ])
-      .step([
-        createWire({ meta: { name: `${layer}:c` }, source, target: c }),
-        createWire({ meta: { name: `${layer}:d` }, source, target: d }),
-      ])
+      .link(wire({ source, target: a }))
+      .link(wire({ source, target: b }))
+      .link(wire({ source, target: c }))
+      .link(wire({ source, target: d }))
       .step(task)
 
     previous = task.result

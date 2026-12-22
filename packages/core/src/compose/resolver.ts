@@ -1,34 +1,142 @@
-import { Build$, Literal$, Optional$, Read$, Spot$, type SpotInternal } from "@computable"
-import { isObject, LIBRARY_NAME } from "@shared"
+import {
+  BrokenLink$,
+  Compute$,
+  Optional$,
+  Pointer$,
+  Source$,
+  Spot$,
+  Target$,
+  type LinkTable,
+  type SpotInternal,
+  type SpotKind,
+} from "@computable"
+import { isInternal } from "@is"
+import { isObject, setUnion } from "@shared"
 
-type Dependency = { required: Set<symbol>; optional: Set<symbol> }
-type DependencyEntry = { id: symbol; optional: boolean }
-
-function* scanShape(shape: unknown): Generator<DependencyEntry, void, void> {
-  if (isObject(shape))
-    if (Spot$ in shape) yield* scanSpot(shape as SpotInternal)
-    else for (const key of Object.keys(shape)) yield* scanShape(shape[key as keyof typeof shape])
-  else if (Array.isArray(shape)) for (const item of shape) yield* scanShape(item)
-  else throw new Error(`${LIBRARY_NAME} Literal value found in context: ${String(shape)}.`)
+// oxfmt-ignore
+namespace SpotAnalysis {
+  export type Signature        = { type: "signature";         required: ReadonlySet<symbol>; optional: ReadonlySet<symbol>; refchain: ReadonlySet<symbol> }
+  export type AmbiguousSource  = { type: "ambiguous-source";  ref: symbol;    path: readonly symbol[] }
+  export type CyclicDependency = { type: "cyclic-dependency"; ref: symbol;    path: readonly symbol[] }
+  export type InvalidShape     = { type: "invalid-shape";     value: unknown; path: readonly symbol[] }
 }
 
-function* scanSpot(spot: SpotInternal): Generator<DependencyEntry, void, void> {
-  if (Literal$ in spot) return
-  else if (Read$ in spot) return yield { id: spot[Read$], optional: spot[Optional$] }
-  else if (Build$ in spot)
-    for (const entry of scanShape(spot[Build$])) yield { id: entry.id, optional: entry.optional || spot[Optional$] }
-  else throw /* unknown unit */ new Error(`${LIBRARY_NAME} Invalid Unit.`)
+type SpotAnalysis =
+  | SpotAnalysis.Signature
+  | SpotAnalysis.AmbiguousSource
+  | SpotAnalysis.CyclicDependency
+  | SpotAnalysis.InvalidShape
+
+type SpotTargetable = SpotInternal & { [Target$]: symbol }
+
+// oxfmt-ignore
+const BLANK_SIGNATURE: SpotAnalysis.Signature = { type: "signature", required: new Set(), optional: new Set(), refchain: new Set() }
+const BLANK_PATH: readonly symbol[] = []
+
+const createResolver = (link: LinkTable, table: Map<symbol, SpotAnalysis>) => {
+  const resolve = (spot: SpotInternal): SpotAnalysis => {
+    const target = Target$ in spot && spot[Target$]
+
+    return target ? (table.get(target) ?? resolveTarget(spot as SpotTargetable)) : visit(spot)
+  }
+
+  const resolveTarget = (spot: SpotTargetable): SpotAnalysis => {
+    const target = spot[Target$]
+
+    try {
+      table.set(target, { type: "cyclic-dependency", ref: target, path: BLANK_PATH })
+      const analysis = visit(spot)
+      table.set(target, analysis)
+
+      return analysis
+    } catch (error) {
+      throw (table.delete(target), error)
+    }
+  }
+
+  const visit = (spot: SpotInternal): SpotAnalysis => {
+    // oxfmt-ignore
+    switch (spot[Spot$]) {
+      case "literal":     return BLANK_SIGNATURE
+      case "reference":   return inspect.reference(spot)
+      case "link":        return inspect.link(spot)
+      case "computation": return inspect.computation(spot)
+      default:            return { type: "invalid-shape", value: spot, path: BLANK_PATH }
+    }
+  }
+
+  const inspect = {
+    reference: (spot: SpotKind.Reference): SpotAnalysis => dependency(spot[Pointer$]),
+
+    link: (spot: SpotKind.Link): SpotAnalysis => {
+      const target = spot[Target$]
+      const source = link.get(target)
+
+      // oxfmt-ignore
+      switch (source) {
+        case BrokenLink$: return { type: "ambiguous-source", ref: target, path: [target] }
+        case undefined:   return dependency(target)
+        default:          return follow(target, resolve(source))
+      }
+    },
+
+    computation: (spot: SpotKind.Computation): SpotAnalysis => {
+      const incoming = traverseShape(spot[Source$])
+      const analysis = collect(incoming)
+
+      return spot[Compute$] === Optional$ ? optional(analysis) : analysis
+    },
+  }
+
+  function* traverseShape(value: unknown): Generator<SpotAnalysis, void, void> {
+    if (isInternal.spot(value)) yield resolve(value)
+    else if (Array.isArray(value)) for (let i = 0; i < value.length; i++) yield* traverseShape(value[i])
+    else if (isObject(value)) for (const key of Object.keys(value)) yield* traverseShape(Reflect.get(value, key))
+    else yield { type: "invalid-shape", value, path: BLANK_PATH }
+  }
+
+  return resolve
 }
 
-function resolve(spot: SpotInternal): Dependency {
+const follow = (target: symbol, analysis: SpotAnalysis): SpotAnalysis =>
+  analysis.type === "signature"
+    ? { ...analysis, refchain: new Set(analysis.refchain).add(target) }
+    : { ...analysis, path: [target, ...analysis.path] }
+
+const optional = (analysis: SpotAnalysis): SpotAnalysis =>
+  analysis.type === "signature" && analysis.required.size > 0
+    ? { ...analysis, required: BLANK_SIGNATURE.required, optional: setUnion(analysis.required, analysis.optional) }
+    : analysis
+
+const dependency = (ref: symbol): SpotAnalysis => ({ ...BLANK_SIGNATURE, required: new Set<symbol>().add(ref) })
+
+const collect = (stream: Iterable<SpotAnalysis>): SpotAnalysis => {
+  const signatures: SpotAnalysis.Signature[] = []
+
+  for (const analysis of stream)
+    if (analysis.type !== "signature") return analysis
+    else if (analysis !== BLANK_SIGNATURE) signatures.push(analysis)
+
+  return mergeSignatures(signatures)
+}
+
+const mergeSignatures = (signatures: readonly SpotAnalysis.Signature[]): SpotAnalysis.Signature => {
+  if (signatures.length === 0) return BLANK_SIGNATURE
+  if (signatures.length === 1) return signatures[0]!
+
   const required = new Set<symbol>()
   const optional = new Set<symbol>()
+  const refchain = new Set<symbol>()
 
-  for (const entry of scanSpot(spot))
-    if (entry.optional) optional.add(entry.id)
-    else required.add(entry.id)
+  for (const signature of signatures) {
+    for (const ref of signature.required) required.add(ref)
+    for (const ref of signature.optional) optional.add(ref)
+    for (const ref of signature.refchain) refchain.add(ref)
+  }
 
-  return { required, optional }
+  for (const ref of required) optional.delete(ref)
+
+  return { type: "signature", required, optional, refchain }
 }
 
-export { resolve, type Dependency }
+export { createResolver, type SpotAnalysis }

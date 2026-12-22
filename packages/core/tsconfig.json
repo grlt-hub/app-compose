@@ -8,6 +8,7 @@
       "@runnable": ["./src/runnable"],
       "@compose": ["./src/compose"],
       "@shared": ["./src/shared"],
+      "@error": ["./src/error"],
       "@is": ["./src/is"]
     }
   },

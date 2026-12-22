@@ -1,367 +1,230 @@
-import { compose, Node$ } from "@compose"
-import { literal, optional, reference } from "@computable"
-import { createTask, createWire, tag } from "@runnable"
+import { compose, Node$, type ComposeNode } from "@compose"
+import { build, literal, optional, shape, spot, Target$, wire, type SpotKind } from "@computable"
+import { DuplicateRunnableError, UnsatisfiedDependencyError, UnusedLinkError, type AppComposeError } from "@error"
+import { createTask } from "@runnable"
+import { identity } from "@shared"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { createAnalyzer } from "../analyzer"
 import { createGuard } from "../guard"
 
-const handler = { error: vi.fn<(message: string) => void>(), warn: vi.fn<(message: string) => void>() }
-const guard = createGuard({ handler })
+const handler = { error: vi.fn<(error: AppComposeError) => void>(), warn: vi.fn<(error: AppComposeError) => void>() }
+const check = createGuard(handler)
+
+const guard = (root: ComposeNode.Any) => check(root, createAnalyzer(root))
 
 beforeEach(() => (handler.error.mockClear(), handler.warn.mockClear()))
 
 describe("guard", () => {
-  const alpha = tag<number>("alpha")
-  const fn = vi.fn<(value: number) => void>()
+  const input = spot<number>("input")
+  const reader = createTask({ meta: { name: "reader" }, run: { context: input, fn: identity } })
+  const producer = createTask({ meta: { name: "producer" }, run: { fn: () => 42 } })
 
   describe("duplicate", () => {
-    const task = createTask({ meta: { name: "beta" }, run: { fn: () => null } })
+    const link = wire({ source: literal(1), target: input })
 
-    it("reports a wire repeated in a concurrent group", () => {
-      const app = compose().step([
-        createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }),
-        createWire({ meta: { name: "alpha" }, source: literal(2), target: alpha }),
-      ])
+    it("reports a repeated task once for all its outputs", () => {
+      const app = compose().step(producer).step(producer)
 
       guard(app[Node$])
 
-      const message = "A duplicate Wire found with name Wire[alpha] in step root > #1 > #2."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
+      expect(handler.error).toHaveBeenCalledExactlyOnceWith(expect.any(DuplicateRunnableError))
     })
 
-    it("reports a wire repeated in sequence", () => {
-      const app = compose()
-        .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
-        .step(createWire({ meta: { name: "alpha" }, source: literal(2), target: alpha }))
+    it("names the repeated task in a concurrent group", () => {
+      const app = compose().step([producer, producer])
 
       guard(app[Node$])
 
-      const message = "A duplicate Wire found with name Wire[alpha] in step root > #2."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
+      const expected = expect.objectContaining({ path: "Seq > #1 Con > #2 Task[producer]" })
+      expect(handler.error).toHaveBeenCalledWith(expected)
     })
 
-    it("reports a task repeated in a concurrent group", () => {
-      const app = compose().step([task, task])
+    it("names the target bound by two presets without a reader", () => {
+      const other = wire({ source: literal(2), target: input })
 
-      guard(app[Node$])
+      const a = compose().link(link)
+      const b = compose().link(other)
+      const app = compose().step([a, b])
 
-      const message = "A duplicate Task found with name Task[beta] in step root > #1 > #2."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("reports a task repeated in sequence", () => {
-      const app = compose().step(task).step(task)
-
-      guard(app[Node$])
-
-      const message = "A duplicate Task found with name Task[beta] in step root > #2."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("names the path through named composers", () => {
-      const app = compose()
-        .meta({ name: "MyApp" })
-        .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
-        .step([
-          compose()
-            .meta({ name: "Layout" })
-            .step(createWire({ meta: { name: "alpha" }, source: literal(2), target: alpha })),
-        ])
-
-      guard(app[Node$])
-
-      const message = "A duplicate Wire found with name Wire[alpha] in step MyApp > #2 > #1 (Layout) > #1."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("passes without duplicates", () => {
-      const reader = createTask({ meta: { name: "beta" }, run: { fn, context: alpha.value } })
-
-      const app = compose()
-        .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
-        .step(reader)
-
-      guard(app[Node$])
-
-      expect(handler.error).not.toHaveBeenCalled()
+      expect(() => app.guard()).toThrow("Multiple sources for Spot[input].")
     })
   })
 
   describe("unsatisfied", () => {
-    const reader = createTask({ meta: { name: "beta" }, run: { fn, context: alpha.value } })
+    const link = wire({ source: producer.result, target: input })
 
-    it("reports a task reading an unwired tag", () => {
+    it("reports an unwired input", () => {
       const app = compose().step(reader)
 
-      guard(app[Node$])
-
-      const message =
-        "Unsatisfied dependencies found for Task with name Task[beta] in step root > #1: missing Tag[alpha]."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
+      expect(() => app.guard()).toThrow(UnsatisfiedDependencyError)
     })
 
-    it("reports a task reading a task outside the app", () => {
-      const provider = createTask({ meta: { name: "alpha" }, run: { fn: () => 0 } })
-      const consumer = createTask({ meta: { name: "beta" }, run: { fn, context: provider.result } })
-
-      const app = compose().step(consumer)
-
-      guard(app[Node$])
+    it("names the consumer and the missing producer through a link", () => {
+      const preset = compose().meta({ name: "Layout" }).link(link).step(reader)
+      const app = compose().meta({ name: "MyApp" }).step(preset)
 
       const message =
-        "Unsatisfied dependencies found for Task with name Task[beta] in step root > #1: missing Task[alpha]::result."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("reports a wire reading an unwired tag", () => {
-      const beta = tag<number>("beta")
-
-      const app = compose().step(createWire({ meta: { name: "beta" }, source: alpha.value, target: beta }))
-
-      guard(app[Node$])
-
-      const message =
-        "Unsatisfied dependencies found for Wire with name Wire[beta] in step root > #1: missing Tag[alpha]."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("reports a wire reading a task outside the app", () => {
-      const provider = createTask({ meta: { name: "alpha" }, run: { fn: () => 0 } })
-      const beta = tag<string>("beta")
-
-      const app = compose().step(createWire({ meta: { name: "beta" }, source: provider.status, target: beta }))
-
-      guard(app[Node$])
-
-      const message =
-        "Unsatisfied dependencies found for Wire with name Wire[beta] in step root > #1: missing Task[alpha]::status."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("reports a read from a sibling of an array step", () => {
-      const a = createTask({ meta: { name: "A" }, run: { fn, context: alpha.value } })
-      const b = createTask({ meta: { name: "B" }, run: { fn, context: alpha.value } })
-
-      const app = compose().step([
-        compose()
-          .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
-          .step(a),
-        compose().step(b),
-      ])
-
-      guard(app[Node$])
-
-      const message =
-        "Unsatisfied dependencies found for Task with name Task[B] in step root > #1 > #2 > #1: missing Tag[alpha]."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("reports a read from a sibling of a concurrent unit", () => {
-      const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
-
-      const app = compose.concurrent().branch(wire).branch(reader)
-
-      guard(app[Node$])
-
-      const message =
-        "Unsatisfied dependencies found for Task with name Task[beta] in step root > #2: missing Tag[alpha]."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("lists every missing dependency", () => {
-      const beta = tag<number>("beta")
-      const task = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: [alpha.value, beta.value] } })
-
-      const app = compose().step(task)
-
-      guard(app[Node$])
-
-      const message =
-        "Unsatisfied dependencies found for Task with name Task[beta] in step root > #1: missing Tag[alpha], Tag[beta]."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
+        "Dependencies unavailable at Seq[MyApp] > #1 Seq[Layout] > #1 Task[reader]: Task[producer]::result."
+      expect(() => app.guard()).toThrow(message)
     })
 
     it("lists only the missing dependencies", () => {
-      const beta = tag<number>("beta")
-      const task = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: [alpha.value, beta.value] } })
+      const a = spot<number>("a") as SpotKind.Link
+      const b = spot<number>("b") as SpotKind.Link
+      const context = [a, b, producer.result]
+      const task = createTask({ meta: { name: "task" }, run: { context, fn: identity } })
 
-      const app = compose()
-        .step(createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha }))
-        .step(task)
+      const app = compose().step(producer).step(task)
 
       guard(app[Node$])
+
+      const expected = expect.objectContaining({ missing: [a[Target$], b[Target$]] })
+      expect(handler.error).toHaveBeenCalledExactlyOnceWith(expected)
+    })
+
+    it("rejects a read from a concurrent sibling", () => {
+      const app = compose.concurrent().link(link).branch(producer).branch(reader)
+
+      expect(() => app.guard()).toThrow(UnsatisfiedDependencyError)
+    })
+
+    it("keeps the enclosing sequence visible inside a concurrent group", () => {
+      const app = compose().link(link).step(producer).step([reader])
+
+      expect(() => app.guard()).not.toThrow()
+    })
+
+    it("makes a concurrent group's outputs available to the next step", () => {
+      const app = compose().link(link).step([producer]).step(reader)
+
+      expect(() => app.guard()).not.toThrow()
+    })
+
+    it("names the link leading to an invalid context", () => {
+      const invalid = wire({ source: build<number>(42), target: input })
+      const app = compose().link(invalid).step(reader)
 
       const message =
-        "Unsatisfied dependencies found for Task with name Task[beta] in step root > #2: missing Tag[beta]."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
+        "Invalid context at Seq > #1 Task[reader] -> Spot[input]: expected a Spot, array, or record, got 42."
+      expect(() => app.guard()).toThrow(message)
     })
 
-    it("names a dependency without a description <unknown>", () => {
-      const consumer = createTask({ meta: { name: "beta" }, run: { fn, context: reference<number>(Symbol()) } })
+    describe("an optional read", () => {
+      const task = createTask({ meta: { name: "reader" }, run: { context: optional(input), fn: identity } })
 
-      const app = compose().step(consumer)
+      it("allows an absent producer", () => {
+        const app = compose().link(link).step(task)
 
-      guard(app[Node$])
-
-      const message =
-        "Unsatisfied dependencies found for Task with name Task[beta] in step root > #1: missing <unknown>."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("names the path through named composers", () => {
-      const app = compose()
-        .meta({ name: "MyApp" })
-        .step(compose().meta({ name: "Layout" }).step(reader))
-
-      guard(app[Node$])
-
-      const message =
-        "Unsatisfied dependencies found for Task with name Task[beta] in step MyApp > #1 (Layout) > #1: missing Tag[alpha]."
-      expect(handler.error).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("passes a task reading a wired tag", () => {
-      const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
-
-      const app = compose().step(wire).step(reader)
-
-      guard(app[Node$])
-
-      expect(handler.error).not.toHaveBeenCalled()
-    })
-
-    it("passes a task reading a multi-tag wire", () => {
-      const a = tag<number>("a")
-      const b = tag<string>("b")
-
-      const consumer = createTask({
-        meta: { name: "gamma" },
-        run: {
-          context: { a: a.value, b: b.value },
-          fn: vi.fn(),
-        },
+        expect(() => app.guard()).not.toThrow()
       })
 
-      const wire = createWire({ meta: { name: "omega" }, source: literal({ a: 1, b: "x" }), target: { a, b } })
+      it("allows an earlier producer", () => {
+        const app = compose().link(link).step(producer).step(task)
 
-      const app = compose().step(wire).step(consumer)
+        expect(() => app.guard()).not.toThrow()
+      })
 
-      guard(app[Node$])
+      it("rejects a later producer even when another input is unwired", () => {
+        const context = optional(shape({ input, value: producer.result }))
+        const consumer = createTask({ meta: { name: "consumer" }, run: { context, fn: identity } })
 
-      expect(handler.error).not.toHaveBeenCalled()
-    })
+        const app = compose().step(consumer).step(producer)
 
-    it("passes a read of a write before a concurrent group", () => {
-      const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
+        expect(() => app.guard()).toThrow(UnsatisfiedDependencyError)
+      })
 
-      const app = compose().step(wire).step([reader])
+      it("rejects a concurrent producer in a later branch", () => {
+        const app = compose().link(link).step([task, producer])
 
-      guard(app[Node$])
+        expect(() => app.guard()).toThrow(UnsatisfiedDependencyError)
+      })
 
-      expect(handler.error).not.toHaveBeenCalled()
-    })
+      it("rejects a concurrent producer in an earlier branch", () => {
+        const app = compose().link(link).step([producer, task])
 
-    it("passes an optional read before its writer", () => {
-      const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
-      const early = createTask({ meta: { name: "early" }, run: { context: optional(alpha.value), fn: () => null } })
+        expect(() => app.guard()).toThrow(UnsatisfiedDependencyError)
+      })
 
-      const app = compose().step(early).step(wire)
+      it("shows the path into a cycle", () => {
+        const state = spot<number>("state")
+        const cycle = wire({ source: [state, input], target: [input, state] })
 
-      guard(app[Node$])
+        const app = compose().link(cycle).step(task)
 
-      expect(handler.error).not.toHaveBeenCalled()
+        const message = "Spot[input] depends on itself at Seq > #1 Task[reader] -> Spot[input] -> Spot[state]."
+        expect(() => app.guard()).toThrow(message)
+      })
     })
   })
 
   describe("unused", () => {
-    const wire = createWire({ meta: { name: "alpha" }, source: literal(1), target: alpha })
-    const reader = createTask({ meta: { name: "reader" }, run: { context: optional(alpha.value), fn: () => null } })
+    it("names the unused target of a partially used wire", () => {
+      const other = spot<number>("other")
+      const link = wire({ source: [literal(1), literal(2)], target: [input, other] })
+      const app = compose().link(link).step(reader)
 
-    it("warns on a wire nobody reads", () => {
-      const app = compose().step(wire)
+      expect(() => app.guard()).toThrow("Unused link to Spot[other].")
+    })
+
+    it("distinguishes two targets with the same name", () => {
+      const other = spot<number>("input") as SpotKind.Link
+      const link = wire({ source: [literal(1), literal(2)], target: [input, other] })
+      const app = compose().link(link).step(reader)
 
       guard(app[Node$])
 
-      const message = "Unused Wire found with name Wire[alpha] for Tag[alpha] in step root > #1."
-      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(message)
+      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ref: other[Target$] }))
     })
 
-    it("warns on an unread wire in a concurrent group", () => {
-      const beta = tag<number>("beta")
-      const task = createTask({ meta: { name: "test" }, run: { fn, context: beta.value } })
+    it("counts intermediate links as used", () => {
+      const intermediate = spot<number>("intermediate")
+      const source = wire({ source: literal(1), target: intermediate })
+      const target = wire({ source: intermediate, target: input })
 
-      const app = compose()
-        .step([wire, createWire({ meta: { name: "beta" }, source: literal(2), target: beta })])
-        .step(task)
-
-      guard(app[Node$])
-
-      const message = "Unused Wire found with name Wire[alpha] for Tag[alpha] in step root > #1 > #1."
-      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("warns on the unread tag of a multi-tag wire", () => {
-      const a = tag<number>("a")
-      const b = tag<string>("b")
-
-      const consumer = createTask({ meta: { name: "gamma" }, run: { fn, context: a.value } })
-      const wire = createWire({ meta: { name: "omega" }, source: literal({ a: 1, b: "x" }), target: { a, b } })
-
-      const app = compose().step(wire).step(consumer)
-
-      guard(app[Node$])
-
-      const message = "Unused Wire found with name Wire[omega] for Tag[b] in step root > #1."
-      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("warns when the only reader is a later concurrent sibling", () => {
-      const app = compose.concurrent().branch(wire).branch(reader)
-
-      guard(app[Node$])
-
-      const message = "Unused Wire found with name Wire[alpha] for Tag[alpha] in step root > #1."
-      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("warns when the only reader is an earlier concurrent sibling", () => {
-      const app = compose.concurrent().branch(reader).branch(wire)
-
-      guard(app[Node$])
-
-      const message = "Unused Wire found with name Wire[alpha] for Tag[alpha] in step root > #2."
-      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("warns when the only reader comes before the wire", () => {
-      const app = compose().step(reader).step(wire)
-
-      guard(app[Node$])
-
-      const message = "Unused Wire found with name Wire[alpha] for Tag[alpha] in step root > #2."
-      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("names the path through named composers", () => {
-      const app = compose()
-        .meta({ name: "MyApp" })
-        .step(compose().meta({ name: "Layout" }).step(wire))
-
-      guard(app[Node$])
-
-      const message = "Unused Wire found with name Wire[alpha] for Tag[alpha] in step MyApp > #1 (Layout) > #1."
-      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(message)
-    })
-
-    it("passes a wire that a later step reads", () => {
-      const app = compose().step(wire).step(reader)
+      const preset = compose().link(target).step(reader)
+      const app = compose().link(source).step(preset)
 
       guard(app[Node$])
 
       expect(handler.warn).not.toHaveBeenCalled()
     })
 
-    it("passes a reader after the concurrent group", () => {
-      const app = compose().step([wire]).step(reader)
+    it("warns on an unreachable cycle", () => {
+      const cycle = wire({ source: input, target: input })
+      const app = compose().link(cycle)
+
+      guard(app[Node$])
+
+      expect(handler.warn).toHaveBeenCalledExactlyOnceWith(expect.any(UnusedLinkError))
+    })
+
+    describe("a cyclic context", () => {
+      const loop = spot<number>("loop") as SpotKind.Link
+      const cycle = wire({ source: loop, target: loop })
+      const link = wire({ source: literal(1), target: input })
+
+      const context = shape({ input, loop })
+      const task = createTask({ meta: { name: "task" }, run: { context, fn: identity } })
+      const preset = compose().link(link).link(cycle).step(task)
+
+      it("warns on both links when the context cannot resolve", () => {
+        guard(preset[Node$])
+
+        expect(handler.warn).toHaveBeenCalledTimes(2)
+      })
+
+      it("counts the link followed by another reader", () => {
+        const app = preset.step(reader)
+
+        guard(app[Node$])
+
+        expect(handler.warn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ref: loop[Target$] }))
+      })
+    })
+
+    it("excludes ambiguous targets", () => {
+      const link = wire({ source: literal(1), target: input })
+      const app = compose().link(link).link(link)
 
       guard(app[Node$])
 

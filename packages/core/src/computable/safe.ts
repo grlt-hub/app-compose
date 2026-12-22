@@ -1,3 +1,4 @@
+import { AppComposeError } from "@error"
 import { Missing$, type Transform } from "./definition"
 
 const safe =
@@ -5,8 +6,13 @@ const safe =
   (value) => {
     try {
       return value === Missing$ ? Missing$ : /* USERLAND */ fn(value)
-    } catch {
-      return Missing$
+    } catch (error) {
+      switch (true) {
+        case error instanceof AppComposeError:
+          throw error
+        default:
+          return Missing$
+      }
     }
   }
 

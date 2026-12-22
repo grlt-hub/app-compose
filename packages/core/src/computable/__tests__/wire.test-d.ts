@@ -3,7 +3,7 @@ import { describe, expectTypeOf, it } from "vitest"
 
 describe("wire", () => {
   describe("one target", () => {
-    const target = spot<1 | 2>()
+    const target = spot<1 | 2>("target")
 
     it("accepts a narrower source", () => {
       const result = wire({ source: literal(1), target })
@@ -20,12 +20,12 @@ describe("wire", () => {
   })
 
   describe("structured targets", () => {
-    const id = spot<number>()
-    const name = spot<string>()
+    const id = spot<number>("id")
+    const name = spot<string>("name")
 
     it("selects fields and assembles contexts in the same wire", () => {
       const source = { user: literal({ id: 1, name: "Ada" }), settings: { dark: literal(true) } }
-      const target = { user: { id }, settings: spot<{ dark: boolean }>() }
+      const target = { user: { id }, settings: spot<{ dark: boolean }>("settings") }
 
       const result = wire({ source, target })
 
@@ -81,7 +81,7 @@ describe("wire", () => {
     })
 
     it("rejects a projection as a target", () => {
-      const user = spot<{ id: number }>()
+      const user = spot<{ id: number }>("user")
 
       // @ts-expect-error - projected fields are read-only
       const result = wire({ source: literal(1), target: user.id })
@@ -91,7 +91,7 @@ describe("wire", () => {
   })
 
   describe("a union of targets", () => {
-    const target = spot<1 | 2>() as Tag<1 | 2> | Tag<2 | 3>
+    const target = spot<1 | 2>("target") as Tag<1 | 2> | Tag<2 | 3>
 
     it("accepts a value every target accepts", () => {
       const result = wire({ source: literal(2), target })

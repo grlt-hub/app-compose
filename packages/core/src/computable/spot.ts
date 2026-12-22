@@ -11,8 +11,8 @@ import {
 } from "./definition"
 import { proxy } from "./lens"
 
-const spot = <T = never>(): Tag<T> & SpotProvider<T> => {
-  const spot: SpotInternal<T> = { [Spot$]: "link", [Target$]: Symbol() }
+const spot = <T = never>(name: string): Tag<T> & SpotProvider<T> => {
+  const spot: SpotInternal<T> = { [Spot$]: "link", [Target$]: Symbol(`Spot[${name}]`) }
 
   return proxy(spot) as Tag<T> & SpotProvider<T>
 }
