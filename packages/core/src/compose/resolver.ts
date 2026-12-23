@@ -27,30 +27,26 @@ type SpotAnalysis =
   | SpotAnalysis.CyclicDependency
   | SpotAnalysis.InvalidShape
 
-type SpotTargetable = SpotInternal & { [Target$]: symbol }
-
 // oxfmt-ignore
 const BLANK_SIGNATURE: SpotAnalysis.Signature = { type: "signature", required: new Set(), optional: new Set(), refchain: new Set() }
 const BLANK_PATH: readonly symbol[] = []
 
 const createResolver = (link: LinkTable, table: Map<symbol, SpotAnalysis>) => {
   const resolve = (spot: SpotInternal): SpotAnalysis => {
-    const target = Target$ in spot && spot[Target$]
+    const key = keyOf(spot)
 
-    return target ? (table.get(target) ?? resolveTarget(spot as SpotTargetable)) : visit(spot)
+    return key ? (table.get(key) ?? resolveOnce(key, spot)) : visit(spot)
   }
 
-  const resolveTarget = (spot: SpotTargetable): SpotAnalysis => {
-    const target = spot[Target$]
-
+  const resolveOnce = (key: symbol, spot: SpotInternal): SpotAnalysis => {
     try {
-      table.set(target, { type: "cyclic-dependency", ref: target, path: BLANK_PATH })
+      table.set(key, { type: "cyclic-dependency", ref: key, path: BLANK_PATH })
       const analysis = visit(spot)
-      table.set(target, analysis)
+      table.set(key, analysis)
 
       return analysis
     } catch (error) {
-      throw (table.delete(target), error)
+      throw (table.delete(key), error)
     }
   }
 
@@ -96,6 +92,16 @@ const createResolver = (link: LinkTable, table: Map<symbol, SpotAnalysis>) => {
   }
 
   return resolve
+}
+
+const keyOf = (spot: SpotInternal): symbol | undefined => {
+  // oxfmt-ignore
+  switch (spot[Spot$]) {
+    case "reference":   return spot[Pointer$]
+    case "link":
+    case "computation": return spot[Target$]
+    default:            return undefined
+  }
 }
 
 const follow = (target: symbol, analysis: SpotAnalysis): SpotAnalysis =>
