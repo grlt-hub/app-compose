@@ -156,4 +156,4 @@ const label = (kind: keyof typeof KindName, name?: string): string =>
 
 const KindName = { seq: "Seq", con: "Con", task: "Task" } satisfies Record<"seq" | "con" | RunnableKind, string>
 
-export { createGuard, type GuardHandler }
+export { createGuard }

@@ -172,7 +172,7 @@ describe("graph", () => {
       const link = wire({ source: alpha.result.value, target: value })
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: value } })
 
-      const result = compose().link(link).step(alpha).step(beta).graph()
+      const result = compose().step(alpha).step(beta).link(link).graph()
 
       const expected = {
         type: "seq",
@@ -192,7 +192,7 @@ describe("graph", () => {
 
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: value } })
 
-      const result = compose().link(link).step(alpha).step(beta).graph()
+      const result = compose().step(alpha).step(beta).link(link).graph()
 
       const expected = {
         type: "seq",
@@ -211,7 +211,7 @@ describe("graph", () => {
       const link = wire({ source: literal(false), target: value })
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: value } })
 
-      const result = compose().link(link).step(beta).graph()
+      const result = compose().step(beta).link(link).graph()
 
       const expected = {
         type: "seq",
@@ -320,7 +320,7 @@ describe("graph", () => {
     it("marks an ambiguous source", () => {
       const link = wire({ source: literal(true), target: value })
 
-      const result = compose().link(link).link(link).step(reader).graph()
+      const result = compose().step(reader).link(link).link(link).graph()
 
       const dependencies = { ...none, required: ["ambiguous-source"] }
       expect(result).toMatchObject({ children: [{ dependencies }] })
@@ -329,7 +329,7 @@ describe("graph", () => {
     it("marks a cycle", () => {
       const link = wire({ source: value, target: value })
 
-      const result = compose().link(link).step(reader).graph()
+      const result = compose().step(reader).link(link).graph()
 
       const dependencies = { ...none, required: ["cyclic-dependency"] }
       expect(result).toMatchObject({ children: [{ dependencies }] })
@@ -338,7 +338,7 @@ describe("graph", () => {
     it("marks an invalid value", () => {
       const link = wire({ source: build<boolean>(42), target: value })
 
-      const result = compose().link(link).step(reader).graph()
+      const result = compose().step(reader).link(link).graph()
 
       const dependencies = { ...none, required: ["invalid-shape"] }
       expect(result).toMatchObject({ children: [{ dependencies }] })

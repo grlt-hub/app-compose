@@ -28,12 +28,12 @@ describe("multi layer, compute shapes", () => {
       },
     })
 
-    app = app
-      .link(wire({ source, target: a }))
-      .link(wire({ source, target: b }))
-      .link(wire({ source, target: c }))
-      .link(wire({ source, target: d }))
-      .step(task)
+    const linkA = wire({ source, target: a })
+    const linkB = wire({ source, target: b })
+    const linkC = wire({ source, target: c })
+    const linkD = wire({ source, target: d })
+
+    app = app.step(task).link(linkA).link(linkB).link(linkC).link(linkD)
 
     previous = task.result
   }

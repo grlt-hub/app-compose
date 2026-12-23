@@ -8,9 +8,9 @@ describe("compose", () => {
   it("stays sequential through usage", () => {
     const app = compose()
       .meta({ name: "app" })
-      .observe(() => undefined)
-      .link(link)
       .step([compose.concurrent()])
+      .link(link)
+      .observe(() => undefined)
 
     expectTypeOf(app).toEqualTypeOf<Composer.Seq>()
   })
@@ -26,10 +26,10 @@ describe("compose.concurrent", () => {
   it("stays concurrent through usage", () => {
     const app = compose
       .concurrent()
-      .observe(() => {})
       .meta({ name: "app" })
-      .link(link)
       .branch(compose())
+      .link(link)
+      .observe(() => undefined)
 
     expectTypeOf(app).toEqualTypeOf<Composer.Con>()
   })
@@ -53,8 +53,8 @@ describe("Composer", () => {
   it("stays closed through decoration", () => {
     const app = preset()
       .meta({ name: "app" })
-      .observe(() => undefined)
       .link(link)
+      .observe(() => undefined)
 
     expectTypeOf(app).toEqualTypeOf<Composer>()
   })

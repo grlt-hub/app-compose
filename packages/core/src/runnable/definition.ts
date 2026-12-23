@@ -27,4 +27,4 @@ type RunnableInternal<T = unknown> =
   & { [Context$]: SpotInternal<unknown>; [Execute$]: RunnableExecute<T>; [Dispatch$]: RunnableDispatch<T> }
 
 export { Context$, Dispatch$, Execute$ }
-export type { Runnable, RunnableKind, RunnableMeta, RunnableInternal, RunnableDispatch }
+export type { Runnable, RunnableKind, RunnableMeta, RunnableInternal }

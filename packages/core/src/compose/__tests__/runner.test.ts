@@ -215,9 +215,8 @@ describe("run", () => {
       const test = spot<string>("test")
       const reader = createTask({ meta: { name: "reader" }, run: { fn: vi.fn(), context: test } })
 
-      const app = compose()
-        .link(wire({ source: literal("value"), target: test }))
-        .step(reader)
+      const link = wire({ source: literal("value"), target: test })
+      const app = compose().step(reader).link(link)
 
       const scope = await execute(app)
 

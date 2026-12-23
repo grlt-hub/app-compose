@@ -50,7 +50,7 @@ describe("analyze", () => {
       const outer = wire({ source: reference<number>(id), target: intermediate })
       const inner = wire({ source: intermediate, target: input })
 
-      const preset = compose.concurrent().link(inner).branch(reader)
+      const preset = compose.concurrent().branch(reader).link(inner)
       const app = compose().step(preset).link(outer)
 
       const { analyze } = createAnalyzer(app[Node$])
@@ -74,8 +74,8 @@ describe("analyze", () => {
     })
 
     it("reports an ambiguous source across nested compositions", () => {
-      const preset = compose().link(link).step(reader)
-      const app = compose().link(link).step(preset)
+      const preset = compose().step(reader).link(link)
+      const app = compose().step(preset).link(link)
 
       const { analyze } = createAnalyzer(app[Node$])
       const { requires } = analyze(reader)
@@ -88,7 +88,7 @@ describe("analyze", () => {
       const other = spot<number>("other")
       const pair = wire({ source: [literal(1), literal(2)], target: [input, other] })
 
-      const app = compose().link(pair).step(reader)
+      const app = compose().step(reader).link(pair)
 
       const { analyze } = createAnalyzer(app[Node$])
 
