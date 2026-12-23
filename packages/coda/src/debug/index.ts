@@ -1,14 +1,14 @@
-import { type Task, type ReadonlyTag, type Spot, is, optional, literal, createTask, shape } from "@app-compose/core"
+import { type Task, type Spot, is, optional, literal, createTask, shape } from "@app-compose/core"
 import { LIBRARY_NAME } from "../shared"
 
 type DebugOptions = { name: string }
 
-type DebugTarget = Task<unknown> | ReadonlyTag<unknown> | Spot<unknown>
+type DebugTarget = Task<unknown> | Spot<unknown>
 
 const normalize = (head: DebugOptions | DebugTarget, tail: DebugTarget[]) =>
-  !is.task(head) && !is.tag(head) && "name" in head
-    ? { options: head, targets: tail }
-    : { options: { name: "" }, targets: [head, ...tail] }
+  is.task(head) || is.spot(head)
+    ? { options: { name: "" }, targets: [head, ...tail] }
+    : { options: head, targets: tail }
 
 function debug(opts: DebugOptions, target: DebugTarget, ...targets: DebugTarget[]): Task<unknown>
 function debug(target: DebugTarget, ...targets: DebugTarget[]): Task<unknown>
@@ -28,9 +28,7 @@ function debug(
             error: optional(target.error),
           }),
         }
-      : is.tag(target)
-        ? { title: literal(`[Tag]: ${target.name}`), output: optional(target.value) }
-        : { title: literal("[Spot]"), output: optional(target) },
+      : { title: literal("[Spot]"), output: optional(target) },
   )
 
   const taskName = `${LIBRARY_NAME} debug ${options.name}`.trimEnd()

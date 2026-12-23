@@ -1,9 +1,9 @@
-import { createTask, literal, tag, type Task } from "@app-compose/core"
+import { createTask, literal, spot, type Task } from "@app-compose/core"
 import { describe, expectTypeOf, it } from "vitest"
 import { debug } from "../index"
 
 const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
-const flag = tag<boolean>("flag")
+const flag = spot<boolean>("flag")
 const value = literal("x")
 
 describe("debug — overload: targets only", () => {
