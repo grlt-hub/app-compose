@@ -556,7 +556,7 @@ describe("graph", () => {
       expect(result).toStrictEqual(expected)
     })
 
-    it("omits an optional read of a concurrent sibling", () => {
+    it("marks an optional read of a concurrent sibling as unmet", () => {
       const beta = createTask({
         meta: { name: "beta" },
         run: { fn: vi.fn(), context: optional(alpha.result.value) },
@@ -564,6 +564,7 @@ describe("graph", () => {
 
       const result = compose().step([alpha, beta]).graph()
 
+      const dependencies = { ...none, optional: ["unmet-dependency"] }
       const expected = {
         type: "seq",
         meta: {},
@@ -573,9 +574,30 @@ describe("graph", () => {
             meta: {},
             children: [
               { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
-              { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: none },
+              { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies },
             ],
           },
+        ],
+      }
+
+      expect(result).toStrictEqual(expected)
+    })
+
+    it("marks an optional read of a later step as unmet", () => {
+      const beta = createTask({
+        meta: { name: "beta" },
+        run: { fn: vi.fn(), context: optional(alpha.result.value) },
+      })
+
+      const result = compose().step(beta).step(alpha).graph()
+
+      const dependencies = { ...none, optional: ["unmet-dependency"] }
+      const expected = {
+        type: "seq",
+        meta: {},
+        children: [
+          { type: "run", kind: "task", id: 0, meta: { name: "beta" }, dependencies },
+          { type: "run", kind: "task", id: 1, meta: { name: "alpha" }, dependencies: none },
         ],
       }
 

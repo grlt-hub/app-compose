@@ -5,9 +5,10 @@ import type { SpotAnalysis } from "./resolver"
 import { Children$, type ComposeNode, type ReadonlyMeta } from "./definition"
 
 type EntryID = number
-type GraphMarker = "unmet-dependency" | "ambiguous-source" | "cyclic-dependency" | "invalid-shape"
 
-type GraphDependencySet = { required: (EntryID | GraphMarker)[]; optional: EntryID[] }
+type GraphDependency = EntryID | GraphDependencyMarker
+type GraphDependencySet = { required: GraphDependency[]; optional: GraphDependency[] }
+type GraphDependencyMarker = "unmet-dependency" | "ambiguous-source" | "cyclic-dependency" | "invalid-shape"
 
 type GraphNode =
   | { type: "con"; meta: ReadonlyMeta; children: GraphNode[] }
@@ -18,7 +19,13 @@ type ProducerTable = Map<symbol, EntryID>
 type Scope = readonly ProducerTable[]
 
 const graph = (root: ComposeNode.Any, { analyze }: ComposeAnalyzer): GraphNode => {
+  const outputOf = (node: ComposeNode.Any): readonly symbol[] =>
+    node.type === "run" ? analyze(node.runnable).provides : node[Children$].flatMap(outputOf)
+
   let entryID = 0
+
+  const output = new Set(outputOf(root))
+  const spotToDependencySet = createDependencyTracker(output)
 
   const visit = (current: ComposeNode.Any, scope: Scope, into: ProducerTable): GraphNode => {
     switch (current.type) {
@@ -49,15 +56,18 @@ const graph = (root: ComposeNode.Any, { analyze }: ComposeAnalyzer): GraphNode =
   return visit(root, [], new Map())
 }
 
-const spotToDependencySet = (requires: SpotAnalysis, scope: Scope): GraphDependencySet => {
-  if (requires.type !== "signature") return { required: [requires.type], optional: [] }
+const createDependencyTracker =
+  (provided: ReadonlySet<symbol>) =>
+  (requires: SpotAnalysis, scope: Scope): GraphDependencySet => {
+    if (requires.type !== "signature") return { required: [requires.type], optional: [] }
 
-  const find = (ref: symbol) => scope.find((producer) => producer.has(ref))?.get(ref)
+    const locate = (ref: symbol): GraphDependency =>
+      scope.find((producer) => producer.has(ref))?.get(ref) ?? "unmet-dependency"
 
-  const required = Array.from(requires.required, find).map((id) => id ?? "unmet-dependency")
-  const optional = Array.from(requires.optional, find).filter((id) => id !== undefined)
+    const required = [...requires.required].map(locate)
+    const optional = [...requires.optional].filter((ref) => provided.has(ref)).map(locate)
 
-  return { required: unique(required), optional: unique(optional) }
-}
+    return { required: unique(required), optional: unique(optional) }
+  }
 
 export { graph, type GraphNode }
