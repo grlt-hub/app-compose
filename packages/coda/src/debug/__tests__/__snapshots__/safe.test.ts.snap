@@ -8,7 +8,7 @@ exports[`debug — safe > renders healthy spots alongside failing ones 1`] = `
   ],
   [
     "console.group",
-    "[Spot]",
+    "Spot",
   ],
   [
     "console.info",
@@ -19,7 +19,7 @@ exports[`debug — safe > renders healthy spots alongside failing ones 1`] = `
   ],
   [
     "console.group",
-    "[Spot]",
+    "Spot",
   ],
   [
     "console.info",
@@ -42,7 +42,7 @@ exports[`debug — safe > runs the debug task even when a shape spot throws 1`] 
   ],
   [
     "console.group",
-    "[Spot]",
+    "Spot",
   ],
   [
     "console.info",

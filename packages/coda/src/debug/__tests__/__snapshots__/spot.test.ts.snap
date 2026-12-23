@@ -8,7 +8,7 @@ exports[`debug — spot target > renders a healthy spot alongside one with a mis
   ],
   [
     "console.group",
-    "[Spot]",
+    "Spot",
   ],
   [
     "console.info",
@@ -19,7 +19,7 @@ exports[`debug — spot target > renders a healthy spot alongside one with a mis
   ],
   [
     "console.group",
-    "[Spot]",
+    "Task(ghost).result",
   ],
   [
     "console.info",
@@ -42,7 +42,7 @@ exports[`debug — spot target > renders a literal spot 1`] = `
   ],
   [
     "console.group",
-    "[Spot]",
+    "Spot",
   ],
   [
     "console.info",
@@ -67,7 +67,7 @@ exports[`debug — spot target > renders a raw task result spot 1`] = `
   ],
   [
     "console.group",
-    "[Spot]",
+    "Task(source).result",
   ],
   [
     "console.info",
@@ -92,7 +92,7 @@ exports[`debug — spot target > renders a shape spot combining multiple sources
   ],
   [
     "console.group",
-    "[Spot]",
+    "Spot",
   ],
   [
     "console.info",
@@ -115,7 +115,7 @@ exports[`debug — spot target > renders a shape spot derived from a single sour
   ],
   [
     "console.group",
-    "[Spot]",
+    "Spot",
   ],
   [
     "console.info",
