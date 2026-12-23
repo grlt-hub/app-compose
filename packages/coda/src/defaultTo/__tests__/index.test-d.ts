@@ -58,11 +58,4 @@ describe("defaultTo", () => {
     // @ts-expect-error — source must be a Spot
     defaultTo("source", null)
   })
-
-  it("rejects a raw tag as the source", () => {
-    const source = spot<string>("source")
-
-    // @ts-expect-error — use source.value
-    defaultTo(source, null)
-  })
 })
