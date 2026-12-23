@@ -1,9 +1,9 @@
 import { InvalidWireError } from "@error"
 import { isInternal } from "@is"
-import { isObject, type BuiltInObject } from "@shared"
+import { type BuiltInObject, isObject } from "@shared"
 import type { ContextToSpot, SpotContext } from "./context"
 import { build } from "./build"
-import { Spot$, Target$, type LinkTable, type Spot, type SpotInternal, type Tag } from "./definition"
+import { type LinkTable, type Spot, Spot$, type SpotInternal, type Tag, Target$ } from "./definition"
 import { proxy } from "./lens"
 
 const Wire$ = Symbol("$wire")

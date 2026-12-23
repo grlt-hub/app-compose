@@ -3,12 +3,12 @@ import {
   Compute$,
   Missing$,
   Source$,
-  Spot$,
-  Target$,
-  type Transform,
   type Spot,
+  Spot$,
   type SpotInternal,
   type SpotProvider,
+  Target$,
+  type Transform,
 } from "./definition"
 
 const Self$ = Symbol(/* internal */)

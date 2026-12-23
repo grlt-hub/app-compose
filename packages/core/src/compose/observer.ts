@@ -1,5 +1,5 @@
 import { LIBRARY_NAME } from "@shared"
-import { Observer$, type ComposeNode, type Scope } from "./definition"
+import { type ComposeNode, Observer$, type Scope } from "./definition"
 
 type ComposePhase = "enter" | "exit"
 

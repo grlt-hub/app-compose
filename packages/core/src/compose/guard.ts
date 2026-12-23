@@ -2,12 +2,12 @@ import type { RunnableKind } from "@runnable"
 import { BrokenLink$, type LinkTable } from "@computable"
 import {
   AmbiguousSourceError,
+  type AppComposeError,
   ContextCycleError,
   DuplicateRunnableError,
   InvalidContextError,
   UnsatisfiedDependencyError,
   UnusedLinkError,
-  type AppComposeError,
 } from "@error"
 import type { ComposeAnalyzer, RunnableSpec } from "./analyzer"
 import { Children$, type ComposeNode } from "./definition"

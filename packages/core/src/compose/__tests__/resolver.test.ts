@@ -1,17 +1,17 @@
 import {
+  type Spot,
+  Spot$,
+  type SpotInternal,
+  type SpotKind,
+  Target$,
+  Wire$,
   build,
   literal,
   optional,
   reference,
   shape,
   spot,
-  Spot$,
-  Target$,
   wire,
-  Wire$,
-  type Spot,
-  type SpotInternal,
-  type SpotKind,
 } from "@computable"
 import { describe, expect, it, vi } from "vitest"
 import { createResolver } from "../resolver"

@@ -1,4 +1,4 @@
-import { literal, spot, wire, type Tag, type Wire } from "@computable"
+import { type Tag, type Wire, literal, spot, wire } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
 
 describe("wire", () => {

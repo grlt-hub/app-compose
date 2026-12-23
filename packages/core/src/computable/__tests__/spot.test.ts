@@ -1,4 +1,4 @@
-import { createComputer, literal, shape, spot, Spot$, Target$, type SpotInternal, type SpotKind } from "@computable"
+import { Spot$, type SpotInternal, type SpotKind, Target$, createComputer, literal, shape, spot } from "@computable"
 import { describe, expect, it } from "vitest"
 
 describe("spot", () => {

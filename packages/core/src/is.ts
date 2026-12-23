@@ -1,5 +1,5 @@
 import type { Composer } from "@compose"
-import { Spot$, Wire$, type Spot, type SpotInternal, type Tag, type Wire } from "@computable"
+import { type Spot, Spot$, type SpotInternal, type Tag, type Wire, Wire$ } from "@computable"
 import { Execute$, type Runnable, type Task } from "@runnable"
 import { isObject } from "@shared"
 

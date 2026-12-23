@@ -1,7 +1,7 @@
-import { BrokenLink$, Wire$, type LinkTable, type SpotInternal } from "@computable"
+import { BrokenLink$, type LinkTable, type SpotInternal, Wire$ } from "@computable"
 import { Context$, Dispatch$, type Runnable, type RunnableInternal } from "@runnable"
-import { Children$, Link$, type ComposeNode } from "./definition"
-import { createResolver, type SpotAnalysis } from "./resolver"
+import { Children$, type ComposeNode, Link$ } from "./definition"
+import { type SpotAnalysis, createResolver } from "./resolver"
 
 type RunnableSpec = { requires: SpotAnalysis; provides: readonly symbol[] }
 

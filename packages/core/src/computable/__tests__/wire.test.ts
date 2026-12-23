@@ -1,15 +1,15 @@
 import {
+  Missing$,
+  type Wire,
+  Wire$,
   build,
   createComputer,
   literal,
-  Missing$,
   optional,
   reference,
   shape,
   spot,
   wire,
-  Wire$,
-  type Wire,
 } from "@computable"
 import { describe, expect, it, vi } from "vitest"
 

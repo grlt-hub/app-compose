@@ -1,6 +1,6 @@
 import type { SpotContext, SpotToContext } from "@computable"
-import { build, literal, Missing$, reference, type Spot, type SpotProvider } from "@computable"
-import { T, type Eventual } from "@shared"
+import { Missing$, type Spot, type SpotProvider, build, literal, reference } from "@computable"
+import { type Eventual, T } from "@shared"
 import { Context$, Dispatch$, Execute$, type Runnable, type RunnableInternal, type RunnableMeta } from "./definition"
 
 type WithContext<Context, Return> =

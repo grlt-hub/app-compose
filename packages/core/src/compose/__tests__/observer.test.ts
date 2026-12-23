@@ -1,6 +1,6 @@
-import { Children$, compose, Node$, type ComposeEvent, type ComposeNode, type ComposeObserver } from "@compose"
+import { Children$, type ComposeEvent, type ComposeNode, type ComposeObserver, Node$, compose } from "@compose"
 import { createTask } from "@runnable"
-import { identity, LIBRARY_NAME } from "@shared"
+import { LIBRARY_NAME, identity } from "@shared"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 describe("observer", () => {

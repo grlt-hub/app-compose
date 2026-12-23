@@ -1,5 +1,5 @@
-import { literal, optional, spot, wire, type Spot, type SpotValue } from "@computable"
-import { createTask, type Task, type TaskStatus } from "@runnable"
+import { type Spot, type SpotValue, literal, optional, spot, wire } from "@computable"
+import { type Task, type TaskStatus, createTask } from "@runnable"
 import { describe, expectTypeOf, it } from "vitest"
 
 const meta = { name: "test" }

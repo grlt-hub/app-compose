@@ -1,4 +1,4 @@
-import { Compute$, Optional$, Source$, Spot$, type Spot, type SpotInternal } from "./definition"
+import { Compute$, Optional$, Source$, type Spot, Spot$, type SpotInternal } from "./definition"
 import { proxy } from "./lens"
 
 /**
