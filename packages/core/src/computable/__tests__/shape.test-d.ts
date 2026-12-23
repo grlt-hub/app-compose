@@ -1,4 +1,5 @@
 import { type Spot, literal, reference, shape } from "@computable"
+import { is } from "@is"
 import { describe, expectTypeOf, it } from "vitest"
 
 describe("shape", () => {
@@ -28,6 +29,28 @@ describe("shape", () => {
       expectTypeOf(result).toEqualTypeOf<Spot<number | string>>()
     })
 
+    it("accepts a generic value narrowed to a Spot", () => {
+      const create = <T>(source: T | Spot<T>) => (is.spot(source) ? shape(source) : literal(source))
+
+      const result = create(literal<number>(42))
+
+      expectTypeOf(result).toEqualTypeOf<Spot<number>>()
+    })
+
+    it("reads a record narrowed to a Spot as unknown", () => {
+      const create = (source: Spot<string> | { a: Spot<number> }) => (is.spot(source) ? shape(source) : undefined)
+
+      expectTypeOf(create).returns.toEqualTypeOf<Spot<unknown> | undefined>()
+    })
+
+    it("rejects a union with an invalid member", () => {
+      const create = (source: { a: Spot<number> } | { a: Spot<string>; b: number }) =>
+        // @ts-expect-error - b must be a Spot
+        shape(source)
+
+      expectTypeOf(create).returns.toEqualTypeOf<Spot<never>>()
+    })
+
     it("rejects bare values", () => {
       const source = { value: 42 }
 
@@ -49,6 +72,14 @@ describe("shape", () => {
   })
 
   describe("with a mapper", () => {
+    it("infers its input from a generic Spot", () => {
+      const create = <S extends Spot<unknown>>(x: S) => shape({ x }, (input) => input.x)
+
+      const result = create(literal<number>(42))
+
+      expectTypeOf(result).toEqualTypeOf<Spot<number>>()
+    })
+
     it("infers its input from a union of Spots", () => {
       const create = (source: Spot<number> | Spot<string>) => shape(source, (input) => input)
 

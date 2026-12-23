@@ -1,4 +1,4 @@
-import { type Tag, type Wire, literal, spot, wire } from "@computable"
+import { type Spot, type Tag, type Wire, literal, spot, wire } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
 
 describe("wire", () => {
@@ -9,6 +9,20 @@ describe("wire", () => {
       const result = wire({ source: literal(1), target })
 
       expectTypeOf(result).toEqualTypeOf<Wire>()
+    })
+
+    it("accepts a generic Spot", () => {
+      const create = <S extends Spot<1 | 2>>(source: S) => wire({ source: { x: source }, target: { x: target } })
+
+      expectTypeOf(create).returns.toEqualTypeOf<Wire>()
+    })
+
+    it("rejects a source for a generic target", () => {
+      const create = <T>(target: Tag<T>) =>
+        // @ts-expect-error - T may not accept 1
+        wire({ source: literal(1), target })
+
+      expectTypeOf(create).returns.toEqualTypeOf<Wire>()
     })
 
     it("rejects a wider source", () => {
