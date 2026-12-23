@@ -1,8 +1,8 @@
-import { compose, Node$ } from "@compose"
+import { Node$, compose } from "@compose"
 import { literal, spot, wire } from "@computable"
 import { AmbiguousSourceError, UnusedLinkError } from "@error"
 import { createTask } from "@runnable"
-import { identity, LIBRARY_NAME } from "@shared"
+import { LIBRARY_NAME, identity } from "@shared"
 import { afterAll, describe, expect, it, vi } from "vitest"
 
 describe("compose", () => {

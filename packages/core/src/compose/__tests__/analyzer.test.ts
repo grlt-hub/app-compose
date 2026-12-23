@@ -1,5 +1,5 @@
-import { compose, Node$ } from "@compose"
-import { literal, Pointer$, reference, shape, spot, Target$, wire, type SpotKind } from "@computable"
+import { Node$, compose } from "@compose"
+import { Pointer$, type SpotKind, Target$, literal, reference, shape, spot, wire } from "@computable"
 import { createTask } from "@runnable"
 import { identity } from "@shared"
 import { describe, expect, it, vi } from "vitest"

@@ -1,4 +1,4 @@
-import { reference, type Spot } from "@computable"
+import { type Spot, reference } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
 
 describe("reference.lensed", () => {

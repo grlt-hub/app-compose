@@ -1,6 +1,6 @@
 import { identity } from "@shared"
 import type { ContextToSpot, SpotContext, SpotToContext } from "./context"
-import { Compute$, Source$, Spot$, Target$, type Spot, type SpotInternal } from "./definition"
+import { Compute$, Source$, type Spot, Spot$, type SpotInternal, Target$ } from "./definition"
 import { safe } from "./safe"
 
 type Shape = {

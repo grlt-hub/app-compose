@@ -1,4 +1,4 @@
-import { compose, Node$, type ComposeNode } from "@compose"
+import { type ComposeNode, Node$, compose } from "@compose"
 import { build, literal, optional, spot, wire } from "@computable"
 import { createTask } from "@runnable"
 import { describe, expect, it, vi } from "vitest"

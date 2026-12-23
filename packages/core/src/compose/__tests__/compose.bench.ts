@@ -1,4 +1,4 @@
-import { compose, createTask, literal, shape, spot, wire, type Spot } from "@app-compose/core"
+import { type Spot, compose, createTask, literal, shape, spot, wire } from "@app-compose/core"
 import { describe, expect, it, vi } from "vitest"
 
 const TIME_BUDGET = 400

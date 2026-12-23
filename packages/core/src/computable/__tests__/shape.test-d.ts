@@ -1,4 +1,4 @@
-import { literal, reference, shape, type Spot } from "@computable"
+import { type Spot, literal, reference, shape } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
 
 describe("shape", () => {

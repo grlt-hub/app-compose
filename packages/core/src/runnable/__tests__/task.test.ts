@@ -1,5 +1,5 @@
 import { Missing$ } from "@computable"
-import { createTask, Execute$, type Runnable, type RunnableInternal } from "@runnable"
+import { Execute$, type Runnable, type RunnableInternal, createTask } from "@runnable"
 import { describe, expect, it, vi } from "vitest"
 
 const execute = (task: Runnable, context: unknown) => (task as RunnableInternal)[Execute$](context)

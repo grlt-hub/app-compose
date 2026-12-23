@@ -1,5 +1,5 @@
 import { identity } from "@shared"
-import { Source$, Compute$, Spot$, type Transform, type SpotInternal } from "./definition"
+import { Compute$, Source$, Spot$, type SpotInternal, type Transform } from "./definition"
 
 /**
  * Creates a build context from a shape

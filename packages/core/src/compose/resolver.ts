@@ -1,14 +1,14 @@
 import {
   BrokenLink$,
   Compute$,
+  type LinkTable,
   Optional$,
   Pointer$,
   Source$,
   Spot$,
-  Target$,
-  type LinkTable,
   type SpotInternal,
   type SpotKind,
+  Target$,
 } from "@computable"
 import { isInternal } from "@is"
 import { isObject, setUnion } from "@shared"

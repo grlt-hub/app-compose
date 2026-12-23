@@ -1,8 +1,8 @@
-import { createComputer, type Computer, type Registry } from "@computable"
+import { type Computer, type Registry, createComputer } from "@computable"
 import { Context$, Dispatch$, Execute$, type RunnableInternal } from "@runnable"
 import type { ComposeAnalyzer } from "./analyzer"
 import { Children$, type ComposeNode, type Scope } from "./definition"
-import { createObserver, type Observer } from "./observer"
+import { type Observer, createObserver } from "./observer"
 import { createScope } from "./scope"
 
 type Runtime = { computer: Computer; registry: Registry; observe: Observer }

@@ -1,12 +1,12 @@
 import {
+  type LinkTable,
+  type Registry,
+  type SpotInternal,
   createComputer,
   literal,
   optional,
   reference,
   shape,
-  type LinkTable,
-  type Registry,
-  type SpotInternal,
 } from "@computable"
 import { describe, expect, it, vi } from "vitest"
 

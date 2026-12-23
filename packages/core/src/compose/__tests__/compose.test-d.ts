@@ -1,4 +1,4 @@
-import { compose, type Composable, type Composer } from "@compose"
+import { type Composable, type Composer, compose } from "@compose"
 import { literal, spot, wire } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
 

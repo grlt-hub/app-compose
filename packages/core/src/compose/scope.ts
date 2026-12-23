@@ -1,4 +1,4 @@
-import { Missing$, type Computer, type Spot, type SpotInternal } from "@computable"
+import { type Computer, Missing$, type Spot, type SpotInternal } from "@computable"
 import type { Scope } from "./definition"
 
 const createScope = (computer: Computer): Scope => {

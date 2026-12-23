@@ -1,19 +1,19 @@
 // oxlint-disable unicorn/no-new-array - performance
 import { AmbiguousSourceError, DependencyCycleError, InvalidShapeError, RecursiveReadError } from "@error"
 import { isInternal } from "@is"
-import { isObject, type AnyShape } from "@shared"
+import { type AnyShape, isObject } from "@shared"
 import {
   BrokenLink$,
   Compute$,
+  type LinkTable,
   Literal$,
   Missing$,
   Pointer$,
+  type Registry,
   Source$,
   Spot$,
-  Target$,
-  type Registry,
-  type LinkTable,
   type SpotInternal,
+  Target$,
 } from "./definition"
 
 type Runtime = {

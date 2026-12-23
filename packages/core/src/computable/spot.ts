@@ -2,12 +2,12 @@ import { identity } from "@shared"
 import {
   Compute$,
   Source$,
-  Spot$,
-  Target$,
   type Spot,
+  Spot$,
   type SpotInternal,
   type SpotProvider,
   type Tag,
+  Target$,
 } from "./definition"
 import { proxy } from "./lens"
 

@@ -1,12 +1,12 @@
 import {
-  createComputer,
-  literal,
-  Missing$,
-  reference,
-  shape,
   type LinkTable,
+  Missing$,
   type Registry,
   type SpotInternal,
+  createComputer,
+  literal,
+  reference,
+  shape,
 } from "@computable"
 import { describe, expect, it, vi } from "vitest"
 

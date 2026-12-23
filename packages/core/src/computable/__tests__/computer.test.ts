@@ -1,19 +1,19 @@
 import {
   BrokenLink$,
+  type LinkTable,
+  Missing$,
+  type Registry,
+  Spot$,
+  type SpotInternal,
+  type SpotKind,
+  Target$,
   build,
   createComputer,
   literal,
-  Missing$,
   optional,
   reference,
   shape,
   spot,
-  Spot$,
-  Target$,
-  type LinkTable,
-  type Registry,
-  type SpotInternal,
-  type SpotKind,
 } from "@computable"
 import { AmbiguousSourceError, DependencyCycleError, InvalidShapeError, RecursiveReadError } from "@error"
 import { describe, expect, it, vi } from "vitest"

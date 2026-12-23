@@ -1,11 +1,11 @@
 import {
-  createComputer,
-  Missing$,
-  optional,
-  reference,
   type LinkTable,
+  Missing$,
   type Registry,
   type SpotInternal,
+  createComputer,
+  optional,
+  reference,
 } from "@computable"
 import { ReadonlySpotError } from "@error"
 import { describe, expect, it } from "vitest"
