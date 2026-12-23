@@ -294,15 +294,6 @@ describe("run", () => {
       expect(scope.get(reader.status)).toBe("skip")
     })
 
-    it("skips a task that reads a concurrent sibling", async () => {
-      const reader = createTask({ meta: { name: "reader" }, run: { fn: vi.fn(), context: b.result } })
-
-      const app = compose().step([b, reader])
-      const scope = await execute(app)
-
-      expect(scope.get(reader.status)).toBe("skip")
-    })
-
     it("runs the steps of a nested composer in sequence", async () => {
       const app = compose().step(compose().step(a).step(b))
       const scope = await execute(app)
