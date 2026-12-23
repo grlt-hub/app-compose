@@ -60,7 +60,7 @@ describe("guard", () => {
     })
 
     it("names the consumer and the missing producer through a link", () => {
-      const preset = compose().meta({ name: "Layout" }).link(link).step(reader)
+      const preset = compose().meta({ name: "Layout" }).step(reader).link(link)
       const app = compose().meta({ name: "MyApp" }).step(preset)
 
       const message =
@@ -83,26 +83,26 @@ describe("guard", () => {
     })
 
     it("rejects a read from a concurrent sibling", () => {
-      const app = compose.concurrent().link(link).branch(producer).branch(reader)
+      const app = compose.concurrent().branch(producer).branch(reader).link(link)
 
       expect(() => app.guard()).toThrow(UnsatisfiedDependencyError)
     })
 
     it("keeps the enclosing sequence visible inside a concurrent group", () => {
-      const app = compose().link(link).step(producer).step([reader])
+      const app = compose().step(producer).step([reader]).link(link)
 
       expect(() => app.guard()).not.toThrow()
     })
 
     it("makes a concurrent group's outputs available to the next step", () => {
-      const app = compose().link(link).step([producer]).step(reader)
+      const app = compose().step([producer]).step(reader).link(link)
 
       expect(() => app.guard()).not.toThrow()
     })
 
     it("names the link leading to an invalid context", () => {
       const invalid = wire({ source: build<number>(42), target: input })
-      const app = compose().link(invalid).step(reader)
+      const app = compose().step(reader).link(invalid)
 
       const message =
         "Invalid context at Seq > #1 Task[reader] -> Spot[input]: expected a Spot, array, or record, got 42."
@@ -113,13 +113,13 @@ describe("guard", () => {
       const task = createTask({ meta: { name: "reader" }, run: { context: optional(input), fn: identity } })
 
       it("allows an absent producer", () => {
-        const app = compose().link(link).step(task)
+        const app = compose().step(task).link(link)
 
         expect(() => app.guard()).not.toThrow()
       })
 
       it("allows an earlier producer", () => {
-        const app = compose().link(link).step(producer).step(task)
+        const app = compose().step(producer).step(task).link(link)
 
         expect(() => app.guard()).not.toThrow()
       })
@@ -134,13 +134,13 @@ describe("guard", () => {
       })
 
       it("rejects a concurrent producer in a later branch", () => {
-        const app = compose().link(link).step([task, producer])
+        const app = compose().step([task, producer]).link(link)
 
         expect(() => app.guard()).toThrow(UnsatisfiedDependencyError)
       })
 
       it("rejects a concurrent producer in an earlier branch", () => {
-        const app = compose().link(link).step([producer, task])
+        const app = compose().step([producer, task]).link(link)
 
         expect(() => app.guard()).toThrow(UnsatisfiedDependencyError)
       })
@@ -149,7 +149,7 @@ describe("guard", () => {
         const state = spot<number>("state")
         const cycle = wire({ source: [state, input], target: [input, state] })
 
-        const app = compose().link(cycle).step(task)
+        const app = compose().step(task).link(cycle)
 
         const message = "Spot[input] depends on itself at Seq > #1 Task[reader] -> Spot[input] -> Spot[state]."
         expect(() => app.guard()).toThrow(message)
@@ -161,7 +161,7 @@ describe("guard", () => {
     it("names the unused target of a partially used wire", () => {
       const other = spot<number>("other")
       const link = wire({ source: [literal(1), literal(2)], target: [input, other] })
-      const app = compose().link(link).step(reader)
+      const app = compose().step(reader).link(link)
 
       expect(() => app.guard()).toThrow("Unused link to Spot[other].")
     })
@@ -169,7 +169,7 @@ describe("guard", () => {
     it("distinguishes two targets with the same name", () => {
       const other = spot<number>("input") as SpotKind.Link
       const link = wire({ source: [literal(1), literal(2)], target: [input, other] })
-      const app = compose().link(link).step(reader)
+      const app = compose().step(reader).link(link)
 
       guard(app[Node$])
 
@@ -181,8 +181,8 @@ describe("guard", () => {
       const source = wire({ source: literal(1), target: intermediate })
       const target = wire({ source: intermediate, target: input })
 
-      const preset = compose().link(target).step(reader)
-      const app = compose().link(source).step(preset)
+      const preset = compose().step(reader).link(target)
+      const app = compose().step(preset).link(source)
 
       guard(app[Node$])
 
@@ -205,7 +205,7 @@ describe("guard", () => {
 
       const context = shape({ input, loop })
       const task = createTask({ meta: { name: "task" }, run: { context, fn: identity } })
-      const preset = compose().link(link).link(cycle).step(task)
+      const preset = compose().step(task).link(link).link(cycle)
 
       it("warns on both links when the context cannot resolve", () => {
         guard(preset[Node$])

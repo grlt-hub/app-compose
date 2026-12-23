@@ -138,7 +138,7 @@ describe("wire", () => {
 
       const create = () => wire({ source, target })
 
-      expect(create).toThrow('Wire tuples at "target" must have the same length')
+      expect(create).toThrow('Invalid Wire at "target": tuples must have the same length.')
     })
 
     it("identifies the second occurrence of a repeated target", () => {
@@ -147,7 +147,7 @@ describe("wire", () => {
 
       const create = () => wire({ source, target: { first: id, rest: [{ id }] } })
 
-      expect(create).toThrow('Duplicate target in Wire at "target.rest.0.id"')
+      expect(create).toThrow('Invalid Wire at "target.rest.0.id": duplicate target.')
     })
 
     it("rejects a read-only view", () => {
@@ -156,7 +156,7 @@ describe("wire", () => {
       // @ts-expect-error - exercise runtime validation on a read-only target
       const create = () => wire({ source: literal(1), target })
 
-      expect(create).toThrow('Cannot wire a read-only Spot at "target"')
+      expect(create).toThrow('Invalid Wire at "target": the Spot is read-only.')
     })
 
     it("identifies an invalid nested target", () => {
@@ -165,7 +165,7 @@ describe("wire", () => {
       // @ts-expect-error - exercise runtime validation on a non-tag leaf
       const create = () => wire({ source, target: { count: 42 } })
 
-      expect(create).toThrow('Invalid Wire target at "target.count"')
+      expect(create).toThrow('Invalid Wire at "target.count": expected a Spot, array, or record, got 42.')
     })
   })
 })

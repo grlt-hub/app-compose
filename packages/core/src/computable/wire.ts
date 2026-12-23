@@ -1,5 +1,6 @@
+import { InvalidWireError } from "@error"
 import { isInternal } from "@is"
-import { isObject, LIBRARY_NAME, type BuiltInObject } from "@shared"
+import { isObject, type BuiltInObject } from "@shared"
 import type { ContextToSpot, SpotContext } from "./context"
 import { build } from "./build"
 import { Spot$, Target$, type LinkTable, type Spot, type SpotInternal, type Tag } from "./definition"
@@ -36,11 +37,21 @@ type WireValue<T> = (
   ? V
   : never
 
+/**
+ * Create a definition of how data moves across your application, by
+ * declaring which sources your {@linkcode Tag}s connect to.
+ *
+ * The {@linkcode Wire} is a static description of how data _should_ flow,
+ * and takes effect in compositions once you `.link()` them with the Wire.
+ *
+ * @param config
+ * @returns A definition of data wiring policy
+ */
 const wire = <const Target, const Source>(config: WireConfig<Source, Target>): Wire => {
   const table = new Map<symbol, SpotInternal>()
 
   for (const { id, source, path } of walk(config))
-    if (table.has(id)) throw new Error(`${LIBRARY_NAME} Duplicate target in Wire at "target${path}".`)
+    if (table.has(id)) throw new InvalidWireError(`target${path}`, "duplicate target")
     else table.set(id, source)
 
   return { [Wire$]: table }
@@ -48,15 +59,15 @@ const wire = <const Target, const Source>(config: WireConfig<Source, Target>): W
 
 function* walk({ source, target }: WalkState, path: string = ""): Generator<WireLink, void, void> {
   if (!isObject(source) && !Array.isArray(source))
-    throw new Error(`${LIBRARY_NAME} Invalid Wire source at "source${path}".`)
+    throw new InvalidWireError(`source${path}`, `expected a Spot, array, or record, got ${String(source)}`)
 
   /* spot */ if (isInternal.spot(target))
     if (target[Spot$] === "link")
       yield { id: target[Target$], source: isInternal.spot(source) ? source : build(source), path }
-    else throw new Error(`${LIBRARY_NAME} Cannot wire a read-only Spot at "target${path}".`)
+    else throw new InvalidWireError(`target${path}`, "the Spot is read-only")
   else /* array */ if (Array.isArray(target)) {
     if (Array.isArray(source) && source.length !== target.length)
-      throw new Error(`${LIBRARY_NAME} Wire tuples at "target${path}" must have the same length.`)
+      throw new InvalidWireError(`target${path}`, "tuples must have the same length")
 
     const select = selector(source)
     for (const [index, child] of target.entries())
@@ -65,7 +76,7 @@ function* walk({ source, target }: WalkState, path: string = ""): Generator<Wire
     const select = selector(source)
     for (const [key, child] of Object.entries(target))
       yield* walk({ source: select(key), target: child }, `${path}.${key}`)
-  } else throw new Error(`${LIBRARY_NAME} Invalid Wire target at "target${path}".`)
+  } else throw new InvalidWireError(`target${path}`, `expected a Spot, array, or record, got ${String(target)}`)
 }
 
 const selector = (source: object) => {

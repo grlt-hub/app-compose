@@ -12,9 +12,9 @@ App Compose helps you build front-end applications from isolated tasks with expl
 > [!NOTE]
 > **Beta:** This project is currently in beta. The API may change before the stable release.
 >
-> - `@app-compose/core@3.0.0-beta.8`
-> - `@app-compose/eslint-plugin@3.0.0-beta.8`
-> - `@app-compose/coda@3.0.0-beta.8`
+> - `@app-compose/core@3.0.0-beta.12`
+> - `@app-compose/eslint-plugin@3.0.0-beta.12`
+> - `@app-compose/coda@3.0.0-beta.12`
 
 ## Features
 
@@ -22,7 +22,7 @@ App Compose helps you build front-end applications from isolated tasks with expl
 - **Clarity** — no magic, no globals; context flows through typed wiring.
 - **Reusability** — same code, different context per compose.
 - **Testability** — missing context, duplicates, unused wires fail in CI.
-- **Observability** — your app as plain JSON; hooks for start, complete, fail.
+- **Observability** — your app as plain JSON; observers for every step.
 
 ## Adopt it gradually
 
@@ -30,30 +30,30 @@ If you want to use App-Compose for a part of your existing app, you don't have t
 
 ## See it run
 
-A minimal example built on the three key pieces: Task, Tag, and Wire (how they connect).
+A minimal example built on the three key pieces: Task, Spot, and Wire (how they connect).
 Two features share data without knowing about each other.
 
 ```ts
-import { compose, createTask, createWire, tag } from "@app-compose/core"
+import { compose, createTask, spot, wire } from "@app-compose/core"
 
-const name = tag<string>("name")
+const name = spot<string>("name")
+
 const user = createTask({
-  name: "user",
+  meta: { name: "user" },
   run: { fn: () => ({ name: "World" }) },
 })
+
 const greeting = createTask({
-  name: "greeting",
+  meta: { name: "greeting" },
   run: {
-    context: name.value,
+    context: name,
     fn: (name) => console.log(`Hello, ${name}!`),
   },
 })
 
-await compose()
-  .step(user)
-  .step(createWire({ from: user.result.name, to: name }))
-  .step(greeting)
-  .run() // Hello, World!
+const link = wire({ source: user.result.name, target: name })
+
+await compose().step(user).step(greeting).link(link).run() // Hello, World!
 ```
 
 ## Get started

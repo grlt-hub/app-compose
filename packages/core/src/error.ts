@@ -77,6 +77,15 @@ class ReadonlySpotError extends AppComposeError {
   }
 }
 
+class InvalidWireError extends AppComposeError {
+  constructor(
+    readonly path: string,
+    reason: string,
+  ) {
+    super(`Invalid Wire at "${path}": ${reason}.`)
+  }
+}
+
 class InvalidComposableError extends AppComposeError {
   constructor(readonly method: "step" | "branch") {
     super(`Invalid argument passed to ${method}.`)
@@ -97,5 +106,6 @@ export {
   UnsatisfiedDependencyError,
   UnusedLinkError,
   ReadonlySpotError,
+  InvalidWireError,
   InvalidComposableError,
 }

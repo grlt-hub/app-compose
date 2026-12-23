@@ -78,7 +78,7 @@ const createComputer = ({ link, registry }: Runtime): Computer => {
         else return evaluate(spot)
 
       default:
-        throw /* unknown unit */ new InvalidShapeError(spot)
+        throw new InvalidShapeError(spot)
     }
   }
 
@@ -111,7 +111,7 @@ const createComputer = ({ link, registry }: Runtime): Computer => {
       }
 
       default:
-        throw /* unknown unit */ new InvalidShapeError(spot)
+        throw new InvalidShapeError(spot)
     }
   }
 

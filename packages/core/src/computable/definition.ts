@@ -22,6 +22,9 @@ type SpotType = SpotKind.Any[typeof Spot$]
 type Spot<out T> = { [Spot$]: SpotType; [Phantom$]?: PhantomType.Covariant<T> }
 type SpotValue<T extends Spot<any>> = T extends Spot<infer V> ? V : never
 
+/**
+ * A {@linkcode Spot} with a source not statically defined.
+ */
 type Tag<in out T> = { [Spot$]: "link"; [Phantom$]?: PhantomType.Invariant<T> }
 
 type SpotProvider<T> = [T] extends [never]

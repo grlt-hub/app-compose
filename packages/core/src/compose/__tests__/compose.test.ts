@@ -59,7 +59,7 @@ describe("compose", () => {
     it("returns the composition tree", () => {
       const task = createTask({ meta: { name: "task" }, run: { fn: () => {} } })
 
-      const graph = compose().meta({ name: "app" }).link(link).step(task).graph()
+      const graph = compose().meta({ name: "app" }).step(task).link(link).graph()
 
       const expected = { type: "seq", meta: { name: "app" }, children: [{ type: "run" }] }
       expect(graph).toMatchObject(expected)
