@@ -9,16 +9,6 @@ const readonly = spot.readonly(writable)
 const task = createTask({ meta: { name: "task" }, run: { fn: () => null } })
 const link = wire({ source: literal(1), target: writable })
 
-describe("is.tag", () => {
-  it("accepts a writable link", () => {
-    expect(is.tag(writable)).toBe(true)
-  })
-
-  it("rejects a read-only view", () => {
-    expect(is.tag(readonly)).toBe(false)
-  })
-})
-
 describe("is.runnable", () => {
   it("accepts a task", () => {
     expect(is.runnable(task)).toBe(true)

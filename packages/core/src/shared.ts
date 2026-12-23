@@ -31,10 +31,11 @@ type BuiltInObject =
   | Generator
   | { readonly [Symbol.toStringTag]: string }
 
+// oxfmt-ignore
 namespace PhantomType {
-  export type Covariant<out T> = { readonly read: () => T }
-  export type Contravariant<in T> = { readonly write: (_: T) => void }
-  export type Invariant<in out T> = { readonly read: () => T; readonly write: (_: T) => void }
+  export type Covariant<out T> =    { readonly read: T                                 }
+  export type Contravariant<in T> = {                   readonly write: (_: T) => void }
+  export type Invariant<in out T> = { readonly read: T; readonly write: (_: T) => void }
 }
 
 const LIBRARY_NAME = AppComposeError.TAG
