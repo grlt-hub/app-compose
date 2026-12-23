@@ -38,9 +38,9 @@ const createTask = <
   config: TaskConfig<RunResult, RunContext, EnabledContext>,
 ): Task<Awaited<RunResult>> => {
   const id = {
-    result: Symbol(`Task[${config.meta.name}]::result`),
-    status: Symbol(`Task[${config.meta.name}]::status`),
-    error: Symbol(`Task[${config.meta.name}]::error`),
+    result: Symbol(`Task(${config.meta.name}).result`),
+    status: Symbol(`Task(${config.meta.name}).status`),
+    error: Symbol(`Task(${config.meta.name}).error`),
   }
 
   const context = {

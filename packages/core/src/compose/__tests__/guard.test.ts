@@ -35,7 +35,7 @@ describe("guard", () => {
 
       guard(app[Node$])
 
-      const expected = expect.objectContaining({ path: "Seq > #1 Con > #2 Task[producer]" })
+      const expected = expect.objectContaining({ path: "Seq > #1 Con > #2 Task(producer)" })
       expect(handler.error).toHaveBeenCalledWith(expected)
     })
 
@@ -46,7 +46,7 @@ describe("guard", () => {
       const b = compose().link(other)
       const app = compose().step([a, b])
 
-      expect(() => app.guard()).toThrow("Multiple sources for Spot[input].")
+      expect(() => app.guard()).toThrow("Multiple sources for Spot(input).")
     })
   })
 
@@ -64,7 +64,7 @@ describe("guard", () => {
       const app = compose().meta({ name: "MyApp" }).step(preset)
 
       const message =
-        "Dependencies unavailable at Seq[MyApp] > #1 Seq[Layout] > #1 Task[reader]: Task[producer]::result."
+        "Dependencies unavailable at Seq(MyApp) > #1 Seq(Layout) > #1 Task(reader): Task(producer).result."
       expect(() => app.guard()).toThrow(message)
     })
 
@@ -105,7 +105,7 @@ describe("guard", () => {
       const app = compose().step(reader).link(invalid)
 
       const message =
-        "Invalid context at Seq > #1 Task[reader] -> Spot[input]: expected a Spot, array, or record, got 42."
+        "Invalid context at Seq > #1 Task(reader) -> Spot(input): expected a Spot, array, or record, got 42."
       expect(() => app.guard()).toThrow(message)
     })
 
@@ -151,7 +151,7 @@ describe("guard", () => {
 
         const app = compose().step(task).link(cycle)
 
-        const message = "Spot[input] depends on itself at Seq > #1 Task[reader] -> Spot[input] -> Spot[state]."
+        const message = "Spot(input) depends on itself at Seq > #1 Task(reader) -> Spot(input) -> Spot(state)."
         expect(() => app.guard()).toThrow(message)
       })
     })
@@ -163,7 +163,7 @@ describe("guard", () => {
       const link = wire({ source: [literal(1), literal(2)], target: [input, other] })
       const app = compose().step(reader).link(link)
 
-      expect(() => app.guard()).toThrow("Unused link to Spot[other].")
+      expect(() => app.guard()).toThrow("Unused link to Spot(other).")
     })
 
     it("distinguishes two targets with the same name", () => {
