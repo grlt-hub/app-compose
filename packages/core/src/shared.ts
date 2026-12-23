@@ -42,7 +42,6 @@ const LIBRARY_NAME = AppComposeError.TAG
 
 const isObject = (x: unknown): x is object => Object.prototype.toString.call(x) === "[object Object]"
 
-// consider a later optimisation to avoid an intermediate array
 const setUnion = <T>(left: ReadonlySet<T>, right: ReadonlySet<T>): Set<T> => new Set([...left, ...right])
 
 const unique = <T>(list: Iterable<T>): T[] => [...new Set(list)]

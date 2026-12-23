@@ -152,7 +152,7 @@ const nameOf = (node: ComposeNode.Any): string =>
   node.type === "run" ? label(node.runnable.kind, node.runnable.meta.name) : label(node.type, node.meta.name)
 
 const label = (kind: keyof typeof KindName, name?: string): string =>
-  name ? `${KindName[kind]}[${name}]` : KindName[kind]
+  name ? `${KindName[kind]}(${name})` : KindName[kind]
 
 const KindName = { seq: "Seq", con: "Con", task: "Task" } satisfies Record<"seq" | "con" | RunnableKind, string>
 

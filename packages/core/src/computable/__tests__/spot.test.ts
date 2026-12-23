@@ -1,4 +1,14 @@
-import { Spot$, type SpotInternal, type SpotKind, Target$, createComputer, literal, shape, spot } from "@computable"
+import {
+  Spot$,
+  type SpotInternal,
+  type SpotKind,
+  Target$,
+  createComputer,
+  literal,
+  reference,
+  shape,
+  spot,
+} from "@computable"
 import { describe, expect, it } from "vitest"
 
 describe("spot", () => {
@@ -44,5 +54,26 @@ describe("spot.readonly", () => {
     const readonly = spot.readonly(source)
 
     expect(readonly[Spot$]).not.toBe("link")
+  })
+})
+
+describe("spot.describe", () => {
+  it("names a link", () => {
+    expect(spot.describe(spot("user"))).toBe("Spot(user)")
+  })
+
+  it("names a reference", () => {
+    const source = reference.lensed<number>(Symbol("source"))
+
+    expect(spot.describe(source)).toBe("source")
+  })
+
+  it.each([
+    { name: "a literal", value: literal(1) },
+    { name: "a shape", value: shape(spot("user")) },
+    { name: "a projected field", value: spot<{ id: number }>("user").id },
+    { name: "a read-only view", value: spot.readonly(spot("user")) },
+  ])("leaves $name unnamed", ({ value }) => {
+    expect(spot.describe(value)).toBeUndefined()
   })
 })

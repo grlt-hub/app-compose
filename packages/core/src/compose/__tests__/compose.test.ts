@@ -74,7 +74,7 @@ describe("compose", () => {
     it("logs a guard warning", async () => {
       await compose().link(link).run()
 
-      const message = `${LIBRARY_NAME} Unused link to Spot[input].`
+      const message = `${LIBRARY_NAME} Unused link to Spot(input).`
       expect(warn).toHaveBeenCalledExactlyOnceWith(message)
     })
 
