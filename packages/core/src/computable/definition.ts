@@ -23,7 +23,7 @@ type Spot<out T> = { [Spot$]: SpotType; [Phantom$]?: PhantomType.Covariant<T> }
 type SpotValue<T extends Spot<any>> = T extends Spot<infer V> ? V : never
 
 /**
- * A {@linkcode Spot} with a source not statically defined.
+ * A {@linkcode Spot} with a deferred source.
  */
 type Tag<in out T> = { [Spot$]: "link"; [Phantom$]?: PhantomType.Invariant<T> }
 
