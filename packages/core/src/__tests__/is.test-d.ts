@@ -12,6 +12,13 @@ describe("is.spot", () => {
     type Result = SpotValue<NonNullable<typeof result>>
     expectTypeOf<Result>().toEqualTypeOf<number | "text">()
   })
+
+  it("keeps a record that a projected Spot also fits", () => {
+    const narrow = (value: Spot<string> | { a: Spot<number> }) => (is.spot(value) ? value : undefined)
+
+    type Result = Spot<string> | ({ a: Spot<number> } & object & Spot<unknown>) | undefined
+    expectTypeOf(narrow).returns.toEqualTypeOf<Result>()
+  })
 })
 
 describe("is.task", () => {

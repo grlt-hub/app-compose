@@ -13,7 +13,7 @@ type WalkState = { source: unknown; target: unknown }
 type WireLink = { id: symbol; source: SpotInternal; path: string }
 
 type WireConfig<Source, Target> = {
-  source: Source & SpotContext<Source> & NoInfer<ContextToSpot<WireValue<Target>>>
+  source: Source & NoInfer<SpotContext<Source>> & NoInfer<ContextToSpot<WireValue<Target>>>
   target: Target & WireTarget<Target>
 }
 

@@ -1,4 +1,5 @@
 import type { BuiltInObject, PhantomType } from "@shared"
+import type { SpotToContext } from "./context"
 
 const Spot$ = Symbol("$spot")
 const Phantom$ = Symbol("$T")
@@ -20,7 +21,7 @@ const BrokenLink$ = Symbol(/* internal */)
 type SpotType = SpotKind.Any[typeof Spot$]
 
 type Spot<out T> = { [Spot$]: SpotType; [Phantom$]?: PhantomType.Covariant<T> }
-type SpotValue<T extends Spot<any>> = T extends Spot<infer V> ? V : never
+type SpotValue<T extends Spot<any>> = SpotToContext<T>
 
 /**
  * A {@linkcode Spot} with a deferred source.

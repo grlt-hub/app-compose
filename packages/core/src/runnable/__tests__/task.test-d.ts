@@ -156,6 +156,15 @@ describe("createTask", () => {
       expectTypeOf(task).toEqualTypeOf<Task<number | string>>()
     })
 
+    it("accepts a generic Spot", () => {
+      const create = <S extends Spot<unknown>>(x: S) =>
+        createTask({ meta, run: { context: { x }, fn: (ctx) => ctx.x } })
+
+      const task = create(literal<number>(42))
+
+      expectTypeOf(task).toEqualTypeOf<Task<number>>()
+    })
+
     it("rejects bare values", () => {
       // @ts-expect-error - bare primitive not allowed
       const task = createTask({ meta, run: { fn: () => null, context: 1 } })
