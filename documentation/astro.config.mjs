@@ -29,6 +29,7 @@ export default defineConfig({
     llmsPlugin(),
     starlight({
       title: "App Compose",
+      routeMiddleware: "./src/route-middleware.ts",
       logo: {
         src: "./src/assets/logo.svg",
         replacesTitle: true,
