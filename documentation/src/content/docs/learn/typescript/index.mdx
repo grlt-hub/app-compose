@@ -1,22 +1,22 @@
 ---
 title: Using TypeScript
-description: Type your App Compose code so TypeScript catches mismatches on supply and read.
+description: Specify the type of value a Spot accepts and let TypeScript infer the rest.
 ---
 
 import Sandbox from "../../../../components/sandbox/index.astro"
-import tagType from "./tag-type.ts?raw"
+import spotType from "./spot-type.ts?raw"
 
-App Compose is written in TypeScript. This page shows how to type your code.
+App Compose is written in TypeScript. Most types are inferred automatically, so you only need to specify them in a few places.
 
-For the full list of exported types, see [reference/types](/reference/types)
+For the full list, see [Exported Types](/reference/types/).
 
-## Typing a Tag
+## Typing a Spot
 
-A Tag holds a typed value. TypeScript then catches mismatches on both ends — supply and read.
+Use `spot<T>()` to specify the type of value a Spot accepts.
 
 <Sandbox
-  anchor="tag-type"
+  anchor="spot-type"
   template="vanilla-ts"
-  code={tagType}
+  code={spotType}
   options={{ layout: "console", showConsoleButton: false, hideOutput: true }}
 />
