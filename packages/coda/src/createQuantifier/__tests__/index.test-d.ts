@@ -1,17 +1,11 @@
-import {
-  createTask,
-  optional,
-  spot,
-  type Spot,
-  type SpotValue,
-  type Task,
-  type TaskResult,
-  type TaskStatus,
-} from "@app-compose/core"
+import { createTask, optional, spot, type Spot, type TaskStatus } from "@app-compose/core"
 import { describe, expectTypeOf, it } from "vitest"
 import { createQuantifier } from "../index"
 
-type TaskValue<T> = { result: TaskResult<T>; status: TaskStatus; error: SpotValue<Task<T>["error"]> }
+type TaskValue<T> =
+  | { status: "done"; result: T; error?: undefined }
+  | { status: "fail"; result?: undefined; error: unknown }
+  | { status: "skip"; result?: undefined; error?: undefined }
 
 const quantifier = createQuantifier("every")
 
@@ -27,12 +21,23 @@ describe("createQuantifier", () => {
   })
 
   describe("predicate state", () => {
-    it("provides TaskValue when list is all tasks", () => {
+    it("narrows task results and errors by status", () => {
       quantifier([login, logout], (s) => {
-        expectTypeOf(s).toEqualTypeOf<TaskValue<Task<{ id: number }>> | TaskValue<Task<{ id: string }>>>()
-        expectTypeOf(s.result).toEqualTypeOf<{ id: number } | { id: string }>()
+        expectTypeOf(s).toEqualTypeOf<TaskValue<{ id: number }> | TaskValue<{ id: string }>>()
+        expectTypeOf(s.result).toEqualTypeOf<{ id: number } | { id: string } | undefined>()
         expectTypeOf(s.status).toEqualTypeOf<TaskStatus>()
         expectTypeOf(s.error).toEqualTypeOf<unknown>()
+
+        if (s.status === "done") {
+          expectTypeOf(s.result).toEqualTypeOf<{ id: number } | { id: string }>()
+          expectTypeOf(s.error).toEqualTypeOf<undefined>()
+        } else if (s.status === "fail") {
+          expectTypeOf(s.result).toEqualTypeOf<undefined>()
+          expectTypeOf(s.error).toEqualTypeOf<unknown>()
+        } else {
+          expectTypeOf(s.result).toEqualTypeOf<undefined>()
+          expectTypeOf(s.error).toEqualTypeOf<undefined>()
+        }
         return true
       })
     })
@@ -46,22 +51,22 @@ describe("createQuantifier", () => {
 
     it("provides union when list mixes tag and task", () => {
       quantifier([userId, login], (s) => {
-        expectTypeOf(s).toEqualTypeOf<number | TaskValue<Task<{ id: number }>>>()
-        return typeof s === "number" ? s > 1 : s.result.id < 5
+        expectTypeOf(s).toEqualTypeOf<number | TaskValue<{ id: number }>>()
+        return typeof s === "number" ? s > 1 : s.status === "done" && s.result.id < 5
       })
     })
 
     it("provides Spot value alongside task", () => {
       quantifier([login, optional(logout.result)], (x) => {
-        expectTypeOf(x).toEqualTypeOf<TaskValue<Task<{ id: number }>> | { id: string } | undefined>()
+        expectTypeOf(x).toEqualTypeOf<TaskValue<{ id: number }> | { id: string } | undefined>()
         if (!x) return false
-        return "result" in x ? x.result.id < 5 : x.id === "2"
+        return "status" in x ? x.status === "done" && x.result.id < 5 : x.id === "2"
       })
     })
 
     it("rejects predicate returning non-boolean", () => {
       // @ts-expect-error - predicate must return boolean
-      quantifier([login, logout], (s) => s.result.id)
+      quantifier([login, logout], (s) => s.status)
     })
   })
 
