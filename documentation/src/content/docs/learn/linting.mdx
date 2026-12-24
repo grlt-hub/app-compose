@@ -157,8 +157,8 @@ await compose().step(login).step(showUser).run()
 
 <hr />
 
-This order matches how a Task reads top-to-bottom: `meta` first, then `run` before the optional `enabled`. Inside both,
-`context` comes before `fn`. The plugin reports when the order differs.
+In `createTask()`, put `meta` first, then `run`, then `enabled` if you use it.
+Inside both `run` and `enabled`, put `context` before `fn`.
 
 ```ts
 // ❌ Wrong
@@ -166,10 +166,10 @@ createTask({
   meta: { name: "alpha" },
   enabled: {
     fn: check,
-    context: { authorized: authorizedTag },
+    context: { authorized },
   },
   run: {
-    context: { timeout: timeoutTag },
+    context: { timeout },
     fn: init,
   },
 })
@@ -178,11 +178,11 @@ createTask({
 createTask({
   meta: { name: "alpha" },
   run: {
-    context: { timeout: timeoutTag },
+    context: { timeout },
     fn: init,
   },
   enabled: {
-    context: { authorized: authorizedTag },
+    context: { authorized },
     fn: check,
   },
 })
@@ -192,23 +192,21 @@ createTask({
 
 ⚠️ This rule warns in the `recommended` config.
 
-🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
+💡 This rule can suggest a fix in your editor. ESLint won't apply it with `--fix`.
 
 <hr />
 
-The expected order is `meta`, `source`, optional `map`, then `target`. The plugin reports when the order differs.
+In `wire()`, put `source` before `target`.
 
 ```ts
 // ❌ Wrong
-createWire({
-  meta: { name: "apiUrl" },
+wire({
   target: apiUrl,
   source: literal("https://api.example.com"),
 })
 
 // ✅ Correct
-createWire({
-  meta: { name: "apiUrl" },
+wire({
   source: literal("https://api.example.com"),
   target: apiUrl,
 })

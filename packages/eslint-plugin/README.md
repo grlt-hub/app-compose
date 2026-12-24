@@ -42,12 +42,13 @@ Or wire the plugin manually:
 
 - ⚠️ — set to `warn` in the `recommended` config
 - ❗ — set to `error` in the `recommended` config
-- 🔧 — auto-fixable
+- 🔧 — auto-fixable with `--fix`
+- 💡 — can suggest a fix in your editor. ESLint won't apply it with `--fix`.
 
-| Name                                                                                      | Description                                       | ⚠️  | ❗  | 🔧  |
+| Name                                                                                      | Description                                       | ⚠️  | ❗  | Fix |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------- | --- | --- | --- |
 | [no-async-shape-callback](https://app-compose.dev/learn/linting/#no-async-shape-callback) | Disallow async callbacks in `shape()`             |     | ❗  |     |
 | [no-coda-debug](https://app-compose.dev/learn/linting/#no-coda-debug)                     | Disallow `debug()` calls from `@app-compose/coda` |     | ❗  |     |
 | [no-scope-get](https://app-compose.dev/learn/linting/#no-scope-get)                       | Disallow `scope.get()` calls                      |     |     |     |
-| [task-options-order](https://app-compose.dev/learn/linting/#task-options-order)           | Enforce options order for `createTask`            | ⚠️  |     | 🔧  |
-| [wire-options-order](https://app-compose.dev/learn/linting/#wire-options-order)           | Enforce options order for `createWire`            | ⚠️  |     | 🔧  |
+| [task-options-order](https://app-compose.dev/learn/linting/#task-options-order)           | Enforce option order in `createTask()`            | ⚠️  |     | 🔧  |
+| [wire-options-order](https://app-compose.dev/learn/linting/#wire-options-order)           | Require `source` before `target` in `wire()`      | ⚠️  |     | 💡  |
