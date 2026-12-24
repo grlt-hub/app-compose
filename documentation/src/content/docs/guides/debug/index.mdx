@@ -35,7 +35,7 @@ When something goes wrong, you want to see inside — without scattering `consol
 
 Add a Task that reads any Tasks, Tags, or Spots via `context` and logs them. Place it between `.step(...)` calls to see state at that point in the chain.
 
-The catch: every `context` read must be wrapped in [`optional`](/reference/optional) — `optional(task.result)`, `optional(tag.value)`, and so on. Without it, the debug Task is skipped along with any source that fails or is skipped — and you get no log.
+The catch: every `context` read must be wrapped in [optional](/reference/optional) — `optional(task.result)`, `optional(tag.value)`, and so on. Without it, the debug Task is skipped along with any source that fails or is skipped — and you get no log.
 
 [debug](/coda/debug) from `@app-compose/coda` handles this wrapping for you. Pass any Tasks, Tags, or Spots; it returns a Task you can `.step(...)`. A lint rule [no-coda-debug](/learn/linting/#no-coda-debug) flags every call so it doesn't reach a commit.
 

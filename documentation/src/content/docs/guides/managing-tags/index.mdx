@@ -76,7 +76,7 @@ The hybrid: one shared Tag, separate Tags for what differs.
 
 ## Deep context types
 
-When a Task's context type is deeply nested, a Tag often carries the whole type minus a few internal fields. Writing that subtype by hand is painful — and it goes stale the moment the source changes. Use `OmitDeep` from [`type-fest`](https://github.com/sindresorhus/type-fest).
+When a Task's context type is deeply nested, a Tag often carries the whole type minus a few internal fields. Writing that subtype by hand is painful — and it goes stale the moment the source changes. Use `OmitDeep` from [type-fest](https://github.com/sindresorhus/type-fest).
 
 ```ts
 import type { OmitDeep } from "type-fest"
