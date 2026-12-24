@@ -22,7 +22,6 @@ export const sidebar = [
       { slug: "guides/guard" },
       { slug: "guides/code-splitting" },
       { slug: "guides/react" },
-      { slug: "guides/vue" },
       { slug: "guides/debug" },
       { slug: "guides/observability" },
       { slug: "guides/graph" },

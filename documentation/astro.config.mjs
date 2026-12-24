@@ -20,7 +20,7 @@ export default defineConfig({
         "monaco-editor/editor",
         "monaco-editor/languages/features/typescript/register",
       ],
-      exclude: ["@nanostores/react", "@nanostores/vue", "nanostores", "vue"],
+      exclude: ["@nanostores/react", "nanostores"],
     },
   },
   site: "https://app-compose.dev",

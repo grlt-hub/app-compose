@@ -8,7 +8,6 @@ import "./monaco"
 
 const useFileLanguage = (template: SandpackPredefinedTemplate, activeFile: string) =>
   useMemo(() => {
-    if (activeFile.endsWith(".vue")) return "html"
     if (activeFile.endsWith(".ts") || activeFile.endsWith(".tsx")) return "typescript"
     if (activeFile.endsWith(".js") || activeFile.endsWith(".jsx")) return "javascript"
     if (activeFile.endsWith(".json")) return "json"

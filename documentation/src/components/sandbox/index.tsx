@@ -63,24 +63,19 @@ const SandpackEditor = ({
 
   const code = sharedCode ?? defaultCode
   const isTests = options?.layout === "tests"
-  const isVue = template === "vue" || template === "vue-ts" || template === "vite-vue" || template === "vite-vue-ts"
-  const vueIsTs = template === "vue-ts" || template === "vite-vue-ts"
-  const vueMainPath = `/src/main.${vueIsTs ? "ts" : "js"}`
   const fileName = isTests
     ? "index.test.js"
-    : isVue
-      ? "/src/App.vue"
-      : template === "react"
-        ? "App.js"
-        : template === "react-ts"
-          ? "App.tsx"
-          : template === "vite-react"
-            ? "App.jsx"
-            : template === "vite-react-ts"
-              ? "App.tsx"
-              : template === "vanilla-ts"
-                ? "index.ts"
-                : "index.js"
+    : template === "react"
+      ? "App.js"
+      : template === "react-ts"
+        ? "App.tsx"
+        : template === "vite-react"
+          ? "App.jsx"
+          : template === "vite-react-ts"
+            ? "App.tsx"
+            : template === "vanilla-ts"
+              ? "index.ts"
+              : "index.js"
 
   const isVite = template === "vite-react" || template === "vite-react-ts"
 
@@ -114,32 +109,15 @@ const SandpackEditor = ({
               hidden: true,
             },
           }),
-          ...(isVue
-            ? {
-                [vueMainPath]: {
-                  code: `
-            import { createApp } from "vue";
-            import App from "./App.vue";
-            import "/sandboxStyle.css";
-            import * as AppCompose from "@app-compose/core";
-            import * as AppCoda from "@app-compose/coda";
-            Object.assign(window, AppCompose, AppCoda);
-            console.clear();
-            createApp(App).mount("#app");
-            `,
-                  hidden: true,
-                },
-              }
-            : {
-                "/entry.js": {
-                  code: isTests
-                    ? `
+          "/entry.js": {
+            code: isTests
+              ? `
             import "./sandboxStyle.css";
             import * as AppCompose from "@app-compose/core";
             import * as AppCoda from "@app-compose/coda";
             Object.assign(window, AppCompose, AppCoda);
             `
-                    : `
+              : `
             import "./sandboxStyle.css";
             import * as AppCompose from "@app-compose/core";
             import * as AppCoda from "@app-compose/coda";
@@ -147,8 +125,7 @@ const SandpackEditor = ({
             console.clear();
             import("./${fileName}").catch(err => console.error(err.message));
             `,
-                },
-              }),
+          },
         }}
         options={{
           initMode: "user-visible",
@@ -158,16 +135,12 @@ const SandpackEditor = ({
           recompileMode: "delayed",
         }}
         customSetup={{
-          entry: isVue ? vueMainPath : "/entry.js",
+          entry: "/entry.js",
           dependencies: {
             ...(isTests && { vitest: "latest" }),
             ...(template === "vite-react" && {
               "nanostores": "1.3.0",
               "@nanostores/react": "1.1.0",
-            }),
-            ...(template === "vite-vue" && {
-              "nanostores": "1.3.0",
-              "@nanostores/vue": "1.1.0",
             }),
           },
         }}
