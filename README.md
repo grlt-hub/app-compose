@@ -51,9 +51,11 @@ const greeting = createTask({
   },
 })
 
-const link = wire({ source: user.result.name, target: name })
+const wiring = wire({ source: user.result.name, target: name })
 
-await compose().step(user).step(greeting).link(link).run() // Hello, World!
+const definition = compose().step(user).link(wiring).step(greeting)
+
+await definition.run() // Hello, World!
 ```
 
 ## Get started
