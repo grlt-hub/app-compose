@@ -1,12 +1,12 @@
 ---
-title: Testing your configuration
-description: Use .guard() to check your configuration without running any Tasks.
+title: Testing your composition
+description: Use .guard() to check your composition without running any Tasks.
 ---
 
 import Sandbox from "../../../../components/sandbox/index.astro"
 import example from "./example.js?raw"
 
-`.guard()` checks your configuration without running any Tasks. It throws on the first problem it finds.
+`.guard()` checks your composition without running any Tasks. It throws on the first problem it finds.
 
 - The same Task appears more than once.
 - Multiple Wires supply the same Spot.
@@ -18,7 +18,7 @@ import example from "./example.js?raw"
 
 App Compose identifies Tasks and Spots by instance. Two Tasks or Spots can share a name.
 
-`.run()` performs the same checks before execution. It warns about unused Wire targets and rejects its promise for all other configuration errors.
+`.run()` performs the same checks before execution. It warns about unused Wire targets and rejects its promise if any other check fails.
 
 ## Optional values
 

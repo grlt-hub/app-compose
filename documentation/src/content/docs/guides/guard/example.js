@@ -34,7 +34,7 @@ const definition = compose()
   // Comment out to leave apiUrl without a source.
   .link(wiring)
 
-describe("app configuration", () => {
+describe("app composition", () => {
   it("is valid", () => {
     expect(() => definition.guard()).not.toThrow()
   })
