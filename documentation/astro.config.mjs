@@ -28,7 +28,7 @@ export default defineConfig({
     react(),
     llmsPlugin(),
     starlight({
-      title: "App-Compose",
+      title: "App Compose",
       logo: {
         src: "./src/assets/logo.svg",
         replacesTitle: true,

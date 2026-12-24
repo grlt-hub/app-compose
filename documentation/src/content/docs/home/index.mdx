@@ -1,10 +1,10 @@
 ---
-title: App-Compose
+title: App Compose
 description: Build front-end applications from isolated tasks with explicit dependencies and predictable execution order—without containers, decorators, or framework-specific APIs.
 template: splash
 head:
   - tag: title
-    content: App-Compose — Lightweight IoC for the front-end
+    content: App Compose — Lightweight IoC for the front-end
   - tag: meta
     attrs:
       property: og:type
@@ -14,7 +14,7 @@ hero:
   tagline: 'Compose apps you can <span class="hl-control">control</span> and <span class="hl-trust">trust</span>'
   image:
     file: ../../../assets/hero.svg
-    alt: app-compose
+    alt: App Compose
   actions:
     - text: Learn
       link: /learn/quick-start/
@@ -35,7 +35,7 @@ import example from "./example.ts?raw"
 
 <div class="lead">
   Features, services, and modules often know about each other directly. That makes them hard to test, reuse, and
-  maintain. With App-Compose, each part declares what it needs, and you supply it — so you stay in control as your app
+  maintain. With App Compose, each part declares what it needs, and you supply it — so you stay in control as your app
   grows.
 </div>
 
@@ -43,35 +43,34 @@ import example from "./example.ts?raw"
 
 <CardGrid>
   <Card title="Simplicity" icon="puzzle">
-    A small API with zero dependencies: lightweight, no containers, providers, or decorators. Framework-agnostic.
+    A small API with zero dependencies. Works with any framework, without containers, providers, or decorators.
   </Card>
   <Card title="Clarity" icon="sun">
     No magic, no globals. Context moves through clear, typed wiring. Your app runs exactly as you composed it.
   </Card>
   <Card title="Reusability" icon="random">
-    Same code, different context per compose. Reuse across apps, tests, and environments — no copy-paste.
+    Reuse the same tasks across apps, tests, and environments. Just provide a different context.
   </Card>
   <Card title="Testability" icon="approve-check-circle">
     Validate your composition in tests. Missing context, duplicates, and unused wires fail in CI — not at startup.
   </Card>
   <Card title="Observability" icon="magnifier">
-    Inspect your app as plain JSON — log it, render it, diff it across environments. Hook into start, complete, and fail
-    events for timing, logs, or traces.
+    Inspect your app as plain JSON — log it, render it, diff it across environments. Use observers to time, log, or
+    trace each step.
   </Card>
 </CardGrid>
 
 ## Adopt it gradually
 
 <div class="lead">
-  If you want to use App-Compose for a part of your existing app, you don't have to rewrite the rest. Add it to your
-  stack, and bring in more when you're ready.
+  Start with a single feature in your existing app. Bring in more when you're ready. No rewrite needed.
 </div>
 
 ## See it run
 
 <div class="lead">
-  A minimal example built on the three key pieces: Task, Tag, and Wire (how they connect).
-  <br /> Two features share data without knowing about each other.
+  Two features share data without knowing about each other.
+  <br /> See how Task, Spot, and Wire work together to make this possible.
 </div>
 
 <Sandbox

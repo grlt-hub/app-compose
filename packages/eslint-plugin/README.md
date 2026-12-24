@@ -1,12 +1,12 @@
 # @app-compose/eslint-plugin
 
-ESLint plugin that enforces [App-Compose](https://app-compose.dev) conventions in TypeScript code.
+ESLint plugin that enforces [App Compose](https://app-compose.dev) conventions in TypeScript code.
 
 [![npm version](https://img.shields.io/npm/v/%40app-compose%2Feslint-plugin?color=orange)](https://www.npmjs.com/package/@app-compose/eslint-plugin)
 ![npm license](https://img.shields.io/npm/l/%40app-compose%2Feslint-plugin?color=blue)
 [![npm provenance](https://img.shields.io/badge/provenance-yes-brightgreen?logo=npm)](https://www.npmjs.com/package/@app-compose/eslint-plugin)
 
-[Docs](https://app-compose.dev/learn/linting/) | [App-Compose](https://app-compose.dev)
+[Docs](https://app-compose.dev/learn/linting/) | [App Compose](https://app-compose.dev)
 
 ## Installation
 

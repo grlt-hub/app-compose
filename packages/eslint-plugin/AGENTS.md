@@ -10,7 +10,7 @@ This file extends the repository-level `AGENTS.md` for `@app-compose/eslint-plug
 - Type-aware rules use `ESLintUtils.getParserServices(context)` and keep the checker surface minimal. Checks against built-in types (e.g. Promise) go through `@typescript-eslint/type-utils`.
 - Tests use `RuleTester` from `@typescript-eslint/rule-tester` with `projectService.allowDefaultProject`; code samples are written with the `ts` template tag from `@/shared/tag`.
 - A new rule must be registered in both `src/index.ts` (`rules`) and `src/ruleset.ts` (`recommended`).
-- Rule messages are user-facing documentation copy: use plain English and documentation vocabulary, and call the library "App-Compose". Keep rule behavior and user-facing wording aligned with `documentation/src/content/docs/learn/linting.mdx`.
+- Rule messages are user-facing documentation copy: use plain English and documentation vocabulary, and call the library "App Compose". Keep rule behavior and user-facing wording aligned with `documentation/src/content/docs/learn/linting.mdx`.
 - Rule modules and the plugin entry use default exports.
 
 ## Verification

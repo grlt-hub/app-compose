@@ -17,7 +17,7 @@ export const GET: APIRoute = async ({ site }) => {
   const docs = await getCollection("docs")
   const bySlug = new Map(docs.map((doc) => [doc.id, doc]))
   const sections = [
-    "# App-Compose",
+    "# App Compose",
     "> App Compose helps you build front-end applications from isolated tasks with explicit context and predictable execution order—without containers, decorators, or framework-specific APIs.",
     "Start with Quick Start to learn the API. Use Guides for specific patterns, Reference for API details, and Coda for helper utilities. Follow the links relevant to your task.",
   ]

@@ -1,6 +1,6 @@
 # @app-compose/coda
 
-Helper utilities for [App-Compose](https://app-compose.dev). Named helpers for Task and Wire patterns you'd otherwise spell out by hand.
+Helper utilities for [App Compose](https://app-compose.dev). Named helpers for Task and Wire patterns you'd otherwise spell out by hand.
 
 [![npm version](https://img.shields.io/npm/v/%40app-compose%2Fcoda?color=orange)](https://www.npmjs.com/package/@app-compose/coda)
 ![npm license](https://img.shields.io/npm/l/%40app-compose%2Fcoda?color=blue)
@@ -9,7 +9,7 @@ Helper utilities for [App-Compose](https://app-compose.dev). Named helpers for T
 [![npm provenance](https://img.shields.io/badge/provenance-yes-brightgreen?logo=npm)](https://www.npmjs.com/package/@app-compose/coda)
 [![llms.txt](https://img.shields.io/badge/llms.txt-ready-blue)](https://app-compose.dev/llms.txt)
 
-[Docs](https://app-compose.dev/coda) | [App-Compose](https://app-compose.dev)
+[Docs](https://app-compose.dev/coda) | [App Compose](https://app-compose.dev)
 
 ## Installation
 

@@ -1,6 +1,6 @@
 ---
 title: Quick Start
-description: Walk through App-Compose in five steps — create a Task, run it, pass data, disable it, handle failures.
+description: Walk through App Compose in five steps — create a Task, run it, pass data, disable it, handle failures.
 ---
 
 import { Aside, Code } from "@astrojs/starlight/components"
@@ -11,7 +11,7 @@ import disable from "./how-to-disable.ts?raw"
 import taskToTask from "./task-to-task.ts?raw"
 import whenFailOrSkip from "./when-fail-or-skip.ts?raw"
 
-App-Compose is built on the three key pieces: _Task_, _Tag_, and _Wire_. A Task does the work. A Tag holds a value. A Wire supplies it.
+App Compose is built on the three key pieces: _Task_, _Tag_, and _Wire_. A Task does the work. A Tag holds a value. A Wire supplies it.
 
 No magic, no copy-paste, no surprises at startup — everything else flows from these three. Five short steps follow.
 
@@ -117,7 +117,7 @@ Have a look at the result:
   options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 65 }}
 />
 
-For values you already know upfront — a primitive or object — wrap them in `literal`. That tells App-Compose the value is data, not a reference to another Task or Tag.
+For values you already know upfront — a primitive or object — wrap them in `literal`. That tells App Compose the value is data, not a reference to another Task or Tag.
 
 ```ts
 import { literal } from "@app-compose/core"
@@ -128,7 +128,7 @@ import { literal } from "@app-compose/core"
 The path is the same — only the source changes.
 
 <Aside type="caution">
-Keep `createWire` and Tasks in separate `.step()` calls. If they share a Step, App-Compose throws an error.
+Keep `createWire` and Tasks in separate `.step()` calls. If they share a Step, App Compose throws an error.
 
 ```ts
 // ❌ Wrong
@@ -157,7 +157,7 @@ One Task reads another's result directly — no Tag, no Wire. The two are now co
 />
 
 <Aside type="caution">
-Coupled Tasks need separate `.step()` calls. In `.step([logIn, fetchUser])` they run in parallel — `fetchUser` tries to read `logIn`'s result before it exists. App-Compose throws an error.
+Coupled Tasks need separate `.step()` calls. In `.step([logIn, fetchUser])` they run in parallel — `fetchUser` tries to read `logIn`'s result before it exists. App Compose throws an error.
 
 ```ts
 // ❌ Wrong

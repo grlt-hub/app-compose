@@ -1,5 +1,5 @@
 abstract class AppComposeError extends Error {
-  static readonly TAG = "[app-compose]"
+  static readonly TAG = "[App Compose]"
 
   constructor(message: string) {
     super(`${AppComposeError.TAG} ${message}`)

@@ -26,12 +26,12 @@ App Compose helps you build front-end applications from isolated tasks with expl
 
 ## Adopt it gradually
 
-If you want to use App-Compose for a part of your existing app, you don't have to rewrite the rest. Add it to your stack, and bring in more when you're ready.
+If you want to use App Compose for a part of your existing app, you don't have to rewrite the rest. Add it to your stack, and bring in more when you're ready.
 
 ## See it run
 
-A minimal example built on the three key pieces: Task, Spot, and Wire (how they connect).
 Two features share data without knowing about each other.
+See how Task, Spot, and Wire work together to make this possible.
 
 ```ts
 import { compose, createTask, spot, wire } from "@app-compose/core"

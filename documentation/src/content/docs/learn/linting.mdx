@@ -1,11 +1,11 @@
 ---
 title: Linting
-description: Enforce App-Compose conventions with the ESLint plugin.
+description: Enforce App Compose conventions with the ESLint plugin.
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components"
 
-An ESLint plugin enforces App-Compose conventions in TypeScript code. It requires ESLint 9+.
+An ESLint plugin enforces App Compose conventions in TypeScript code. It requires ESLint 9+.
 
 ## Installation
 
@@ -78,7 +78,7 @@ You can also configure it manually.
 
 <hr />
 
-In a `shape()` callback, async work runs outside the chain, and App-Compose cannot order it. The plugin reports
+In a `shape()` callback, async work runs outside the chain, and App Compose cannot order it. The plugin reports
 every callback that returns a `Promise`.
 
 ```ts
@@ -129,7 +129,7 @@ composition.
 `scope.get()` can lead to imperative work outside the composition: surrounding code reads a value and decides what
 runs next. Put the work in a Task and pass the values it needs through the Task's `context`.
 
-The plugin reports every call to `scope.get()` on the App-Compose `Scope` type, including values returned by `run()`
+The plugin reports every call to `scope.get()` on the App Compose `Scope` type, including values returned by `run()`
 and values received by observers. Other objects with a method named `get` are not reported.
 
 ```ts
