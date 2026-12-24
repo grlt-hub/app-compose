@@ -1,17 +1,11 @@
-import {
-  is,
-  optional,
-  shape,
-  type Spot,
-  type SpotValue,
-  type Task,
-  type TaskResult,
-  type TaskStatus,
-} from "@app-compose/core"
+import { is, optional, shape, type Spot, type Task, type TaskStatus } from "@app-compose/core"
 
-type TaskValue<T> = { result: TaskResult<T>; status: TaskStatus; error: SpotValue<Task<T>["error"]> }
+type TaskValue<T> =
+  | { status: "done"; result: T; error?: undefined }
+  | { status: "fail"; result?: undefined; error: unknown }
+  | { status: "skip"; result?: undefined; error?: undefined }
 
-type ItemValue<T> = T extends Task<unknown> ? TaskValue<T> : T extends Spot<infer V> ? V : never
+type ItemValue<T> = T extends Task<infer R> ? TaskValue<R> : T extends Spot<infer V> ? V : never
 
 type Quantifier<R> = {
   <const List extends readonly (Task<unknown> | Spot<unknown>)[]>(
@@ -28,7 +22,7 @@ const createQuantifier = (mode: "some" | "every"): Quantifier<Spot<boolean>> => 
   const quantifier: Quantifier<Spot<boolean>> = (list, predicate) =>
     shape(
       list.map((item) =>
-        is.task(item) ? { result: item.result, status: item.status, error: optional(item.error) } : item,
+        is.task(item) ? { result: optional(item.result), status: item.status, error: optional(item.error) } : item,
       ),
       (values) => values[mode](predicate as (v: any) => boolean),
     )

@@ -9,7 +9,7 @@ describe("when.every", () => {
     const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
     const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 2 }) } })
 
-    const result = when.every([login, logout], (s) => s.result.id < 5)
+    const result = when.every([login, logout], (s) => s.status === "done" && s.result.id < 5)
 
     const scope = await compose().step(login).step(logout).run()
 
@@ -20,7 +20,7 @@ describe("when.every", () => {
     const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
     const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 99 }) } })
 
-    const result = when.every([login, logout], (s) => s.result.id < 5)
+    const result = when.every([login, logout], (s) => s.status === "done" && s.result.id < 5)
 
     const scope = await compose().step(login).step(logout).run()
 
@@ -59,7 +59,9 @@ describe("when.every", () => {
     const userId = spot<number>("userId")
     const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 7 }) } })
 
-    const result = when.every([userId, login], (s) => (typeof s === "number" ? s > 0 : s.result.id < 10))
+    const result = when.every([userId, login], (s) =>
+      typeof s === "number" ? s > 0 : s.status === "done" && s.result.id < 10,
+    )
 
     const scope = await compose()
       .link(wire({ source: literal(42), target: userId }))
@@ -75,7 +77,7 @@ describe("when.every", () => {
 
     const result = when.every([login, optional(logout.result)], (x) => {
       if (!x) return false
-      return "result" in x ? x.result.id < 5 : x.id < 5
+      return "status" in x ? x.status === "done" && x.result.id < 5 : x.id < 5
     })
 
     const scope = await compose().step(login).step(logout).run()

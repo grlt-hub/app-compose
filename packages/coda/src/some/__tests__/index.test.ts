@@ -9,7 +9,7 @@ describe("some", () => {
     const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
     const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 99 }) } })
 
-    const result = some([login, logout], (s) => s.result.id < 5)
+    const result = some([login, logout], (s) => s.status === "done" && s.result.id < 5)
 
     const scope = await compose().step(login).step(logout).run()
 
@@ -20,11 +20,32 @@ describe("some", () => {
     const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 10 }) } })
     const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 99 }) } })
 
-    const result = some([login, logout], (s) => s.result.id < 5)
+    const result = some([login, logout], (s) => s.status === "done" && s.result.id < 5)
 
     const scope = await compose().step(login).step(logout).run()
 
     expect(scope.get(result)).toBe(false)
+  })
+
+  it("passes a failed task to the predicate without a result", async () => {
+    const error = new Error("boom")
+    const broken = createTask({ meta: { name: "broken" }, run: { fn: () => Promise.reject(error) } })
+
+    const result = some([broken], (s) => s.status === "fail" && s.result === undefined && s.error === error)
+
+    const scope = await compose().step(broken).run()
+
+    expect(scope.get(result)).toBe(true)
+  })
+
+  it("passes a skipped task to the predicate without a result", async () => {
+    const skipped = createTask({ meta: { name: "skipped" }, run: { fn: () => 1 }, enabled: { fn: () => false } })
+
+    const result = some([skipped], (s) => s.status === "skip" && s.result === undefined && s.error === undefined)
+
+    const scope = await compose().step(skipped).run()
+
+    expect(scope.get(result)).toBe(true)
   })
 
   it("returns true when predicate holds for at least one tag", async () => {
@@ -59,7 +80,9 @@ describe("some", () => {
     const userId = spot<number>("userId")
     const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 7 }) } })
 
-    const result = some([userId, login], (s) => (typeof s === "number" ? s > 0 : s.result.id < 10))
+    const result = some([userId, login], (s) =>
+      typeof s === "number" ? s > 0 : s.status === "done" && s.result.id < 10,
+    )
 
     const scope = await compose()
       .link(wire({ source: literal(-1), target: userId }))
@@ -75,7 +98,7 @@ describe("some", () => {
 
     const result = some([login, optional(logout.result)], (x) => {
       if (!x) return false
-      return "result" in x ? x.result.id < 5 : x.id < 5
+      return "status" in x ? x.status === "done" && x.result.id < 5 : x.id < 5
     })
 
     const scope = await compose().step(login).step(logout).run()
