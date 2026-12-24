@@ -3,6 +3,26 @@ title: Overview
 description: A collection of reusable helpers for App Compose.
 ---
 
+import { CardGrid, LinkCard } from "@astrojs/starlight/components"
+
 Coda is a collection of reusable helpers for App Compose.
+
+<CardGrid>
+  <LinkCard title="debug" href="/coda/debug/" description="Log Task states and Spot values." />
+  <LinkCard title="defaultTo" href="/coda/default-to/" description="Use a fallback for null or undefined." />
+  <LinkCard title="every" href="/coda/every/" description="Check if all items meet a condition." />
+  <LinkCard title="not" href="/coda/not/" description="Apply logical NOT to a Spot’s value." />
+  <LinkCard
+    title="optionalOr"
+    href="/coda/optional-or/"
+    description="Use a fallback for null, undefined, or a missing source."
+  />
+  <LinkCard title="some" href="/coda/some/" description="Check if any item meets a condition." />
+  <LinkCard
+    title="when"
+    href="/coda/when/"
+    description="Build conditions for <code>enabled</code> and <code>run</code>."
+  />
+</CardGrid>
 
 Have an idea for a helper? [Tell us](/community/) or send a PR.
