@@ -1,15 +1,20 @@
 ---
 title: literal
-description: Wraps a known value (primitive or object) so a Wire or Task can use it as a source.
-tableOfContents: false
+description: Wraps a value in a Spot.
 ---
 
-Wraps a value as data — not a reference to a Task or Tag.
-
-`literal<const T>(value)` — Returns a `Spot<T>`. Use for values you already know upfront — a primitive or object
+`literal` wraps a value in a Spot.
 
 ```ts
 literal(42)
 literal("https://api.example.com")
 literal({ retries: 3, timeout: 1000 })
 ```
+
+## Arguments
+
+- `value: T` — the value to wrap.
+
+## Returns
+
+`Spot<T>` — a Spot that provides the given value.

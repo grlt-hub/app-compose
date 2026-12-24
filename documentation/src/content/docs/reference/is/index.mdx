@@ -1,17 +1,20 @@
 ---
 title: is
-description: Runtime checks for App Compose units.
-tableOfContents: false
+description: Runtime checks for Spots, Tasks, and Wires.
 ---
 
-import Sandbox from "../../../../components/sandbox/index.astro"
-import example from "./example.js?raw"
+`is` provides runtime checks for App Compose values. Each method also acts as a TypeScript type guard.
 
-Runtime checks for App Compose units.
+```ts
+is.spot(user.result) // true
+is.task(user) // true
+is.wire(wiring) // true
+```
 
-- `is.tag` — Predicate for values returned by `tag(...)`
-- `is.task` — Predicate for values returned by `createTask(...)`
-- `is.wire` — Predicate for values returned by `createWire(...)`
-- `is.runnable` — Predicate for any value returned by `createTask(...)` or `createWire(...)`
+## Arguments
 
-<Sandbox anchor="example" template="vanilla" code={example} options={{ layout: "tests" }} />
+- `value: unknown` — the value to check.
+
+## Returns
+
+`boolean` — `true` if the value matches the specified type, `false` otherwise.
