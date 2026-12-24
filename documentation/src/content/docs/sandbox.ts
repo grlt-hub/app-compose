@@ -20,4 +20,4 @@ const wiring = wire({ source: user.result.name, target: whoToGreet })
 
 const definition = compose().meta({ name: "greeter" }).step(user).step(greeting).link(wiring)
 
-await definition.run()
+definition.run()
