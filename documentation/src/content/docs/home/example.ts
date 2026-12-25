@@ -21,6 +21,6 @@ const user = createTask({
 // filled by the user task
 const wiring = wire({ source: user.result.name, target: whoToGreet })
 
-const definition = compose().step(user).step(greeting).link(wiring)
+const app = compose().step(user).step(greeting).link(wiring)
 
-definition.run()
+app.run()
