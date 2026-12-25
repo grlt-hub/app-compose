@@ -1,31 +1,31 @@
 import { debug } from "@app-compose/coda"
-import { compose, createTask, createWire, tag } from "@app-compose/core"
+import { compose, createTask, spot, wire } from "@app-compose/core"
 
-const userId = tag<number>("userId")
+const userId = spot<number>("userId")
 
 const fetchUser = createTask({
   meta: { name: "fetch-user" },
   run: { fn: () => ({ id: 1 }) },
+  // enabled: { fn: () => false },
 })
 
 const loadCart = createTask({
   meta: { name: "load-cart" },
   run: {
+    context: userId,
     fn: () => {
       throw new Error("cart service is down")
     },
   },
 })
 
-compose()
+const wiring = wire({ source: fetchUser.result.id, target: userId })
+
+const definition = compose()
   .step(fetchUser)
-  .step(createWire({ meta: { name: "wire-userId" }, source: fetchUser.result.id, target: userId }))
-  // after fetchUser + wire
   .step(debug(fetchUser, userId))
   .step(loadCart)
-  // after loadCart
   .step(debug(loadCart))
-  .run()
+  .link(wiring)
 
-console.warn("This sandbox flattens grouped logs.")
-console.warn("In your DevTools console, debug() output is nested and collapsible.")
+definition.run()
