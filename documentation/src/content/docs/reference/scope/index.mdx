@@ -1,0 +1,54 @@
+---
+title: Scope
+description: Read Spot values during or after a single run of a composition.
+---
+
+A Scope lets you read Spot values from a single run of a composition.
+
+```ts
+import { compose, createTask, shape } from "@app-compose/core"
+
+const user = createTask({
+  meta: { name: "user" },
+  run: { fn: () => ({ name: "John" }) },
+})
+
+const definition = compose().step(user)
+
+const scope = await definition.run()
+
+scope.get(user.status) // "done"
+scope.get(user.result) // { name: "John" }
+scope.get(user.result.name) // "John"
+scope.get(user.error) // undefined
+```
+
+## Lifetime
+
+Each run has its own Scope, even when two runs of the same composition overlap.
+All [observers](/reference/observe/) in a run receive the same Scope through `event.scope`, including observers on nested compositions.
+When the run finishes, [run](/reference/compose/#run) resolves to that same Scope.
+
+A Scope reflects the current state of the run. If you need a value at the time of an event, read it inside the observer.
+
+## scope.get
+
+```ts
+type Scope = {
+  get: <T>(spot: Spot<T>) => T | undefined
+}
+```
+
+`scope.get(spot)` accepts any Spot and returns its current value, or `undefined` if the value is unavailable.
+
+A Task can also return `undefined` successfully. If `scope.get(task.result)` returns `undefined`, check the [Task status](/reference/create-task/#task-status) to tell whether the Task succeeded.
+
+You can read a Spot even if no Task used it. For example, you can create a [shape](/reference/shape/) after the run and read it immediately.
+
+```ts
+const upperName = shape(user.result.name, (name) => name.toUpperCase())
+
+scope.get(upperName) // "JOHN"
+```
+
+`scope.get()` reuses values the composition has already computed. It doesn’t cache values it computes itself, so repeated reads can call the `shape` callback again.

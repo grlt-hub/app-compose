@@ -60,7 +60,7 @@ type ComposeEvent =
 - `event.type` identifies a sequence (`"seq"`), a concurrent group (`"con"`), or a Task (`"run"`).
 - `event.phase` is `"enter"` when App Compose enters the node and `"exit"` when it leaves.
 - `event.node` is the same object on `"enter"` and `"exit"`. Use it to match the two events within a run.
-- `event.scope` is the Scope shared by all events in this run. Each call to `.run()` creates a new Scope, so you can use it to tell overlapping runs apart.
+- `event.scope` is the [Scope](/reference/scope/) shared by all events in this run. Use it to tell overlapping runs apart.
 
 For a Task, `"enter"` comes before App Compose checks `enabled`. App Compose emits `"exit"` even if the Task fails or is skipped.
 For a group, `"enter"` comes before the first child starts and `"exit"` comes after all children finish.
@@ -94,23 +94,10 @@ For `"run"` nodes, use `node.runnable.meta.name`. Wires have no nodes and emit n
 
 ## Scope
 
-```ts
-type Scope = {
-  get: <T>(spot: Spot<T>) => T | undefined
-}
-```
-
-`event.scope.get(spot)` reads the Spot’s current value and returns `undefined` if the value is unavailable.
-The Scope reflects the current state of the run, so a later read can return a different value.
+Use [scope.get](/reference/scope/#scopeget) to read a Spot’s value when the observer runs.
 
 On `"enter"`, the current Task’s status, result, and error are unavailable.
-On `"exit"`, call `event.scope.get(task.status)` to check the outcome.
-
-- `"done"` — `task.result` is available.
-- `"fail"` — `task.error` is available.
-- `"skip"` — both `task.result` and `task.error` are unavailable.
-
-See [Observing your composition](/guides/observability/) for an example that logs Task failures.
+On `"exit"`, call `event.scope.get(task.status)` to check the [Task status](/reference/create-task/#task-status).
 
 ## Path
 

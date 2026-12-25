@@ -115,25 +115,20 @@ compose()
 
 ## run
 
-Executes the chain.
-
-- `.run()` — Returns `Promise<Scope>`
-- `scope.get(spot)` — Returns the resolved value of `spot`, or `undefined`
+`.run()` executes the composition and returns a `Promise<Scope>`.
+Use the [Scope](/reference/scope/) to read Spot values after the run.
 
 ```ts
-const scope = await compose()
-  .step(loadUser)
-  .step(createWire({ meta: { name: "userId" }, source: loadUser.result.id, target: userId }))
-  .run()
+const definition = compose().step(loadUser)
 
-scope.get(loadUser.result) // { id, name }
+const scope = await definition.run()
+
 scope.get(loadUser.status) // "done"
-scope.get(userId.value) // the id
+scope.get(loadUser.result.id) // the user ID
 ```
 
-Before execution, `.run()` runs the guard. Duplicate Tasks or Wires and missing context throw; unused Wires log a warning via `console.warn`. Use `.guard()` for a strict variant where unused Wires also throw.
-
-`.get` returns `undefined` when the Spot has no value — a Task's `result` after it failed or was skipped, or a Tag that no Wire has supplied.
+Before execution, `.run()` checks the configuration. It warns about unused Wire targets and rejects its promise if any other check fails.
+Use [guard](#guard) to treat unused Wire targets as errors.
 
 ## step
 

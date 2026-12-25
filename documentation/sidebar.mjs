@@ -38,6 +38,7 @@ export const sidebar = [
       { slug: "reference/literal" },
       { slug: "reference/observe" },
       { slug: "reference/optional" },
+      { slug: "reference/scope", label: "scope" },
       { slug: "reference/shape" },
       { slug: "reference/tag" },
       { slug: "reference/wire" },
