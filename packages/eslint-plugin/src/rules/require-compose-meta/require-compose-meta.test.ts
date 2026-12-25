@@ -28,6 +28,20 @@ ruleTester.run("require-compose-meta", rule, {
       `,
     },
     {
+      name: "meta before link",
+      code: ts`
+        import { compose } from "@app-compose/core"
+        compose().meta({ name: "app" }).step(user).link(wiring)
+      `,
+    },
+    {
+      name: "meta after link",
+      code: ts`
+        import { compose } from "@app-compose/core"
+        compose().step(user).link(wiring).meta({ name: "app" })
+      `,
+    },
+    {
       name: "each nested chain calls meta in any position",
       code: ts`
         import { compose as build } from "@app-compose/core"
@@ -61,6 +75,14 @@ ruleTester.run("require-compose-meta", rule, {
     },
   ],
   invalid: [
+    {
+      name: "link without meta",
+      code: ts`
+        import { compose } from "@app-compose/core"
+        compose().step(user).link(wiring)
+      `,
+      errors: [{ messageId: "missingMeta", line: 2, column: 1, endColumn: 10 }],
+    },
     {
       name: "outer meta does not cover a nested concurrent composition",
       code: ts`
