@@ -36,7 +36,9 @@ The type returned by `compose()`.
 
 ## Spot&lt;T&gt;
 
-The type of a value source — created by `literal`, `optional`, `shape`, or exposed as `task.result`, `task.status`, `task.error`, and `tag.value`. `T` is the value type.
+The type of a Spot that provides a value of type `T`.
+You can create Spots with [spot](/reference/spot/), [literal](/reference/literal/), [optional](/reference/optional/), or [shape](/reference/shape/).
+Each Task also exposes `task.result`, `task.status`, and `task.error` as Spots.
 
 ## SpotValue&lt;T&gt;
 

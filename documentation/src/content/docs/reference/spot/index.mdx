@@ -1,0 +1,63 @@
+---
+title: spot
+description: Creates a writable Spot that a Wire can supply with a value.
+---
+
+`spot` creates a writable Spot. Use it as the target of a [Wire](/reference/wire/) and read it directly in a Task’s context.
+
+```ts
+const userId = spot<number>("userId")
+const apiUrl = spot<string>("apiUrl")
+```
+
+## Arguments
+
+In `spot<T>(name)`, `T` is the type of value the Spot accepts. It defaults to `never`.
+
+- `name: string` — the name App Compose uses in error messages.
+
+## Returns
+
+A writable Spot. Each call creates a distinct Spot, even if you use the same name.
+
+You can use the Spot in `run.context`, `enabled.context`, or as the source or target of a Wire.
+
+## Reading fields
+
+You can read record fields as Spots, including nested fields.
+
+```ts
+type User = {
+  id: number
+  profile: { name: string }
+}
+
+const user = spot<User>("user")
+
+user.id // Spot<number>
+user.profile.name // Spot<string>
+```
+
+You can use either field as a Wire source. Only `user` can be a Wire target.
+
+## spot.describe
+
+`spot.describe(spot)` accepts any Spot and returns its display name as a `string`, or `undefined` if it has no display name.
+For a Task’s result, status, or error, the display name includes `task.meta.name`.
+
+```ts
+const profile = spot<{ name: string }>("profile")
+
+const greeting = createTask({
+  meta: { name: "greeting" },
+  run: { fn: () => "Hello" },
+})
+
+spot.describe(profile) // "Spot(profile)"
+spot.describe(profile.name) // undefined
+spot.describe(greeting.result) // "Task(greeting).result"
+spot.describe(greeting.status) // "Task(greeting).status"
+spot.describe(greeting.error) // "Task(greeting).error"
+```
+
+Fields and Spots created by [literal](/reference/literal/), [optional](/reference/optional/), or [shape](/reference/shape/) have no display name.

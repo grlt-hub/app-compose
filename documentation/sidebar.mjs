@@ -40,7 +40,7 @@ export const sidebar = [
       { slug: "reference/optional" },
       { slug: "reference/scope", label: "scope" },
       { slug: "reference/shape" },
-      { slug: "reference/tag" },
+      { slug: "reference/spot" },
       { slug: "reference/wire" },
       { slug: "reference/types" },
     ],

@@ -43,7 +43,7 @@ wire({
 `wire(config)` requires both `source` and `target`.
 
 - `config.source` — a Spot, a record of Spots, or an array of Spots.
-- `config.target` — a writable Spot created with `spot()`, a record of writable Spots, or an array of writable Spots.
+- `config.target` — a writable Spot created with [spot](/reference/spot/), a record of writable Spots, or an array of writable Spots.
 
 Records and arrays can be nested. Each source value must be compatible with the type of its target.
 
@@ -67,4 +67,4 @@ const definition = compose().step(user).step(logUserId).link(wiring)
 - Records match by key. Only the fields listed in the target are used.
 - Arrays match by position. If both `source` and `target` are arrays, they must have the same length.
 - Each writable Spot can appear only once in the target of a Wire.
-- Read-only Spots, including fields such as `user.result.id` and views created with `spot.readonly()`, cannot be targets.
+- Read-only Spots, including fields such as `user.result.id`, cannot be targets.
