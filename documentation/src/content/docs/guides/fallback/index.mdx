@@ -1,16 +1,18 @@
 ---
 title: Fallback on critical failures
-description: Run a backup path when a critical Task fails — by watching its status.
+description: Use a Task’s status to run a fallback when the Task fails or is skipped.
 ---
 
 import Sandbox from "../../../../components/sandbox/index.astro"
 import example from "./example.ts?raw"
 
-A _fallback Task_ runs as a backup when a critical Task fails or is skipped. Its `enabled` reads any value that signals that — typically the critical Task's `.status`, but a `.result` or a tag works just as well.
+A Task’s `status` is available even when the Task fails or is skipped.
+Use it in `enabled` to run a fallback in either case.
 
-In the example, `dashboard` is the critical Task — it reads `auth.result`. If `auth` fails, `dashboard` is skipped. If `dashboard` itself fails, the result is the same: `dashboard.status` is not `"done"`, so `fallback` runs. Reading `.status` instead of `.result` is what keeps `fallback` enabled — status is always available, even after a skip.
+In this example, `dashboard` requires `auth.result`. If `auth` fails, App Compose skips `dashboard`.
+The `fallback` Task runs when `dashboard.status` is `"fail"` or `"skip"`.
 
-Uncomment the `throw` to see it:
+Uncomment the `throw` in `auth` to see the fallback run.
 
 <Sandbox
   anchor="example"
@@ -19,4 +21,13 @@ Uncomment the `throw` to see it:
   options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 80 }}
 />
 
-For shorter `enabled` blocks, [when](/coda/when) from `@app-compose/coda` returns the `{ context, fn: Boolean }` pair in a single call.
+To check several Tasks, use [when](/coda/when/) from `@app-compose/coda`.
+Here, the fallback runs if either Task fails or is skipped.
+
+```ts
+createTask({
+  meta: { name: "fallback" },
+  run: { fn: () => console.log("fallback shown") },
+  enabled: when.not.every.status([dashboard, navigation], "done"),
+})
+```
