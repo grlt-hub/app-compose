@@ -1,10 +1,12 @@
 ---
 title: Observing your composition
-description: Use an observer to log Task failures across a composition and its nested steps.
+description: Use observers to log Task failures and measure how long Tasks and nested compositions take.
 ---
 
+import { Aside } from "@astrojs/starlight/components"
 import Sandbox from "../../../../components/sandbox/index.astro"
 import fail from "./fail.ts?raw"
+import measure from "./measure.ts?raw"
 
 An observer receives events as App Compose runs your composition.
 Log errors, measure execution time, collect traces — what you do with these events is up to you.
@@ -25,6 +27,28 @@ The `onTaskFail` observer checks the Task’s status on `exit`. If the Task fail
 />
 
 App Compose doesn’t wait for observers to finish. If an observer throws, the composition continues.
+
+## Measuring execution time
+
+The dashboard starts a session and loads translations in parallel. Which one takes longer?
+
+One observer on `dashboard` can measure how long each Task and nested composition takes.
+It saves the start time on `enter` and calculates the duration on `exit` using the same `node`.
+
+<Aside type="note">
+  In this embedded sandbox, the browser may delay the timers that `sleep` uses. The observer includes that wait, so you
+  may see much more than 100 ms for `sleep(100)`.
+</Aside>
+
+<Sandbox
+  anchor="measure"
+  template="vanilla-ts"
+  code={measure}
+  options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 70 }}
+/>
+
+Change the delay for `loadTranslations` from 500 to 100 ms. Compare the times for `session` and `loadTranslations`.
+`dashboard` waits for both, so its total time is close to the longer of the two.
 
 ## Writing your own observer
 
