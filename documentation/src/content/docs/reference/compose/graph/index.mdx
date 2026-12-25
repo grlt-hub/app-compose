@@ -1,0 +1,86 @@
+---
+title: graph
+description: Inspect Task order and data flow without running the composition.
+---
+
+`.graph()` returns a tree that describes the composition without running any Tasks.
+
+```ts
+const user = createTask({
+  meta: { name: "user" },
+  run: { fn: () => ({ name: "John" }) },
+})
+
+const name = spot<string>("name")
+
+const greeting = createTask({
+  meta: { name: "greeting" },
+  run: { context: name, fn: (name) => `Hello, ${name}!` },
+})
+
+const wiring = wire({ source: user.result.name, target: name })
+
+const definition = compose().step(user).step(greeting).link(wiring)
+
+definition.graph()
+```
+
+```json
+{
+  "type": "seq",
+  "meta": {},
+  "children": [
+    {
+      "type": "run",
+      "kind": "task",
+      "meta": { "name": "user" },
+      "id": 0,
+      "dependencies": { "required": [], "optional": [] }
+    },
+    {
+      "type": "run",
+      "kind": "task",
+      "meta": { "name": "greeting" },
+      "id": 1,
+      "dependencies": { "required": [0], "optional": [] }
+    }
+  ]
+}
+```
+
+The graph follows Wires back to the source Tasks. Here, `greeting` reads the name from `user`, so its `required` list contains `0`.
+The Wire has no node of its own.
+
+## Returns
+
+A JSON-serializable `GraphNode`. The root is `"seq"` for `compose()` and `"con"` for `compose.concurrent()`.
+
+- `"seq"` — a sequence of steps.
+- `"con"` — a concurrent composition or an array passed to [step](/reference/compose/step/).
+- `"run"` — a Task.
+
+Both group types have `children` in the order you added them and `meta` with the optional [name](/reference/compose/meta/).
+Nested compositions keep their own group nodes.
+
+## Task nodes
+
+- `kind` — always `"task"`.
+- `meta.name` — the Task name.
+- `id` — a number assigned to each Task in tree order, starting at `0`.
+- `dependencies.required` — IDs of Tasks that supply required context values.
+- `dependencies.optional` — IDs of Tasks that supply [optional](/reference/optional/) context values.
+
+Each list includes an ID at most once. Literal values add no IDs.
+If an optional value has no source in the composition, the graph omits it.
+
+## Missing or invalid sources
+
+The graph can include these strings in place of Task IDs.
+
+- `"unmet-dependency"` — a required value has no source, or a Task reads a value from a later step or a concurrent branch. The order check also applies to optional values.
+- `"ambiguous-source"` — multiple Wires supply the same Spot.
+- `"cyclic-dependency"` — a Spot depends on itself, directly or through other Spots.
+- `"invalid-shape"` — the context contains an invalid value, such as a plain string where a Spot is expected.
+
+For the last three cases, `required` contains only the error string and `optional` is empty.
+Use [guard](/reference/compose/guard/) to check the entire composition, including duplicate Tasks and unused Wire targets.

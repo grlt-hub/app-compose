@@ -34,7 +34,7 @@ createTask({
 
 `createTask(config)` requires `meta` and `run`. If you omit `enabled`, the Task is enabled by default.
 
-- `config.meta.name: string` — the required Task name used in error messages.
+- `config.meta.name: string` — the required Task name used in error messages. See [RunnableMeta](/reference/compose/meta/#runnablemeta).
 - `config.run.context` (optional) — the input for `run.fn`.
 - `config.run.fn` — a required function that receives the resolved value of `run.context` and returns `T` or `Promise<T>`.
 - `config.enabled.context` (optional) — the input for `enabled.fn`.
@@ -45,7 +45,7 @@ You can omit `context` if the corresponding function takes no arguments.
 
 ## Returns
 
-`Task<T>` — a Task where `T` is the resolved return type of `run.fn`.
+`Task<T>` — a Task where `T` is the resolved return type of `run.fn`. Use `Task<unknown>` for a parameter that accepts a Task with any result type. Each Task implements `Runnable`, which exposes its `kind` and `meta`.
 
 - `task.meta.name` — the name from `config.meta.name`. `createTask` freezes the original `config.meta` object with `Object.freeze`.
 - `task.kind` — always `"task"`.
@@ -54,6 +54,21 @@ You can omit `context` if the corresponding function takes no arguments.
 - `task.error: Spot<unknown>` — provides the thrown value or rejection reason. Available only when the status is `"fail"`.
 
 If the result is a record, you can access its fields as Spots, such as `fetchUser.result.profile`.
+
+## TaskResult
+
+`TaskResult<T>` extracts the resolved result type from a Task.
+
+```ts
+import { createTask, type TaskResult } from "@app-compose/core"
+
+const loadUser = createTask({
+  meta: { name: "loadUser" },
+  run: { fn: async () => ({ id: 1 }) },
+})
+
+type User = TaskResult<typeof loadUser> // { id: number }
+```
 
 ## Task status
 

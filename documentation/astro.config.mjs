@@ -87,6 +87,8 @@ export default defineConfig({
     "/app-compose/tutorials/dependencies": "/learn/quick-start/#how-to-pass-data-to-a-task",
     "/guides/sharing-tags": "/guides/managing-tags/",
     "/reference/create-wire": "/reference/wire/",
+    "/reference/observe": "/reference/compose/observe/",
+    "/reference/scope": "/reference/compose/scope/",
     "/reference/tag": "/reference/spot/",
     "/app-coda": "/coda/",
     "/app-coda/debug": "/coda/debug/",

@@ -1,0 +1,31 @@
+---
+title: branch
+description: Add a Task or a nested composition to a concurrent Composer.
+---
+
+`.branch()` adds a Task or a nested composition to a Composer created with [compose.concurrent](/reference/compose/).
+
+{/* prettier-ignore */}
+```ts
+const features = compose.concurrent()
+  .branch(compose().step(loadCharts).step(renderCharts))
+  .branch(navigation)
+
+const definition = compose().step(auth).step(features).step(showApp)
+```
+
+`loadCharts` and `navigation` both start after `auth` finishes. In the first branch, `renderCharts` waits for `loadCharts`.
+`showApp` waits for both branches to finish.
+
+## Arguments
+
+`.branch(child: Composable)` accepts one `Composer` or `Runnable`, such as a Task. Call `.branch()` once per branch.
+Passing an array or a Wire throws an error.
+
+## Returns
+
+A new `Composer.Con` with the branch added.
+
+## Reading values
+
+Branches can read values from earlier steps. They cannot read each other’s values, even through [optional](/reference/optional/).

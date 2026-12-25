@@ -1,152 +1,90 @@
 ---
 title: compose
-description: Creates a Composer — chains Tasks and Wires through .step(), then runs, inspects, or guards them.
-tableOfContents: false
+description: Create a composition that runs Tasks in sequence or concurrently.
 ---
 
-`compose()` returns a Composer. `.step()` adds Tasks and Wires; `.run()`, `.graph()`, and `.guard()` consume the chain.
+import { CardGrid, LinkCard } from "@astrojs/starlight/components"
 
-## graph
-
-Returns the chain as a tree without executing it.
-
-- `.graph()` — Returns a JSON-serializable tree
-- Each node has a `type`: `"seq"`, `"con"`, or `"run"`
-- `seq` — Sequential group; children run one after another. The tree's root is always a `seq`
-- `con` — Concurrent group; children run in parallel
-- Both `seq` and `con` have `meta.name` (from `.meta({ name })`, or `undefined`) and `children`
-- `children` may contain `run`, `seq`, or `con` nodes; a nested `compose()` appears as a nested `seq`
-- `run` — Leaf for a Task or Wire with `meta.name` (the name set in the Task or Wire config), `meta.kind` (`"task"` or `"wire"`), `id`, and `dependencies`
-- `id` — Increments in tree-traversal order from `0`
-- `dependencies` — `{ required: number[], optional: number[] }`. IDs of `run` nodes this leaf reads from. In `required`, an entry of `-1` means no earlier `run` produces that value; `optional` omits missing producers
+`compose()` returns a sequential Composer (`Composer.Seq`). Each step starts after the previous one finishes.
 
 ```ts
-compose()
-  .meta({ name: "app" })
-  .step(createWire({ meta: { name: "userId" }, source: literal(1), target: userId }))
-  .step([fetchUser, fetchPermissions])
-  .step(compose().meta({ name: "cleanup" }).step(close))
-  .graph()
+const scope = await compose().step(auth).step(showApp).run()
 ```
 
-```json
-{
-  "type": "seq",
-  "meta": { "name": "app" },
-  "children": [
-    {
-      "type": "run",
-      "meta": { "name": "userId", "kind": "wire" },
-      "id": 0,
-      "dependencies": { "required": [], "optional": [] }
-    },
-    {
-      "type": "con",
-      "meta": {},
-      "children": [
-        {
-          "type": "run",
-          "meta": { "name": "fetchUser", "kind": "task" },
-          "id": 1,
-          "dependencies": { "required": [0], "optional": [] }
-        },
-        {
-          "type": "run",
-          "meta": { "name": "fetchPermissions", "kind": "task" },
-          "id": 2,
-          "dependencies": { "required": [0], "optional": [] }
-        }
-      ]
-    },
-    {
-      "type": "seq",
-      "meta": { "name": "cleanup" },
-      "children": [
-        {
-          "type": "run",
-          "meta": { "name": "close", "kind": "task" },
-          "id": 3,
-          "dependencies": { "required": [], "optional": [] }
-        }
-      ]
-    }
-  ]
+`.run()` returns a promise that resolves to a [Scope](/reference/compose/scope/). Use it to read Spot values from that run.
+
+Pass an array to `.step()` to run Tasks concurrently. Here, `dashboard` and `navigation` both start after `auth` finishes.
+
+```ts
+const app = compose().step(auth).step([dashboard, navigation])
+```
+
+You can also define the same group separately. `compose.concurrent()` returns a concurrent Composer (`Composer.Con`) with a `.branch()` method.
+
+```ts
+const features = compose.concurrent().branch(dashboard).branch(navigation)
+
+const app = compose().step(auth).step(features)
+```
+
+Each call to `.step()`, `.branch()`, `.link()`, `.meta()`, or `.observe()` returns a new Composer of the same type.
+The original Composer stays unchanged.
+
+Use the `Composer` type for a parameter that accepts either kind of composition. For example, this function can check a sequential or concurrent composition.
+
+```ts
+import type { Composer } from "@app-compose/core"
+
+function validate(app: Composer) {
+  app.guard()
 }
 ```
 
-## guard
+<CardGrid>
+  <LinkCard
+    title="branch"
+    href="/reference/compose/branch/"
+    description="Add a Task or nested composition as a concurrent branch."
+  />
+  <LinkCard
+    id="graph"
+    title="graph"
+    href="/reference/compose/graph/"
+    description="See the order of Tasks and where they get their inputs."
+  />
+  <LinkCard
+    id="guard"
+    title="guard"
+    href="/reference/compose/guard/"
+    description="Check for configuration errors without running any Tasks."
+  />
+  <LinkCard title="link" href="/reference/compose/link/" description="Add a Wire to the composition." />
+  <LinkCard id="meta" title="meta" href="/reference/compose/meta/" description="Name a composition." />
+  <LinkCard
+    title="observe"
+    href="/reference/compose/observe/"
+    description="Listen for enter and exit events from Tasks and groups."
+  />
+  <LinkCard
+    id="run"
+    title="run"
+    href="/reference/compose/run/"
+    description="Run the composition and get a Scope when it finishes."
+  />
+  <LinkCard title="scope" href="/reference/compose/scope/" description="Read Spot values during or after a run." />
+  <LinkCard
+    id="step"
+    title="step"
+    href="/reference/compose/step/"
+    description="Add the next step. Pass an array to run its items concurrently."
+  />
+</CardGrid>
 
-Checks the chain configuration without executing it.
-
-- `.guard()` — Returns nothing; throws on the first problem found
-- Duplicate Task or Wire — same instance added twice
-- Missing context — a Spot has no producer in the chain
-- Unused Wire — its value is never read
-
-```ts
-expect(() => app.guard()).not.toThrow()
-```
-
-Same checks run inside `.run()`, where unused Wires log a warning via `console.warn` instead of throwing.
-
-## meta
-
-Attaches metadata to the chain: a `name` and lifecycle hooks.
-
-- `.meta({ name?, hooks? })` — Updates `name` and/or `hooks` on the chain
-- `name` — String identifier. Appears in `.graph()` output, in messages from the guard, and in `onStart`/`onComplete` payloads
-- `hooks.onStart({ meta })` — Fires when the chain starts; receives the chain's meta
-- `hooks.onComplete({ meta })` — Fires when the chain completes; receives the chain's meta
-- `hooks.onTaskFail({ task, error })` — Fires when a Task inside the chain fails; receives the failing Task and its error
-- Returns a Composer
-
-```ts
-compose()
-  .meta({
-    name: "app",
-    hooks: {
-      onStart: ({ meta }) => console.log(`${meta?.name}: start`),
-      onComplete: ({ meta }) => console.log(`${meta?.name}: complete`),
-      onTaskFail: ({ task, error }) => console.error(`${task.meta.name}:`, error),
-    },
-  })
-  .step(loadUser)
-```
-
-## run
-
-`.run()` executes the composition and returns a `Promise<Scope>`.
-Use the [Scope](/reference/scope/) to read Spot values after the run.
-
-```ts
-const definition = compose().step(loadUser)
-
-const scope = await definition.run()
-
-scope.get(loadUser.status) // "done"
-scope.get(loadUser.result.id) // the user ID
-```
-
-Before execution, `.run()` checks the configuration. It warns about unused Wire targets and rejects its promise if any other check fails.
-Use [guard](#guard) to treat unused Wire targets as errors.
-
-## step
-
-Appends a Task, Wire, or nested Composer to the chain.
-
-- `.step(child)` — Appends `child` as the next sequential step
-- `.step([...children])` — Appends an array as a concurrent group. Members start together
-- `child`, array member — A Task, a Wire, or another Composer
-- Returns a Composer
-- Throws when the argument is anything else
-
-```ts
-compose()
-  .step(loadConfig)
-  .step([fetchUser, fetchPermissions])
-  .step(createWire({ meta: { name: "apiUrl" }, source: literal("/api"), target: apiUrl }))
-  .step(compose().step(setup).step(start))
-  .step([compose().step(dashboard), compose().step(analytics)])
-```
-
-Each `.step()` runs after the previous one completes; later steps can read values produced by earlier steps. Members of a concurrent group cannot read each other's values.
+<script type="module">{`
+  function redirectLegacyAnchor() {
+    const target = document.getElementById(location.hash.slice(1))
+    if (target?.matches(".sl-link-card a")) location.replace(target.href + location.search)
+  }
+  redirectLegacyAnchor()
+  window.addEventListener("hashchange", redirectLegacyAnchor)
+`}</script>

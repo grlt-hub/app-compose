@@ -24,6 +24,9 @@ const htmlToMarkdownPipeline = unified()
   .use(function cleanContent() {
     return (tree) => {
       remove(tree, (node) => matches(".desktop-hint, .sl-anchor-link, script, style", node as RootContent))
+      for (const description of selectAll(".sl-link-card .description", tree as Parameters<typeof selectAll>[1])) {
+        description.children.unshift({ type: "text", value: " — " })
+      }
     }
   })
   .use(function improveExpressiveCodeHandling() {

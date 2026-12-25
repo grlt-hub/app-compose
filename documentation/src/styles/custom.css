@@ -658,8 +658,18 @@ body:has(.hero) .sl-markdown-content > * + .sl-heading-wrapper.level-h2 {
   font-weight: 500;
 }
 
+.sidebar-content .top-level ul summary {
+  padding-block: 0.3em;
+}
+
+.sidebar-content .top-level ul summary .large {
+  font: inherit;
+  color: inherit;
+}
+
 /* links nested in a section match the TOC's inactive color (hover stays white
    via the shared rule below) */
+.sidebar-content .top-level ul summary,
 .sidebar-content .top-level ul a:not([aria-current="page"]) {
   color: var(--sl-color-gray-3);
 }
@@ -693,7 +703,8 @@ body:has(.hero) .sl-markdown-content > * + .sl-heading-wrapper.level-h2 {
 
 /* standalone bottom links (Community / Sandbox / Privacy) match the nested
    section links: TOC inactive color, regular weight, link size */
-.sidebar-content .top-level > li > a.large {
+.sidebar-content .top-level > li > a.large,
+.sidebar-content .top-level ul summary {
   font-size: var(--sl-text-base);
 }
 .sidebar-content .top-level > li > a.large:not([aria-current="page"]) {
@@ -701,12 +712,14 @@ body:has(.hero) .sl-markdown-content > * + .sl-heading-wrapper.level-h2 {
   font-weight: 400;
 }
 @media (min-width: 50rem) {
-  .sidebar-content .top-level > li > a.large {
+  .sidebar-content .top-level > li > a.large,
+  .sidebar-content .top-level ul summary {
     font-size: var(--sl-text-sm);
   }
 }
 
 /* hover: white, for nested and bottom links alike */
+.sidebar-content .top-level ul summary:is(:hover, :focus),
 .sidebar-content .top-level a:not([aria-current="page"]):is(:hover, :focus) {
   color: var(--sl-color-white);
 }

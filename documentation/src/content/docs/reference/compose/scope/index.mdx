@@ -26,8 +26,8 @@ scope.get(user.error) // undefined
 ## Lifetime
 
 Each run has its own Scope, even when two runs of the same composition overlap.
-All [observers](/reference/observe/) in a run receive the same Scope through `event.scope`, including observers on nested compositions.
-When the run finishes, [run](/reference/compose/#run) resolves to that same Scope.
+All [observers](/reference/compose/observe/) in a run receive the same Scope through `event.scope`, including observers on nested compositions.
+When the run finishes, [run](/reference/compose/run/) resolves to that same Scope.
 
 A Scope reflects the current state of the run. If you need a value at the time of an event, read it inside the observer.
 
@@ -52,3 +52,5 @@ scope.get(upperName) // "JOHN"
 ```
 
 `scope.get()` reuses values the composition has already computed. It doesn’t cache values it computes itself, so repeated reads can call the `shape` callback again.
+
+If Wires form a cycle that no Task reads, the run can finish with warnings about unused Wire targets. Calling `scope.get()` on a Spot in that cycle throws a `DependencyCycleError`.

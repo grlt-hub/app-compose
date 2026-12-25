@@ -18,7 +18,8 @@ In `spot<T>(name)`, `T` is the type of value the Spot accepts. It defaults to `n
 
 ## Returns
 
-A writable Spot. Each call creates a distinct Spot, even if you use the same name.
+A writable Spot. Use `Tag<T>` for a parameter that needs a Wire target. Use `Spot<T>` for a parameter that reads a value of type `T`. It also accepts read-only Spots, such as a Task result.
+Each call creates a distinct Spot, even if you use the same name.
 
 You can use the Spot in `run.context`, `enabled.context`, or as the source or target of a Wire.
 
@@ -39,6 +40,17 @@ user.profile.name // Spot<string>
 ```
 
 You can use either field as a Wire source. Only `user` can be a Wire target.
+
+## SpotValue
+
+`SpotValue<S>` extracts the value type from a Spot. Use `typeof` to get the type of an existing Spot.
+
+```ts
+import { spot, type SpotValue } from "@app-compose/core"
+
+const locale = spot<"en" | "fr">("locale")
+type Locale = SpotValue<typeof locale> // "en" | "fr"
+```
 
 ## spot.describe
 

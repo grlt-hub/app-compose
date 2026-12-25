@@ -8,8 +8,6 @@ import spotType from "./spot-type.ts?raw"
 
 App Compose is written in TypeScript. Most types are inferred automatically, so you only need to specify them in a few places.
 
-For the full list, see [Exported Types](/reference/types/).
-
 ## Typing a Spot
 
 Use `spot<T>()` to specify the type of value a Spot accepts.
@@ -20,3 +18,5 @@ Use `spot<T>()` to specify the type of value a Spot accepts.
   code={spotType}
   options={{ layout: "console", showConsoleButton: false, hideOutput: true }}
 />
+
+To get the value type from an existing Spot, use [SpotValue](/reference/spot/#spotvalue). For the resolved result of a Task, use [TaskResult](/reference/create-task/#taskresult).

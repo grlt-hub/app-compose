@@ -1,0 +1,35 @@
+---
+title: link
+description: Add a Wire to a composition without adding a step.
+---
+
+`.link()` adds a [Wire](/reference/wire/) to a composition.
+
+```ts
+const name = spot<string>("name")
+
+const greeting = createTask({
+  meta: { name: "greeting" },
+  run: { context: name, fn: (name) => `Hello, ${name}!` },
+})
+
+const wiring = wire({ source: user.result.name, target: name })
+
+const definition = compose().step(user).step(greeting).link(wiring)
+```
+
+## Arguments
+
+`.link(wiring)` accepts one Wire. Call `.link()` once per Wire.
+
+## Returns
+
+A new Composer of the same type (`Composer.Seq` or `Composer.Con`) with the Wire added.
+
+## Execution order
+
+App Compose collects Wires from the entire composition, including nested compositions, before it runs any Tasks.
+Each target can have only one source across the entire composition.
+
+A Wire adds no step. The position of `.link()` in the chain doesn’t affect execution order.
+In the example above, `user` must still run before `greeting`.

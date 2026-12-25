@@ -1,0 +1,34 @@
+---
+title: guard
+description: Check a composition without running any Tasks.
+---
+
+`.guard()` checks the composition without running any Tasks.
+
+```ts
+const definition = compose().step(user).step(greeting).link(wiring)
+
+expect(() => definition.guard()).not.toThrow()
+```
+
+## Returns
+
+`void`. The check runs synchronously and throws on the first problem it finds.
+
+## Checks
+
+- Multiple Wires supply the same Spot.
+- The same Task appears more than once.
+- A Task reads a Spot that depends on itself, directly or through other Spots.
+- A Task has an invalid context, such as a plain string where a Spot is expected.
+- A required Spot has no source.
+- A Task reads a value from a later step or a concurrent branch.
+- A Wire supplies a Spot that no Task reads, even if other targets of the same Wire are in use.
+
+The checks cover the entire composition, including nested compositions.
+App Compose identifies Tasks and Spots by instance. Two Tasks or Spots can share a name.
+
+A source marked with [optional](/reference/optional/) can be missing.
+If the Task that provides it is part of the composition, it must run before the Task that reads it.
+
+[run](/reference/compose/run/) performs the same checks before execution. It warns about unused Wire targets and rejects its promise if any other check fails.
