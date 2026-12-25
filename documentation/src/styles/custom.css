@@ -164,12 +164,15 @@ body:is(:has(.hero), :has([data-splash-bg])) .card:nth-child(2) {
   --card-tint: 34, 211, 238;
 }
 body:is(:has(.hero), :has([data-splash-bg])) .card:nth-child(3) {
-  --card-tint: 45, 212, 191;
+  --card-tint: 129, 140, 248;
 }
 body:is(:has(.hero), :has([data-splash-bg])) .card:nth-child(4) {
-  --card-tint: 167, 139, 250;
+  --card-tint: 45, 212, 191;
 }
 body:is(:has(.hero), :has([data-splash-bg])) .card:nth-child(5) {
+  --card-tint: 167, 139, 250;
+}
+body:is(:has(.hero), :has([data-splash-bg])) .card:nth-child(6) {
   --card-tint: 96, 165, 250;
 }
 

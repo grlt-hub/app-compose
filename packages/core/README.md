@@ -18,7 +18,8 @@ App Compose helps you build front-end applications from isolated tasks with expl
 ## Features
 
 - **Simplicity** — lightweight, no containers/providers/decorators, zero dependencies. Framework-agnostic.
-- **Clarity** — no magic, no globals; context flows through typed wiring.
+- **Clarity** — your app’s structure and data flow, without the noise.
+- **Predictability** — you decide what runs first, what runs together, and what waits.
 - **Reusability** — same code, different context per compose.
 - **Testability** — missing context, duplicates, unused wires fail in CI.
 - **Observability** — your app as plain JSON; observers for every step.
