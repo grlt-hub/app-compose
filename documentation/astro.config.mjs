@@ -84,7 +84,7 @@ export default defineConfig({
   ],
   redirects: {
     "/app-compose/tutorials/getting-started": "/learn/quick-start/",
-    "/app-compose/tutorials/dependencies": "/learn/quick-start/#how-to-pass-data-to-a-task",
+    "/app-compose/tutorials/dependencies": "/learn/quick-start/#pass-data-to-a-task",
     "/reference/create-wire": "/reference/wire/",
     "/reference/observe": "/reference/compose/observe/",
     "/reference/scope": "/reference/compose/scope/",

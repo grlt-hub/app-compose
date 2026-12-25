@@ -1,32 +1,37 @@
 import { compose, createTask } from "@app-compose/core"
 
-const featureFlags = createTask({
-  meta: { name: "feature-flags" },
-  run: {
-    fn: () => {
-      // 👇 true = Task runs, false = Task is skipped
-      const flags = { logInAllowed: true }
-      console.log(JSON.stringify(flags, undefined, 2))
-
-      return flags
-    },
-  },
+const loadFlags = createTask({
+  meta: { name: "load-flags" },
+  // 👇 Set summerSale to false to skip applyDiscount
+  run: { fn: () => ({ summerSale: true }) },
 })
 
-const logIn = createTask({
-  meta: { name: "log-in" },
+const loadCart = createTask({
+  meta: { name: "load-cart" },
+  run: { fn: () => ({ subtotal: 100 }) },
+})
+
+const applyDiscount = createTask({
+  meta: { name: "apply-discount" },
   run: {
-    fn: () => console.log("[log-in]: user logged"),
+    context: loadCart.result.subtotal,
+    fn: (subtotal) => {
+      const total = subtotal - subtotal * 0.1
+      console.log(`[${applyDiscount.meta.name}] total → $${total.toFixed(2)}`)
+      return total
+    },
   },
   enabled: {
-    context: featureFlags.result.logInAllowed,
-    // 👇 Return false to skip this Task
-    fn: (enabled) => enabled,
+    context: loadFlags.result.summerSale,
+    fn: (isActive) => {
+      console.log(`[${applyDiscount.meta.name}] enabled → ${isActive}`)
+      return isActive
+    },
   },
 })
 
 // oxfmt-ignore
 compose()
-  .step(featureFlags)
-  .step(logIn)
+  .step([loadFlags, loadCart])
+  .step(applyDiscount)
   .run()
