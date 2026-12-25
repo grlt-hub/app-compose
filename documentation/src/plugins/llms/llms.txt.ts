@@ -19,6 +19,7 @@ export const GET: APIRoute = async ({ site }) => {
     "# App Compose",
     "> App Compose helps you build front-end applications from isolated tasks with explicit context and predictable execution order—without containers, decorators, or framework-specific APIs.",
     "Start with Quick Start to learn the API. Use Guides for specific patterns, Reference for API details, and Coda for helper utilities. Follow the links relevant to your task.",
+    `The linked pages and the [full documentation](${new URL("llms-full.txt", site).href}) include code examples. For examples with multiple files, each code block has a filename and the entry file comes first.`,
   ]
 
   const pageContent = (slug: string) => {

@@ -1,50 +1,159 @@
 ---
 title: Organizing your composition
-description: Group related work into a nested compose block — name reusable parts and match the layout to the structure.
+description: Group related Tasks and Wires in a nested composition and reuse it as a preset.
 ---
 
+import { Aside } from "@astrojs/starlight/components"
 import Sandbox from "../../../../components/sandbox/index.astro"
 import example from "./example.ts?raw"
+import auth from "./auth.ts?raw"
 
-A flat chain of `.step(...)` works for a small app. Once it grows, the layout stops reflecting the structure:
+You can group related Tasks and Wires in their own composition and pass it to `.step()`.
 
-```ts
+Suppose the dashboard and the settings page both need the current user’s session.
+
+```ts "fetchUser, fetchPermissions" {3,5}
 compose()
-  .step(createWire({ meta: { name: "apiUrl" }, source: literal("https://api"), target: apiUrl }))
-  .step([auth, loadTranslations])
-  .step([fetchUser, fetchPermissions])
+  .step([loadTranslations, fetchUser, fetchPermissions])
+  .step(createSession)
   .step(dashboard)
+  .link(wire({ source: literal("/api"), target: apiUrl }))
   .run()
 ```
 
-The shape carries order — nothing about what belongs to what. The Wire for `apiUrl` and the `auth` Task that reads it are in different steps. `auth` shares its step with `loadTranslations`, which isn't part of `auth`. The auth chain spreads across three steps; reusing it elsewhere means copying lines.
+To reuse the session setup, you need two Tasks from the first step, `createSession` from the second, and the Wire at the bottom.
+It’s easy to miss that Wire because nothing here shows which Tasks read `apiUrl`.
 
 ## Nesting
 
-A `.step(...)` also accepts another `compose()` — group related work into a block, mix sequential and parallel in one step, name reusable parts of your app.
+Move all three Tasks and their Wire into a nested `compose()`.
+Call `.run()` only on the outer composition.
 
-```ts
+```ts {4-7}
 compose()
   .step([
     loadTranslations,
     compose()
-      .step(createWire({ meta: { name: "apiUrl" }, source: literal("https://api"), target: apiUrl }))
-      .step(auth)
-      .step([fetchUser, fetchPermissions]),
+      .step([fetchUser, fetchPermissions])
+      .step(createSession)
+      .link(wire({ source: literal("/api"), target: apiUrl })),
   ])
   .step(dashboard)
   .run()
 ```
 
-Only the outer `compose()` calls `.run()` — it runs everything inside.
+You can also store the nested composition in a variable.
+
+```ts "authFlow"
+const authFlow = compose()
+  .step([fetchUser, fetchPermissions])
+  .step(createSession)
+  .link(wire({ source: literal("/api"), target: apiUrl }))
+
+compose().step([loadTranslations, authFlow]).step(dashboard).run()
+```
 
 ## Presets
 
-A preset is a named `compose()` — a variable when no arguments are needed, a function when they are.
+A _preset_ is a reusable composition. Use one to hide implementation details or avoid copying the same steps across your app.
+
+Move the session steps into `auth.ts` and let each page supply its own inputs.
+`auth.ts` exports the preset as `Auth.preset` and `createSession` as `Auth.task`. It keeps `fetchUser` and `fetchPermissions` private.
+
+The `dashboard` Task uses `Auth.task.result` as its context to access the session.
 
 <Sandbox
   anchor="example"
   template="vanilla-ts"
   code={example}
-  options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 70 }}
+  files={{ "/auth.ts": auth }}
+  visibleFiles={["/auth.ts"]}
+  options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 70, editorHeight: 520 }}
 />
+
+## Passing parameters to a preset
+
+A preset may need context from the composition that uses it.
+In `auth.ts`, the preset declares what it needs through two Spots in `Auth.params` — `apiUrl` and `page`.
+
+Each page decides where the values come from. The dashboard gets the API URL from an earlier Task and supplies the page name as a literal.
+
+```ts {11,14}
+const authConfig = wire({
+  source: {
+    apiUrl: getApiUrl.result,
+    page: literal("dashboard"),
+  },
+  target: Auth.params,
+})
+
+compose()
+  .step(getApiUrl)
+  .step(Auth.preset)
+  .step(dashboard)
+
+  .link(authConfig)
+  .run()
+```
+
+<Aside type="caution" title="Anti-pattern — context drilling">
+We call it _context drilling_ when a function takes context just to pass it on.
+It’s like _prop drilling_ in React.
+
+In this version, a preset factory passes both sources straight to `wire`.
+`AuthParams` repeats the types already declared on the Spots.
+
+```ts title="index.ts"
+import { createAuthPreset } from "./auth"
+
+const dashboardAuth = createAuthPreset({
+  apiUrl: getApiUrl.result,
+  page: literal("dashboard"),
+})
+
+compose().step(getApiUrl).step(dashboardAuth).step(dashboard).run()
+```
+
+```ts title="auth.ts" "params"
+import { compose, type Spot, wire } from "@app-compose/core"
+
+type AuthParams = {
+  apiUrl: Spot<string>
+  page: Spot<"dashboard" | "settings">
+}
+
+export function createAuthPreset(params: AuthParams) {
+  return compose()
+    .step([fetchUser, fetchPermissions])
+    .step(createSession)
+    .link(wire({ source: params, target: { apiUrl, page } }))
+}
+```
+
+With nested factories, the same inputs can pass through several functions before they reach `wire`.
+
+</Aside>
+
+## Ordering method calls
+
+For readability, we recommend grouping method calls by the question they answer.
+
+| Method                                 | Question                       |
+| -------------------------------------- | ------------------------------ |
+| [meta](/reference/compose/meta/)       | Which composition is this?     |
+| [step](/reference/compose/step/)       | What runs and in what order?   |
+| [link](/reference/compose/link/)       | Where does the data come from? |
+| [observe](/reference/compose/observe/) | What happens during a run?     |
+
+```ts
+const app = compose()
+  .meta({ name: "dashboard" })
+
+  .step(getApiUrl)
+  .step([loadTranslations, Auth.preset])
+  .step(dashboard)
+
+  .link(authConfig)
+
+  .observe(onTaskFail)
+```

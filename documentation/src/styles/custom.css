@@ -228,7 +228,7 @@ body:is(:has(.hero), :has([data-splash-bg])) {
     linear-gradient(90deg, rgba(12, 74, 110, 0.06) 1px, transparent 1px);
 }
 
-@media (min-width: 800px) {
+@media (width > 800px) {
   .sandbox-code {
     display: none;
   }
@@ -264,7 +264,7 @@ body:is(:has(.hero), :has([data-splash-bg])) {
 
 /* live examples run on desktop; the plaque is a mobile-only affordance.
    placed after the base rule so its display:none wins the cascade. */
-@media (min-width: 801px) {
+@media (width > 800px) {
   .desktop-hint {
     display: none;
   }
@@ -333,6 +333,21 @@ body:is(:has(.hero), :has([data-splash-bg])) {
 
 /* The code block's own top border is the divider — kill the gap. */
 .desktop-hint + .sandbox-code {
+  margin-top: 0;
+}
+
+.sandbox-code [role="tablist"] {
+  border-top: 1px solid var(--sl-color-gray-5);
+}
+
+.sandbox-code [role="tab"] {
+  padding: 0.75rem 1rem;
+  font-family: var(--sl-font-system-mono);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.sandbox-code [role="tabpanel"] {
   margin-top: 0;
 }
 

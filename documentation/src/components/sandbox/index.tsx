@@ -16,6 +16,7 @@ import { useTheme } from "./useTheme"
 
 type Props = {
   code: string
+  fileName: string
   template?: SandpackPredefinedTemplate
   files?: Record<string, string>
   visibleFiles?: string[]
@@ -28,6 +29,7 @@ type Props = {
 
 const SandpackEditor = ({
   code: defaultCode,
+  fileName,
   template = "react",
   options,
   files = {},
@@ -63,20 +65,6 @@ const SandpackEditor = ({
 
   const code = sharedCode ?? defaultCode
   const isTests = options?.layout === "tests"
-  const fileName = isTests
-    ? "index.test.js"
-    : template === "react"
-      ? "App.js"
-      : template === "react-ts"
-        ? "App.tsx"
-        : template === "vite-react"
-          ? "App.jsx"
-          : template === "vite-react-ts"
-            ? "App.tsx"
-            : template === "vanilla-ts"
-              ? "index.ts"
-              : "index.js"
-
   const isVite = template === "vite-react" || template === "vite-react-ts"
 
   const lines = code.replace(/\r\n/g, "\n").split("\n").length

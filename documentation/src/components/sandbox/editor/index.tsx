@@ -2,7 +2,7 @@ import { useSandpack, type SandpackPredefinedTemplate } from "@codesandbox/sandp
 import MonacoEditor, { type OnMount } from "@monaco-editor/react"
 import { editor, Uri } from "monaco-editor/editor"
 import * as typescript from "monaco-editor/languages/features/typescript/register"
-import { useEffect, useMemo } from "react"
+import { useEffect, useId, useMemo } from "react"
 import { useTheme } from "../useTheme"
 import { APP_CODA_DTS, APP_COMPOSE_DTS } from "./compose-types"
 import "./monaco"
@@ -67,10 +67,11 @@ const options = {
   stickyScroll: { enabled: false },
 } as const
 
-// Keep declarations available to TypeScript while another tab is active.
-const DeclarationFile = ({ path, code }: { path: string; code: string }) => {
+// Keep imports and declarations available to TypeScript while another tab is active.
+const InactiveFile = ({ path, code }: { path: string; code: string }) => {
   useEffect(() => {
-    const model = editor.createModel(code, "typescript", Uri.file(path))
+    const uri = Uri.file(path)
+    const model = editor.getModel(uri) ?? editor.createModel(code, "typescript", uri)
     return () => model.dispose()
   }, [path, code])
 
@@ -83,9 +84,10 @@ type Props = {
 
 const Editor = (props: Props) => {
   const { sandpack } = useSandpack()
+  const directory = "/" + useId()
   const activeFile = sandpack.activeFile
   const activeCode = sandpack.files[activeFile].code
-  const declarations = sandpack.visibleFiles.filter((path) => path !== activeFile && path.endsWith(".d.ts"))
+  const otherFiles = sandpack.visibleFiles.filter((path) => path !== activeFile && path.endsWith(".ts"))
   const language = useFileLanguage(props.template, activeFile)
   const theme = useEditorTheme()
   const onChange = (code: string | undefined) => {
@@ -94,10 +96,11 @@ const Editor = (props: Props) => {
 
   return (
     <>
-      {declarations.map((path) => (
-        <DeclarationFile key={path} path={path} code={sandpack.files[path].code} />
+      {otherFiles.map((path) => (
+        <InactiveFile key={path} path={directory + path} code={sandpack.files[path].code} />
       ))}
       <MonacoEditor
+        path={otherFiles.length ? Uri.file(directory + activeFile).toString() : undefined}
         language={language}
         theme={theme}
         value={activeCode}
