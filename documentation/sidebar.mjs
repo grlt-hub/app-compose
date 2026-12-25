@@ -24,6 +24,7 @@ export const sidebar = [
       { slug: "guides/code-splitting" },
       { slug: "guides/react" },
       { slug: "guides/observability" },
+      { slug: "guides/custom-metadata" },
       { slug: "guides/graph" },
     ],
     collapsed: true,

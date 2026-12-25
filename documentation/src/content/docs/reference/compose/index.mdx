@@ -44,39 +44,39 @@ function validate(app: Composer) {
   <LinkCard
     title="branch"
     href="/reference/compose/branch/"
-    description="Add a Task or nested composition as a concurrent branch."
+    description="Add a Task or composition to a concurrent group."
   />
   <LinkCard
     id="graph"
     title="graph"
     href="/reference/compose/graph/"
-    description="See the order of Tasks and where they get their inputs."
+    description="Inspect Task order and data flow without running the composition."
   />
   <LinkCard
     id="guard"
     title="guard"
     href="/reference/compose/guard/"
-    description="Check for configuration errors without running any Tasks."
+    description="Check Task order, context, and wiring without running any Tasks."
   />
-  <LinkCard title="link" href="/reference/compose/link/" description="Add a Wire to the composition." />
-  <LinkCard id="meta" title="meta" href="/reference/compose/meta/" description="Name a composition." />
+  <LinkCard title="link" href="/reference/compose/link/" description="Add a Wire without adding a step." />
+  <LinkCard
+    id="meta"
+    title="meta"
+    href="/reference/compose/meta/"
+    description="Set the composition’s name and custom metadata."
+  />
   <LinkCard
     title="observe"
     href="/reference/compose/observe/"
-    description="Listen for enter and exit events from Tasks and groups."
+    description="Receive <code>enter</code> and <code>exit</code> events for Tasks and groups."
   />
-  <LinkCard
-    id="run"
-    title="run"
-    href="/reference/compose/run/"
-    description="Run the composition and get a Scope when it finishes."
-  />
+  <LinkCard id="run" title="run" href="/reference/compose/run/" description="Run the composition and get its Scope." />
   <LinkCard title="scope" href="/reference/compose/scope/" description="Read Spot values during or after a run." />
   <LinkCard
     id="step"
     title="step"
     href="/reference/compose/step/"
-    description="Add the next step. Pass an array to run its items concurrently."
+    description="Add a Task, a nested composition, or a concurrent group to a sequence."
   />
 </CardGrid>
 

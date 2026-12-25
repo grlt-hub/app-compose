@@ -1,0 +1,40 @@
+---
+title: Adding custom metadata
+description: Add your own fields to Task and composition metadata in TypeScript.
+---
+
+import { Code } from "@astrojs/starlight/components"
+import Sandbox from "../../../../components/sandbox/index.astro"
+import spec from "./spec.d.ts?raw"
+import example from "./example.ts?raw"
+
+You can add your own fields to the metadata of Tasks and compositions. Define their types once, and TypeScript checks the values across your app.
+
+You can read these fields in [observers](/guides/observability/) and in the [graph](/guides/graph/).
+For example, a logger can use a Task’s severity and a composition’s log channel to decide how and where to report a failure.
+
+## Declare the fields
+
+Create `src/spec.d.ts` and make sure your `tsconfig.json` includes it.
+Import `@app-compose/core` so TypeScript merges your fields into the existing interfaces.
+
+- Extend [RunnableMeta](/reference/compose/meta/#runnablemeta) for the `meta` field in `createTask`.
+- Extend [ComposerMeta](/reference/compose/meta/#composermeta) for the composition’s `.meta()` method.
+
+<Code code={spec} lang="ts" title="src/spec.d.ts" />
+
+## Try the new fields
+
+Change `severity` from `"fatal"` to `"error"` and watch the console update. Try a different `logChannel` too.
+
+Now try `"warn"` for `severity`. TypeScript flags it because `spec.d.ts` only allows `"info"`, `"error"`, and `"fatal"`.
+Add `| "warn"` to the `severity` type in the `spec.d.ts` tab. Switch back to `index.ts` to see the error disappear.
+
+<Sandbox
+  anchor="metadata"
+  template="vanilla-ts"
+  code={example}
+  files={{ "/spec.d.ts": spec }}
+  visibleFiles={["/spec.d.ts"]}
+  options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 70 }}
+/>

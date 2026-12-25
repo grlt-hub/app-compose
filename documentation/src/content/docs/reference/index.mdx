@@ -12,23 +12,23 @@ Each page documents one piece of the public API. Use it to look something up, no
   <LinkCard
     title="compose"
     href="/reference/compose/"
-    description="Define which Tasks run in sequence and which run concurrently."
+    description="Arrange Tasks in sequential steps and concurrent branches."
   />
   <LinkCard
     title="createTask"
     href="/reference/create-task/"
-    description="Define what a Task does and what data it needs. Use enabled to control whether it runs."
+    description="Define a Task’s name, function, context, and optional <code>enabled</code> check."
   />
   <LinkCard title="is" href="/reference/is/" description="Check whether a value is a Spot, Wire, Runnable, or Task." />
-  <LinkCard title="literal" href="/reference/literal/" description="Wrap a value in a Spot." />
+  <LinkCard title="literal" href="/reference/literal/" description="Provide a fixed value as a Spot." />
   <LinkCard
     title="optional"
     href="/reference/optional/"
-    description="Use a Spot’s value when available, or undefined when it is missing."
+    description="Use <code>undefined</code> when a Spot’s value is unavailable."
   />
-  <LinkCard title="shape" href="/reference/shape/" description="Combine or transform Spot values into a new Spot." />
-  <LinkCard title="spot" href="/reference/spot/" description="Create a named Spot to use as a Wire target." />
-  <LinkCard title="wire" href="/reference/wire/" description="Connect source Spots to writable Spots." />
+  <LinkCard title="shape" href="/reference/shape/" description="Combine or transform values from one or more Spots." />
+  <LinkCard title="spot" href="/reference/spot/" description="Create a named Spot that gets its value from a Wire." />
+  <LinkCard title="wire" href="/reference/wire/" description="Map values from source Spots to writable Spots." />
 </CardGrid>
 
 Missing one? [Tell us](/community/) or send a PR.

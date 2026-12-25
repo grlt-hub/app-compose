@@ -1,7 +1,8 @@
 import { useSandpack, type SandpackPredefinedTemplate } from "@codesandbox/sandpack-react"
 import MonacoEditor, { type OnMount } from "@monaco-editor/react"
+import { editor, Uri } from "monaco-editor/editor"
 import * as typescript from "monaco-editor/languages/features/typescript/register"
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { useTheme } from "../useTheme"
 import { APP_CODA_DTS, APP_COMPOSE_DTS } from "./compose-types"
 import "./monaco"
@@ -66,6 +67,16 @@ const options = {
   stickyScroll: { enabled: false },
 } as const
 
+// Keep declarations available to TypeScript while another tab is active.
+const DeclarationFile = ({ path, code }: { path: string; code: string }) => {
+  useEffect(() => {
+    const model = editor.createModel(code, "typescript", Uri.file(path))
+    return () => model.dispose()
+  }, [path, code])
+
+  return null
+}
+
 type Props = {
   template: SandpackPredefinedTemplate
 }
@@ -74,6 +85,7 @@ const Editor = (props: Props) => {
   const { sandpack } = useSandpack()
   const activeFile = sandpack.activeFile
   const activeCode = sandpack.files[activeFile].code
+  const declarations = sandpack.visibleFiles.filter((path) => path !== activeFile && path.endsWith(".d.ts"))
   const language = useFileLanguage(props.template, activeFile)
   const theme = useEditorTheme()
   const onChange = (code: string | undefined) => {
@@ -81,15 +93,20 @@ const Editor = (props: Props) => {
   }
 
   return (
-    <MonacoEditor
-      language={language}
-      theme={theme}
-      value={activeCode}
-      onChange={onChange}
-      beforeMount={beforeMount}
-      onMount={onMount}
-      options={options}
-    />
+    <>
+      {declarations.map((path) => (
+        <DeclarationFile key={path} path={path} code={sandpack.files[path].code} />
+      ))}
+      <MonacoEditor
+        language={language}
+        theme={theme}
+        value={activeCode}
+        onChange={onChange}
+        beforeMount={beforeMount}
+        onMount={onMount}
+        options={options}
+      />
+    </>
   )
 }
 
