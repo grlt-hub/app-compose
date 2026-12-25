@@ -10,30 +10,26 @@ const lastName = createTask({
   run: { fn: () => "Doe" },
 })
 
-const fullNameShape = shape(
-  {
-    first: firstName.result,
-    last: lastName.result,
-  },
-  (v) => `${v.first} ${v.last}`,
+// oxfmt-ignore
+const fullName = shape(
+  { first: firstName.result, last: lastName.result },
+  (name) => `${name.first} ${name.last}`,
 )
 
-// as an array
-// shape(
+// With an array
+// const fullName = shape(
 //   [firstName.result, lastName.result],
 //   ([first, last]) => `${first} ${last}`,
 // )
 
-const fullName = createTask({
-  meta: { name: "full-name" },
+const greeting = createTask({
+  meta: { name: "greeting" },
   run: {
-    context: { fullName: fullNameShape },
-    fn: console.log,
+    context: fullName,
+    fn: (name) => console.log(`Welcome back, ${name}`),
   },
 })
 
-// oxfmt-ignore
-compose()
-  .step([firstName, lastName])
-  .step(fullName)
-  .run()
+const definition = compose().step([firstName, lastName]).step(greeting)
+
+definition.run()
