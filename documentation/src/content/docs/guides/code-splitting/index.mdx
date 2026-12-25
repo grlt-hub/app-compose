@@ -1,6 +1,6 @@
 ---
-title: Ship only enabled features
-description: Ship a feature's code only when it's enabled — load it dynamically inside run.fn.
+title: Load only enabled features
+description: Use a dynamic import inside a Task to load a feature only when the Task runs.
 ---
 
 import Sandbox from "../../../../components/sandbox/index.astro"
@@ -8,13 +8,14 @@ import example from "./example.js?raw"
 import themeSelect from "./theme-select.js?raw"
 import languageSelect from "./language-select.js?raw"
 
-A Task runs only when its `enabled` returns true. Otherwise it's skipped — `run.fn` never executes.
+When `enabled.fn` returns `false`, App Compose skips the Task. Static imports still load the feature’s code.
 
-But a skipped Task still ships its code. Static imports go into the bundle whether the Task runs or not.
+Use a dynamic `import()` inside `run.fn` to load the module only when the Task runs.
+If your bundler puts the module in a separate chunk, the browser can download it on demand.
 
-Load a feature's code with a dynamic `import()` inside `run.fn`, and the bundler emits it as a separate chunk. The browser fetches it only when the Task runs.
+In this example, both Tasks are disabled. The theme module loads, but neither feature runs.
 
-Disable the Task, and the chunk never loads.
+Change `false` to `true` in `languageSelect` to load the language module and run the feature.
 
 <Sandbox
   anchor="example"

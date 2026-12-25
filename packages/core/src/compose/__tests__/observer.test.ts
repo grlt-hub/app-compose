@@ -1,6 +1,6 @@
-import { Children$, compose, Node$, type ComposeEvent, type ComposeNode, type ComposeObserver } from "@compose"
+import { Children$, type ComposeEvent, type ComposeNode, type ComposeObserver, Node$, compose } from "@compose"
 import { createTask } from "@runnable"
-import { identity, LIBRARY_NAME } from "@shared"
+import { LIBRARY_NAME, identity } from "@shared"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 describe("observer", () => {
@@ -44,7 +44,7 @@ describe("observer", () => {
       const a = createTask({ meta: { name: "a" }, run: { fn: () => "a" } })
       const b = createTask({ meta: { name: "b" }, run: { fn: () => "b" } })
 
-      const app = compose.concurrent().observe(observe).branch(a).branch(b)
+      const app = compose.concurrent().branch(a).branch(b).observe(observe)
 
       const root = app[Node$]
 
@@ -67,7 +67,7 @@ describe("observer", () => {
 
       const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
 
-      const app = compose().observe(observe).meta(meta).step(task)
+      const app = compose().meta(meta).step(task).observe(observe)
 
       const root = app[Node$]
       const run: ComposeNode.Run = { type: "run", runnable: task }
@@ -86,8 +86,8 @@ describe("observer", () => {
       const task = createTask({ meta: { name: "task" }, enabled: { fn: enabled }, run: { fn: () => "okay" } })
 
       await compose()
-        .observe(({ type, phase }) => type === "run" && track(phase))
         .step(task)
+        .observe(({ type, phase }) => type === "run" && track(phase))
         .run()
 
       expect(track).toHaveBeenNthCalledWith(1, "enter")
@@ -102,7 +102,7 @@ describe("observer", () => {
       const a = createTask({ meta: { name: "a" }, run: { fn: () => "a" } })
       const b = createTask({ meta: { name: "b" }, run: { fn: () => "b" } })
 
-      const app = compose().observe(observe).meta(meta).step([a, b])
+      const app = compose().meta(meta).step([a, b]).observe(observe)
 
       const root = app[Node$]
       const con = root[Children$].find((node) => node.type === "con")
@@ -134,7 +134,7 @@ describe("observer", () => {
         phase === "enter" ? set.add(node) : set.has(node) && node === self,
       )
 
-      await compose().observe(observe).step([task]).run()
+      await compose().step([task]).observe(observe).run()
 
       expect(observe).toHaveNthReturnedWith(4, true)
       expect(observe).toHaveNthReturnedWith(5, true)
@@ -144,7 +144,7 @@ describe("observer", () => {
     it("passes empty metadata for an unnamed composer", async () => {
       const observe = vi.fn<ComposeObserver>(({ node }) => ("meta" in node ? node.meta : undefined))
 
-      await compose().observe(observe).step([]).run()
+      await compose().step([]).observe(observe).run()
 
       expect(observe).toHaveNthReturnedWith(1, {})
       expect(observe).toHaveNthReturnedWith(2, {})
@@ -160,7 +160,7 @@ describe("observer", () => {
 
       const observe = vi.fn<ComposeObserver>(({ node }) => ("runnable" in node ? map.get(node.runnable) : undefined))
 
-      const step = compose().observe(observe).step(inside)
+      const step = compose().step(inside).observe(observe)
 
       await compose().step(step).step(outside).run()
 
@@ -172,8 +172,8 @@ describe("observer", () => {
       const observer = { inner: vi.fn<ComposeObserver>(), outer: vi.fn<ComposeObserver>() }
 
       const leaf = compose()
-      const inner = compose().observe(observer.inner).step(leaf)
-      const outer = compose().observe(observer.outer).step(inner)
+      const inner = compose().step(leaf).observe(observer.inner)
+      const outer = compose().step(inner).observe(observer.outer)
 
       const scope = await outer.run()
 
@@ -193,7 +193,7 @@ describe("observer", () => {
       const map = new Map().set(branches.home[Node$], "home").set(branches.about[Node$], "about")
       const observe = vi.fn<ComposeObserver>((_, [__, parent]) => map.get(parent))
 
-      await compose().observe(observe).step([branches.home, branches.about]).run()
+      await compose().step([branches.home, branches.about]).observe(observe).run()
 
       expect(observe).toHaveNthReturnedWith(4, "home")
       expect(observe).toHaveNthReturnedWith(6, "about")
@@ -206,7 +206,7 @@ describe("observer", () => {
         outer: vi.fn<ComposeObserver>((event) => marks.get(event)),
       }
 
-      await compose().observe(observer.outer).step(compose().observe(observer.inner)).run()
+      await compose().step(compose().observe(observer.inner)).observe(observer.outer).run()
 
       expect(observer.outer).toHaveNthReturnedWith(1, undefined) /* outer entry */
       expect(observer.outer).toHaveNthReturnedWith(2, "inner")
@@ -221,7 +221,7 @@ describe("observer", () => {
         outer: vi.fn<ComposeObserver>((event) => marks.get(event)),
       }
 
-      await compose().observe(observer.outer).step(compose().observe(observer.inner)).run()
+      await compose().step(compose().observe(observer.inner)).observe(observer.outer).run()
 
       expect(observer.outer).toHaveNthReturnedWith(2, undefined)
       expect(observer.outer).toHaveNthReturnedWith(3, undefined)
@@ -243,7 +243,7 @@ describe("observer", () => {
 
       const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
 
-      const scope = await compose().observe(observe).step(task).run()
+      const scope = await compose().step(task).observe(observe).run()
 
       const status = scope.get(task.status)
 
@@ -257,7 +257,7 @@ describe("observer", () => {
 
       const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
 
-      const scope = await compose().observe(observe).step(task).run()
+      const scope = await compose().step(task).observe(observe).run()
       const status = scope.get(task.status)
 
       expect(status).toBe("done")
@@ -270,7 +270,7 @@ describe("observer", () => {
       const task = createTask({ meta: { name: "alpha" }, run: { fn: () => "okay" } })
       const observe = vi.fn<ComposeObserver>(({ scope }) => scope.get(task.result))
 
-      await compose().observe(observe).step(task).run()
+      await compose().step(task).observe(observe).run()
 
       expect(observe).toHaveNthReturnedWith(2, undefined)
       expect(observe).toHaveNthReturnedWith(3, "okay")
@@ -281,7 +281,7 @@ describe("observer", () => {
       const task = createTask({ meta: { name: "alpha" }, run: { fn: () => Promise.reject(boom) } })
       const observe = vi.fn<ComposeObserver>(({ scope }) => scope.get(task.error))
 
-      await compose().observe(observe).step(task).run()
+      await compose().step(task).observe(observe).run()
 
       expect(observe).toHaveNthReturnedWith(2, undefined)
       expect(observe).toHaveNthReturnedWith(3, boom)

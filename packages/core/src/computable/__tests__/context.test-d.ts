@@ -1,4 +1,4 @@
-import type { ContextToSpot, Spot } from "@computable"
+import type { ContextToSpot, Spot, SpotToContext, SpotValue } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
 
 describe("ContextToSpot", () => {
@@ -64,5 +64,15 @@ describe("ContextToSpot", () => {
       expectTypeOf<Spot<readonly [a: string, b: number]>>().toExtend<Result>()
       expectTypeOf<[Spot<string>, Spot<number>]>().toExtend<Result>()
     })
+  })
+})
+
+describe("SpotToContext", () => {
+  it("matches SpotValue for a generic Spot", () => {
+    const contextToValue = <S extends Spot<unknown>>(source: Spot<SpotToContext<S>>): Spot<SpotValue<S>> => source
+    const valueToContext = <S extends Spot<unknown>>(source: Spot<SpotValue<S>>): Spot<SpotToContext<S>> => source
+
+    expectTypeOf(contextToValue<Spot<number>>).returns.toEqualTypeOf<Spot<number>>()
+    expectTypeOf(valueToContext<Spot<number>>).returns.toEqualTypeOf<Spot<number>>()
   })
 })

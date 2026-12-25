@@ -1,4 +1,4 @@
-import { compose, createTask, createWire, literal, optional, tag } from "@app-compose/core"
+import { compose, createTask, wire, literal, optional, spot } from "@app-compose/core"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { not } from "../index"
 
@@ -22,12 +22,12 @@ describe("not", () => {
   })
 
   it("inverts a tag value", async () => {
-    const flag = tag<boolean>("flag")
+    const flag = spot<boolean>("flag")
 
-    const result = not(flag.value)
+    const result = not(flag)
 
     const scope = await compose()
-      .step(createWire({ meta: { name: "flag" }, source: literal(true), target: flag }))
+      .link(wire({ source: literal(true), target: flag }))
       .run()
 
     expect(scope.get(result)).toBe(false)

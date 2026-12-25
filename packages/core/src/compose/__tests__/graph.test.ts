@@ -1,8 +1,11 @@
-import { compose, Node$ } from "@compose"
-import { literal, optional } from "@computable"
-import { createTask, createWire, tag } from "@runnable"
+import { type ComposeNode, Node$, compose } from "@compose"
+import { build, literal, optional, spot, wire } from "@computable"
+import { createTask } from "@runnable"
 import { describe, expect, it, vi } from "vitest"
+import { createAnalyzer } from "../analyzer"
 import { graph } from "../graph"
+
+const none = { required: [], optional: [] }
 
 const alpha = createTask({ meta: { name: "alpha" }, run: { fn: () => ({ value: true }) } })
 
@@ -20,7 +23,9 @@ describe("graph", () => {
     })
 
     it("preserves runnable metadata", () => {
-      const result = graph({ type: "run", runnable: alpha })
+      const node: ComposeNode.Run = { type: "run", runnable: alpha }
+
+      const result = graph(node, createAnalyzer(node))
 
       expect(result.meta).toBe(alpha.meta)
     })
@@ -28,32 +33,41 @@ describe("graph", () => {
 
   describe("dependencies", () => {
     it("lists none for an independent task", () => {
-      const app = compose().step(alpha)
-
-      const result = graph(app[Node$])
+      const result = compose().step(alpha).graph()
 
       const expected = {
         type: "seq",
         meta: {},
         children: [
-          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
+          {
+            type: "run",
+            kind: "task",
+            id: 0,
+            meta: { name: "alpha" },
+            dependencies: none,
+          },
         ],
       }
 
       expect(result).toStrictEqual(expected)
     })
 
-    it("marks a missing required read as -1", () => {
+    it("marks a missing required read as unmet", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alpha.result.value } })
 
-      const app = compose().step(beta)
-      const result = graph(app[Node$])
+      const result = compose().step(beta).graph()
 
       const expected = {
         type: "seq",
         meta: {},
         children: [
-          { type: "run", kind: "task", id: 0, meta: { name: "beta" }, dependencies: { required: [-1], optional: [] } },
+          {
+            type: "run",
+            kind: "task",
+            id: 0,
+            meta: { name: "beta" },
+            dependencies: { ...none, required: ["unmet-dependency"] },
+          },
         ],
       }
 
@@ -63,15 +77,14 @@ describe("graph", () => {
     it("links a read to the task that wrote it", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alpha.result.value } })
 
-      const app = compose().step(alpha).step(beta)
-      const result = graph(app[Node$])
+      const result = compose().step(alpha).step(beta).graph()
 
       const expected = {
         type: "seq",
         meta: {},
         children: [
-          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
-          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { required: [0], optional: [] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { ...none, required: [0] } },
         ],
       }
 
@@ -84,15 +97,14 @@ describe("graph", () => {
         run: { fn: vi.fn(), context: optional(alpha.result.value) },
       })
 
-      const app = compose().step(alpha).step(beta)
-      const result = graph(app[Node$])
+      const result = compose().step(alpha).step(beta).graph()
 
       const expected = {
         type: "seq",
         meta: {},
         children: [
-          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
-          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { required: [], optional: [0] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { ...none, optional: [0] } },
         ],
       }
 
@@ -102,14 +114,19 @@ describe("graph", () => {
     it("lists none for a literal", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: literal(true) } })
 
-      const app = compose().step(beta)
-      const result = graph(app[Node$])
+      const result = compose().step(beta).graph()
 
       const expected = {
         type: "seq",
         meta: {},
         children: [
-          { type: "run", kind: "task", id: 0, meta: { name: "beta" }, dependencies: { required: [], optional: [] } },
+          {
+            type: "run",
+            kind: "task",
+            id: 0,
+            meta: { name: "beta" },
+            dependencies: none,
+          },
         ],
       }
 
@@ -119,15 +136,14 @@ describe("graph", () => {
     it("links a status read", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alpha.status } })
 
-      const app = compose().step(alpha).step(beta)
-      const result = graph(app[Node$])
+      const result = compose().step(alpha).step(beta).graph()
 
       const expected = {
         type: "seq",
         meta: {},
         children: [
-          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
-          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { required: [0], optional: [] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { ...none, required: [0] } },
         ],
       }
 
@@ -137,31 +153,65 @@ describe("graph", () => {
     it("links an optional status read as optional", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: optional(alpha.status) } })
 
-      const app = compose().step(alpha).step(beta)
-      const result = graph(app[Node$])
+      const result = compose().step(alpha).step(beta).graph()
 
       const expected = {
         type: "seq",
         meta: {},
         children: [
-          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
-          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { required: [], optional: [0] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { ...none, optional: [0] } },
         ],
       }
 
       expect(result).toStrictEqual(expected)
     })
 
-    it("links a read through a wire", () => {
-      const valueTag = tag<boolean>("value")
-      const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: valueTag.value } })
+    it("follows a link to the task that feeds it", () => {
+      const value = spot<boolean>("value")
+      const link = wire({ source: alpha.result.value, target: value })
+      const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: value } })
 
-      const app = compose()
-        .step(alpha)
-        .step(createWire({ meta: { name: "value" }, source: alpha.result.value, target: valueTag }))
-        .step(beta)
+      const result = compose().step(alpha).step(beta).link(link).graph()
 
-      const result = graph(app[Node$])
+      const expected = {
+        type: "seq",
+        meta: {},
+        children: [
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { ...none, required: [0] } },
+        ],
+      }
+
+      expect(result).toStrictEqual(expected)
+    })
+
+    it("follows an optional link as optional", () => {
+      const value = spot<boolean | undefined>("value")
+      const link = wire({ source: optional(alpha.result.value), target: value })
+
+      const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: value } })
+
+      const result = compose().step(alpha).step(beta).link(link).graph()
+
+      const expected = {
+        type: "seq",
+        meta: {},
+        children: [
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { ...none, optional: [0] } },
+        ],
+      }
+
+      expect(result).toStrictEqual(expected)
+    })
+
+    it("lists none for a link to a literal", () => {
+      const value = spot<boolean>("value")
+      const link = wire({ source: literal(false), target: value })
+      const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: value } })
+
+      const result = compose().step(beta).link(link).graph()
 
       const expected = {
         type: "seq",
@@ -171,22 +221,8 @@ describe("graph", () => {
             type: "run",
             kind: "task",
             id: 0,
-            meta: { name: "alpha" },
-            dependencies: { required: [], optional: [] },
-          },
-          {
-            type: "run",
-            kind: "wire",
-            id: 1,
-            meta: { name: "value" },
-            dependencies: { required: [0], optional: [] },
-          },
-          {
-            type: "run",
-            kind: "task",
-            id: 2,
             meta: { name: "beta" },
-            dependencies: { required: [1], optional: [] },
+            dependencies: none,
           },
         ],
       }
@@ -194,76 +230,18 @@ describe("graph", () => {
       expect(result).toStrictEqual(expected)
     })
 
-    it("links optional reads through a wire as optional", () => {
-      const valueTag = tag<boolean | undefined>("value")
-      const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: optional(valueTag.value) } })
+    it("lists a task once for several reads", () => {
+      const context = { value: alpha.result.value, status: alpha.status }
+      const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context } })
 
-      const app = compose()
-        .step(alpha)
-        .step(createWire({ meta: { name: "value" }, source: optional(alpha.result.value), target: valueTag }))
-        .step(beta)
-
-      const result = graph(app[Node$])
+      const result = compose().step(alpha).step(beta).graph()
 
       const expected = {
         type: "seq",
         meta: {},
         children: [
-          {
-            type: "run",
-            kind: "task",
-            id: 0,
-            meta: { name: "alpha" },
-            dependencies: { required: [], optional: [] },
-          },
-          {
-            type: "run",
-            kind: "wire",
-            id: 1,
-            meta: { name: "value" },
-            dependencies: { required: [], optional: [0] },
-          },
-          {
-            type: "run",
-            kind: "task",
-            id: 2,
-            meta: { name: "beta" },
-            dependencies: { required: [], optional: [1] },
-          },
-        ],
-      }
-
-      expect(result).toStrictEqual(expected)
-    })
-
-    it("links a read to a wire fed by a literal", () => {
-      const valueTag = tag<boolean>("value")
-      const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: valueTag.value } })
-
-      const app = compose()
-        .step(createWire({ meta: { name: "value" }, source: literal(false), target: valueTag }))
-        .step(beta)
-
-      const result = graph(app[Node$])
-
-      const expected = {
-        type: "seq",
-        meta: {},
-        children: [
-          {
-            type: "run",
-            kind: "wire",
-            id: 0,
-            meta: { name: "value" },
-            dependencies: { required: [], optional: [] },
-          },
-          {
-            type: "run",
-            kind: "task",
-            id: 1,
-            meta: { name: "beta" },
-            dependencies: { required: [0], optional: [] },
-          },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
+          { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: { ...none, required: [0] } },
         ],
       }
 
@@ -276,14 +254,19 @@ describe("graph", () => {
         run: { fn: vi.fn(), context: optional(alpha.result.value) },
       })
 
-      const app = compose().step(beta)
-      const result = graph(app[Node$])
+      const result = compose().step(beta).graph()
 
       const expected = {
         type: "seq",
         meta: {},
         children: [
-          { type: "run", kind: "task", id: 0, meta: { name: "beta" }, dependencies: { required: [], optional: [] } },
+          {
+            type: "run",
+            kind: "task",
+            id: 0,
+            meta: { name: "beta" },
+            dependencies: none,
+          },
         ],
       }
 
@@ -291,22 +274,12 @@ describe("graph", () => {
     })
 
     it("separates required from optional reads", () => {
-      const fn = tag<() => void>("fn")
+      const beta = createTask({ meta: { name: "beta" }, run: { fn: () => 1 } })
 
-      const beta = createTask({
-        meta: { name: "beta" },
-        run: {
-          context: { value: alpha.result.value, fn: optional(fn.value) },
-          fn: vi.fn(),
-        },
-      })
+      const context = { value: alpha.result.value, count: optional(beta.result) }
+      const gamma = createTask({ meta: { name: "gamma" }, run: { fn: vi.fn(), context } })
 
-      const app = compose()
-        .step(alpha)
-        .step(createWire({ meta: { name: "fn" }, source: literal(vi.fn()), target: fn }))
-        .step(beta)
-
-      const result = graph(app[Node$])
+      const result = compose().step(alpha).step(beta).step(gamma).graph()
 
       const expected = {
         type: "seq",
@@ -317,70 +290,21 @@ describe("graph", () => {
             kind: "task",
             id: 0,
             meta: { name: "alpha" },
-            dependencies: { required: [], optional: [] },
+            dependencies: none,
           },
           {
             type: "run",
-            kind: "wire",
+            kind: "task",
             id: 1,
-            meta: { name: "fn" },
-            dependencies: { required: [], optional: [] },
+            meta: { name: "beta" },
+            dependencies: none,
           },
           {
             type: "run",
             kind: "task",
             id: 2,
-            meta: { name: "beta" },
+            meta: { name: "gamma" },
             dependencies: { required: [0], optional: [1] },
-          },
-        ],
-      }
-
-      expect(result).toStrictEqual(expected)
-    })
-
-    it("links every reader of a multi-tag wire", () => {
-      const a = tag<number>("a")
-      const b = tag<string>("b")
-
-      const first = createTask({ meta: { name: "useA" }, run: { fn: vi.fn(), context: a.value } })
-      const second = createTask({ meta: { name: "useB" }, run: { fn: vi.fn(), context: b.value } })
-
-      const wire = createWire({ meta: { name: "multitask" }, source: literal({ a: 1, b: "x" }), target: { a, b } })
-      const app = compose().step(wire).step([first, second])
-
-      const result = graph(app[Node$])
-
-      const expected = {
-        type: "seq",
-        meta: {},
-        children: [
-          {
-            type: "run",
-            kind: "wire",
-            id: 0,
-            meta: { name: "multitask" },
-            dependencies: { required: [], optional: [] },
-          },
-          {
-            type: "con",
-            meta: {},
-            children: [
-              {
-                type: "run",
-                kind: "task",
-                id: 1,
-                meta: { name: "useA" },
-                dependencies: { required: [0], optional: [] },
-              },
-              {
-                type: "run",
-                kind: "task",
-                id: 2,
-                meta: { name: "useB" },
-                dependencies: { required: [0], optional: [] },
-              },
-            ],
           },
         ],
       }
@@ -389,19 +313,54 @@ describe("graph", () => {
     })
   })
 
+  describe("an unresolved context", () => {
+    const value = spot<boolean>("value")
+    const reader = createTask({ meta: { name: "reader" }, run: { fn: vi.fn(), context: value } })
+
+    it("marks an ambiguous source", () => {
+      const link = wire({ source: literal(true), target: value })
+
+      const result = compose().step(reader).link(link).link(link).graph()
+
+      const dependencies = { ...none, required: ["ambiguous-source"] }
+      expect(result).toMatchObject({ children: [{ dependencies }] })
+    })
+
+    it("marks a cycle", () => {
+      const link = wire({ source: value, target: value })
+
+      const result = compose().step(reader).link(link).graph()
+
+      const dependencies = { ...none, required: ["cyclic-dependency"] }
+      expect(result).toMatchObject({ children: [{ dependencies }] })
+    })
+
+    it("marks an invalid value", () => {
+      const link = wire({ source: build<boolean>(42), target: value })
+
+      const result = compose().step(reader).link(link).graph()
+
+      const dependencies = { ...none, required: ["invalid-shape"] }
+      expect(result).toMatchObject({ children: [{ dependencies }] })
+    })
+  })
+
   describe("tree", () => {
     it("nests a concurrent unit in a named concurrent root", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn() } })
 
-      const app = compose.concurrent().meta({ name: "app" }).branch(alpha).branch(compose.concurrent().branch(beta))
-
-      const result = graph(app[Node$])
+      const result = compose
+        .concurrent()
+        .meta({ name: "app" })
+        .branch(alpha)
+        .branch(compose.concurrent().branch(beta))
+        .graph()
 
       const expected = {
         type: "con",
         meta: { name: "app" },
         children: [
-          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: { required: [], optional: [] } },
+          { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
           {
             type: "con",
             meta: {},
@@ -411,7 +370,7 @@ describe("graph", () => {
                 kind: "task",
                 id: 1,
                 meta: { name: "beta" },
-                dependencies: { required: [], optional: [] },
+                dependencies: none,
               },
             ],
           },
@@ -424,9 +383,7 @@ describe("graph", () => {
     it("emits a con node for an array step", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn() } })
 
-      const app = compose().step([alpha, beta])
-
-      const result = graph(app[Node$])
+      const result = compose().step([alpha, beta]).graph()
 
       const expected = {
         type: "seq",
@@ -441,14 +398,14 @@ describe("graph", () => {
                 kind: "task",
                 id: 0,
                 meta: { name: "alpha" },
-                dependencies: { required: [], optional: [] },
+                dependencies: none,
               },
               {
                 type: "run",
                 kind: "task",
                 id: 1,
                 meta: { name: "beta" },
-                dependencies: { required: [], optional: [] },
+                dependencies: none,
               },
             ],
           },
@@ -461,10 +418,8 @@ describe("graph", () => {
     it("emits a seq node for a nested composer", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alpha.result.value } })
 
-      const inner = compose().step(alpha).step(beta)
-      const app = compose().step(inner)
+      const result = compose().step(compose().step(alpha).step(beta)).graph()
 
-      const result = graph(app[Node$])
       const expected = {
         type: "seq",
         meta: {},
@@ -478,14 +433,14 @@ describe("graph", () => {
                 kind: "task",
                 id: 0,
                 meta: { name: "alpha" },
-                dependencies: { required: [], optional: [] },
+                dependencies: none,
               },
               {
                 type: "run",
                 kind: "task",
                 id: 1,
                 meta: { name: "beta" },
-                dependencies: { required: [0], optional: [] },
+                dependencies: { ...none, required: [0] },
               },
             ],
           },
@@ -501,11 +456,12 @@ describe("graph", () => {
       const gamma = createTask({ meta: { name: "gamma" }, run: { fn: vi.fn() } })
       const delta = createTask({ meta: { name: "delta" }, run: { fn: vi.fn(), context: gamma.result.value } })
 
-      const app = compose().step([
-        compose().meta({ name: "left" }).step(alpha).step(beta),
-        compose().meta({ name: "right" }).step(gamma).step(delta),
-      ])
-      const result = graph(app[Node$])
+      const result = compose()
+        .step([
+          compose().meta({ name: "left" }).step(alpha).step(beta),
+          compose().meta({ name: "right" }).step(gamma).step(delta),
+        ])
+        .graph()
 
       const expected = {
         type: "seq",
@@ -524,14 +480,14 @@ describe("graph", () => {
                     kind: "task",
                     id: 0,
                     meta: { name: "alpha" },
-                    dependencies: { required: [], optional: [] },
+                    dependencies: none,
                   },
                   {
                     type: "run",
                     kind: "task",
                     id: 1,
                     meta: { name: "beta" },
-                    dependencies: { required: [0], optional: [] },
+                    dependencies: { ...none, required: [0] },
                   },
                 ],
               },
@@ -544,14 +500,14 @@ describe("graph", () => {
                     kind: "task",
                     id: 2,
                     meta: { name: "gamma" },
-                    dependencies: { required: [], optional: [] },
+                    dependencies: none,
                   },
                   {
                     type: "run",
                     kind: "task",
                     id: 3,
                     meta: { name: "delta" },
-                    dependencies: { required: [2], optional: [] },
+                    dependencies: { ...none, required: [2] },
                   },
                 ],
               },
@@ -565,11 +521,10 @@ describe("graph", () => {
   })
 
   describe("scope", () => {
-    it("marks a read of a concurrent sibling as -1", () => {
+    it("marks a read of a concurrent sibling as unmet", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alpha.result.value } })
 
-      const app = compose().step([alpha, beta])
-      const result = graph(app[Node$])
+      const result = compose().step([alpha, beta]).graph()
 
       const expected = {
         type: "seq",
@@ -584,14 +539,14 @@ describe("graph", () => {
                 kind: "task",
                 id: 0,
                 meta: { name: "alpha" },
-                dependencies: { required: [], optional: [] },
+                dependencies: none,
               },
               {
                 type: "run",
                 kind: "task",
                 id: 1,
                 meta: { name: "beta" },
-                dependencies: { required: [-1], optional: [] },
+                dependencies: { ...none, required: ["unmet-dependency"] },
               },
             ],
           },
@@ -601,17 +556,15 @@ describe("graph", () => {
       expect(result).toStrictEqual(expected)
     })
 
-    it("omits an optional read of a concurrent sibling", () => {
+    it("marks an optional read of a concurrent sibling as unmet", () => {
       const beta = createTask({
         meta: { name: "beta" },
         run: { fn: vi.fn(), context: optional(alpha.result.value) },
       })
 
-      const app = compose().step([alpha, beta])
-      const result = graph(app[Node$])
+      const result = compose().step([alpha, beta]).graph()
 
-      const empty = { required: [], optional: [] }
-
+      const dependencies = { ...none, optional: ["unmet-dependency"] }
       const expected = {
         type: "seq",
         meta: {},
@@ -620,10 +573,31 @@ describe("graph", () => {
             type: "con",
             meta: {},
             children: [
-              { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: empty },
-              { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies: empty },
+              { type: "run", kind: "task", id: 0, meta: { name: "alpha" }, dependencies: none },
+              { type: "run", kind: "task", id: 1, meta: { name: "beta" }, dependencies },
             ],
           },
+        ],
+      }
+
+      expect(result).toStrictEqual(expected)
+    })
+
+    it("marks an optional read of a later step as unmet", () => {
+      const beta = createTask({
+        meta: { name: "beta" },
+        run: { fn: vi.fn(), context: optional(alpha.result.value) },
+      })
+
+      const result = compose().step(beta).step(alpha).graph()
+
+      const dependencies = { ...none, optional: ["unmet-dependency"] }
+      const expected = {
+        type: "seq",
+        meta: {},
+        children: [
+          { type: "run", kind: "task", id: 0, meta: { name: "beta" }, dependencies },
+          { type: "run", kind: "task", id: 1, meta: { name: "alpha" }, dependencies: none },
         ],
       }
 
@@ -633,8 +607,9 @@ describe("graph", () => {
     it("isolates nested concurrent branches", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alpha.result.value } })
 
-      const app = compose().step([compose().step(alpha), compose().step(beta)])
-      const result = graph(app[Node$])
+      const result = compose()
+        .step([compose().step(alpha), compose().step(beta)])
+        .graph()
 
       const expected = {
         type: "seq",
@@ -653,7 +628,7 @@ describe("graph", () => {
                     kind: "task",
                     id: 0,
                     meta: { name: "alpha" },
-                    dependencies: { required: [], optional: [] },
+                    dependencies: none,
                   },
                 ],
               },
@@ -666,7 +641,7 @@ describe("graph", () => {
                     kind: "task",
                     id: 1,
                     meta: { name: "beta" },
-                    dependencies: { required: [-1], optional: [] },
+                    dependencies: { ...none, required: ["unmet-dependency"] },
                   },
                 ],
               },
@@ -681,8 +656,7 @@ describe("graph", () => {
     it("exposes concurrent writes to the next step", () => {
       const beta = createTask({ meta: { name: "beta" }, run: { fn: vi.fn(), context: alpha.result.value } })
 
-      const app = compose().step([alpha]).step(beta)
-      const result = graph(app[Node$])
+      const result = compose().step([alpha]).step(beta).graph()
 
       const expected = {
         type: "seq",
@@ -697,7 +671,7 @@ describe("graph", () => {
                 kind: "task",
                 id: 0,
                 meta: { name: "alpha" },
-                dependencies: { required: [], optional: [] },
+                dependencies: none,
               },
             ],
           },
@@ -706,7 +680,7 @@ describe("graph", () => {
             kind: "task",
             id: 1,
             meta: { name: "beta" },
-            dependencies: { required: [0], optional: [] },
+            dependencies: { ...none, required: [0] },
           },
         ],
       }
@@ -720,8 +694,9 @@ describe("graph", () => {
       const a = createTask({ meta: { name: "a" }, run: { fn: vi.fn() } })
       const b = createTask({ meta: { name: "b" }, run: { fn: vi.fn() } })
 
-      const app = compose().step([compose().step(a).step(b), compose().step(b).step(a)])
-      const result = graph(app[Node$])
+      const result = compose()
+        .step([compose().step(a).step(b), compose().step(b).step(a)])
+        .graph()
 
       const expected = {
         type: "seq",
@@ -740,14 +715,14 @@ describe("graph", () => {
                     kind: "task",
                     id: 0,
                     meta: { name: "a" },
-                    dependencies: { required: [], optional: [] },
+                    dependencies: none,
                   },
                   {
                     type: "run",
                     kind: "task",
                     id: 1,
                     meta: { name: "b" },
-                    dependencies: { required: [], optional: [] },
+                    dependencies: none,
                   },
                 ],
               },
@@ -760,14 +735,14 @@ describe("graph", () => {
                     kind: "task",
                     id: 2,
                     meta: { name: "b" },
-                    dependencies: { required: [], optional: [] },
+                    dependencies: none,
                   },
                   {
                     type: "run",
                     kind: "task",
                     id: 3,
                     meta: { name: "a" },
-                    dependencies: { required: [], optional: [] },
+                    dependencies: none,
                   },
                 ],
               },

@@ -1,26 +1,47 @@
 ---
-title: Testing your configuration
-description: Catch misconfiguration before runtime — duplicate Tasks, unwired Tags, unused Wires — with one assert in a test.
+title: Testing your composition
+description: Use .guard() to check your composition without running any Tasks.
 ---
 
 import Sandbox from "../../../../components/sandbox/index.astro"
 import example from "./example.js?raw"
 
-App-Compose checks the configuration on every `.run()`:
+`.guard()` checks your composition without running any Tasks. It throws on the first problem it finds.
 
-- the same Task added twice
-- two Wires writing into the same Tag
-- a Task reading from a Tag that's never wired
-- an unused Wire
+- The same Task appears more than once.
+- Multiple Wires supply the same Spot.
+- A required Spot has no source.
+- A Task reads a value from a later step or a parallel branch.
+- A Task has an invalid context, such as a plain string where a Spot is expected.
+- A Task reads a Spot that depends on itself, directly or through other Spots.
+- A Wire supplies a Spot that no Task reads, even if other targets of the same Wire are in use.
 
-"Same" means the same instance, not the same name.
+App Compose identifies Tasks and Spots by instance. Two Tasks or Spots can share a name.
 
-`.guard()` runs the same check stricter, in a test: unused Wires throw instead of warning. All others throw in both.
+`.run()` performs the same checks before execution. It warns about unused Wire targets and rejects its promise if any other check fails.
 
-Guard reports the first error it finds — fix and re-run to see the next.
+## Optional values
+
+A source marked with [optional](/reference/optional/) can be missing.
+If the Task that provides it is part of the composition, it must run before the Task that reads it.
 
 ## Writing the test
 
-In any test framework, call `.guard()` and assert it doesn't throw.
+Call `.guard()` in a test and check that it doesn't throw. Try the changes in the comments one at a time.
 
 <Sandbox anchor="example" template="vanilla" code={example} options={{ layout: "tests" }} />
+
+## Circular references
+
+A cycle occurs when a Spot needs its own value to resolve. In the example above, replace `.link(wiring)` with these two links.
+
+```js
+.link(wire({ source: baseUrl, target: apiUrl }))
+.link(wire({ source: apiUrl, target: baseUrl }))
+```
+
+Now `apiUrl` and `baseUrl` each depend on the other. When `.guard()` checks the context of `auth`, it reports the path to the cycle.
+
+```text
+[App Compose] Spot(apiUrl) depends on itself at Seq > #1 Task(auth) -> Spot(apiUrl) -> Spot(baseUrl).
+```

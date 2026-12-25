@@ -1,65 +1,57 @@
-import { compose, createTask, createWire, tag } from "@app-compose/core"
+import { compose, createTask } from "@app-compose/core"
 
-const userId = tag<number>("userId")
+// 👇 Change 500 to 200 to load the flags
+const responseStatus = 500
 
-const logIn = createTask({
-  meta: { name: "log-in" },
+const loadFlags = createTask({
+  meta: { name: "load-flags" },
   run: {
     fn: () => {
-      // 👇 uncomment to make logIn fail
-      // throw new Error("oops")
-      return { userId: 1 }
+      if (responseStatus >= 400) throw new Error("Flags unavailable")
+      return { summerSale: true }
     },
   },
-  // 👇 or uncomment to skip logIn instead
+  // 👇 Uncomment to skip loadFlags
   // enabled: { fn: () => false },
 })
 
-// reads through a Tag
-const fetchUser = createTask({
-  meta: { name: "fetch-user" },
-  run: {
-    context: userId.value,
-    fn: () => {},
-  },
-})
-
-// reads directly
 const loadCart = createTask({
   meta: { name: "load-cart" },
+  run: { fn: () => ({ subtotal: 100, items: ["hat", "scarf"] }) },
+})
+
+const applyDiscount = createTask({
+  meta: { name: "apply-discount" },
   run: {
-    context: logIn.result.userId,
-    fn: () => {},
+    context: loadCart.result.subtotal,
+    fn: (subtotal) => subtotal - subtotal * 0.1,
   },
-})
-
-// independent — runs no matter what
-const sendAnalytics = createTask({
-  meta: { name: "send-analytics" },
-  run: { fn: () => {} },
-})
-
-// 👇 prints every task's status
-const debug = createTask({
-  meta: { name: "debug" },
-  run: {
-    context: {
-      [logIn.meta.name]: logIn.status,
-      [fetchUser.meta.name]: fetchUser.status,
-      [loadCart.meta.name]: loadCart.status,
-      [sendAnalytics.meta.name]: sendAnalytics.status,
-    },
-    fn: (ctx) => {
-      Object.entries(ctx).forEach(([name, status]) => {
-        console.log(`${name} status: ${status}`)
-      })
+  enabled: {
+    context: loadFlags.result.summerSale,
+    fn: (isActive) => {
+      console.log(`[${applyDiscount.meta.name}] enabled → ${isActive}`)
+      return isActive
     },
   },
 })
 
-compose()
-  .step(logIn)
-  .step(createWire({ meta: { name: "userId" }, source: logIn.result.userId, target: userId }))
-  .step([fetchUser, loadCart, sendAnalytics])
-  .step(debug)
-  .run()
+const countItems = createTask({
+  meta: { name: "count-items" },
+  run: {
+    context: loadCart.result.items,
+    fn: (items) => items.length,
+  },
+})
+
+// oxfmt-ignore
+const app = compose()
+  .step([loadFlags, loadCart])
+  .step(applyDiscount)
+  .step(countItems)
+
+app.run().then((scope) => {
+  const tasks = [loadFlags, loadCart, applyDiscount, countItems]
+  for (const task of tasks) {
+    console.log(`${task.meta.name} → ${scope.get(task.status)}`)
+  }
+})

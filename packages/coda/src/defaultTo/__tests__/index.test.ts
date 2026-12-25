@@ -1,4 +1,4 @@
-import { compose, createTask, createWire, literal, optional, tag } from "@app-compose/core"
+import { compose, createTask, wire, literal, optional, spot } from "@app-compose/core"
 import { describe, expect, it, vi } from "vitest"
 import { defaultTo } from "../index"
 
@@ -13,12 +13,12 @@ describe("defaultTo", () => {
 
     it("reads a tag fallback for a task result", async () => {
       const source = createTask({ meta: { name: "source" }, run: { fn: () => value } })
-      const fallback = tag<string>("fallback")
-      const result = defaultTo(source.result, fallback.value)
+      const fallback = spot<string>("fallback")
+      const result = defaultTo(source.result, fallback)
       const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn: (value) => value } })
       const scope = await compose()
         .step(source)
-        .step(createWire({ meta: { name: "fallback" }, source: literal("fallback"), target: fallback }))
+        .link(wire({ source: literal("fallback"), target: fallback }))
         .step(consumer)
         .run()
 

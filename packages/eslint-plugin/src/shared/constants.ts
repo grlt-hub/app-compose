@@ -6,7 +6,7 @@ const PACKAGE_NAME = {
 const UNITS = {
   COMPOSE: "compose",
   CREATE_TASK: "createTask",
-  CREATE_WIRE: "createWire",
+  WIRE: "wire",
   DEBUG: "debug",
   SHAPE: "shape",
 }

@@ -1,9 +1,6 @@
-// oxfmt-ignore
-import {
-createWire, compose, tag, createTask, optional
-} from "@app-compose/core"
+import { compose, createTask, optional, spot, wire } from "@app-compose/core"
 
-const title = tag<string>("title")
+const title = spot<string>("title")
 
 const alpha = createTask({
   meta: { name: "alpha" },
@@ -13,7 +10,7 @@ const alpha = createTask({
 const beta = createTask({
   meta: { name: "beta" },
   run: {
-    context: { title: title.value },
+    context: { title },
     fn: console.log,
   },
 })
@@ -26,15 +23,12 @@ const gamma = createTask({
   },
 })
 
-const app = compose()
+const wiring = wire({ source: alpha.result.title, target: title })
+
+// oxfmt-ignore
+const definition = compose()
   .step(alpha)
-  .step([
-    compose()
-      .step(createWire({ meta: { name: "wire-title" }, source: alpha.result.title, target: title }))
-      .step(beta),
-    gamma,
-  ])
+  .step([beta, gamma])
+  .link(wiring)
 
-const graph = app.graph()
-
-console.log(JSON.stringify(graph, null, 2))
+console.log(JSON.stringify(definition.graph(), null, 2))

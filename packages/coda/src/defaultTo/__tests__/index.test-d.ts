@@ -1,4 +1,4 @@
-import { createTask, literal, optional, tag, type Spot } from "@app-compose/core"
+import { createTask, literal, optional, spot, type Spot } from "@app-compose/core"
 import { describe, expectTypeOf, it } from "vitest"
 import { defaultTo } from "../index"
 
@@ -23,8 +23,8 @@ describe("defaultTo", () => {
 
   it("infers the value of a tag fallback for a task result", () => {
     const source = createTask({ meta: { name: "source" }, run: { fn: (): string | null => null } })
-    const fallback = tag<number>("fallback")
-    const result = defaultTo(source.result, fallback.value)
+    const fallback = spot<number>("fallback")
+    const result = defaultTo(source.result, fallback)
 
     expectTypeOf(result).toEqualTypeOf<Spot<string | number>>()
   })
@@ -57,12 +57,5 @@ describe("defaultTo", () => {
   it("rejects a raw value as the source", () => {
     // @ts-expect-error — source must be a Spot
     defaultTo("source", null)
-  })
-
-  it("rejects a raw tag as the source", () => {
-    const source = tag<string>("source")
-
-    // @ts-expect-error — use source.value
-    defaultTo(source, null)
   })
 })

@@ -1,0 +1,70 @@
+---
+title: wire
+description: Connects one or more sources to writable Spots.
+---
+
+`wire` connects one or more sources to writable Spots.
+
+```ts
+const userId = spot<number>("userId")
+const userRole = spot<string>("userRole")
+
+const wiring = wire({ source: user.result.id, target: userId })
+
+wire({
+  source: { id: user.result.id, role: user.result.role },
+  target: { id: userId, role: userRole },
+})
+
+wire({
+  source: [user.result.id, user.result.role],
+  target: [userId, userRole],
+})
+```
+
+A single Spot can supply values to multiple targets. You can also combine several Spots into one target.
+
+```ts
+wire({
+  source: user.result,
+  target: { id: userId, role: userRole },
+})
+
+const userDetails = spot<{ id: number; role: string }>("userDetails")
+
+wire({
+  source: { id: user.result.id, role: user.result.role },
+  target: userDetails,
+})
+```
+
+## Arguments
+
+`wire(config)` requires both `source` and `target`.
+
+- `config.source` — a Spot, a record of Spots, or an array of Spots.
+- `config.target` — a writable Spot created with [spot](/reference/spot/), a record of writable Spots, or an array of writable Spots.
+
+Records and arrays can be nested. Each source value must be compatible with the type of its target.
+
+## Returns
+
+Returns a Wire. Use [link](/reference/compose/link/) to add it to a composition.
+
+```ts
+const logUserId = createTask({
+  meta: { name: "logUserId" },
+  run: { context: userId, fn: (id) => console.log(id) },
+})
+
+const definition = compose().step(user).step(logUserId).link(wiring)
+```
+
+`wire` does not read source values when you create a Wire. It passes promises through without awaiting them.
+
+## Target rules
+
+- Records match by key. Only the fields listed in the target are used.
+- Arrays match by position. If both `source` and `target` are arrays, they must have the same length.
+- Each writable Spot can appear only once in the target of a Wire.
+- Read-only Spots, including fields such as `user.result.id`, cannot be targets.

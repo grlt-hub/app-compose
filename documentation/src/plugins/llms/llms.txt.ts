@@ -1,10 +1,9 @@
 import type { APIRoute } from "astro"
 import { getCollection } from "astro:content"
 import { sidebar } from "../../../sidebar.mjs"
+import { type SidebarEntry, sidebarSlugs } from "./pages"
 
 export const prerender = true
-
-type SidebarEntry = { label?: string; slug?: string; items?: SidebarEntry[] }
 
 const EXCLUDE = new Set(["sandbox", "404", "learn/ai-tools"])
 const INLINE_OVERVIEWS = new Set(["guides", "reference", "coda"])
@@ -17,9 +16,10 @@ export const GET: APIRoute = async ({ site }) => {
   const docs = await getCollection("docs")
   const bySlug = new Map(docs.map((doc) => [doc.id, doc]))
   const sections = [
-    "# App-Compose",
+    "# App Compose",
     "> App Compose helps you build front-end applications from isolated tasks with explicit context and predictable execution order—without containers, decorators, or framework-specific APIs.",
     "Start with Quick Start to learn the API. Use Guides for specific patterns, Reference for API details, and Coda for helper utilities. Follow the links relevant to your task.",
+    `The linked pages and the [full documentation](${new URL("llms-full.txt", site).href}) include code examples. For examples with multiple files, each code block has a filename and the entry file comes first.`,
   ]
 
   const pageContent = (slug: string) => {
@@ -28,7 +28,10 @@ export const GET: APIRoute = async ({ site }) => {
     if (!doc) throw new Error(`Missing documentation page in llms.txt: ${slug}`)
     if (doc.data.draft) return []
     if (INLINE_OVERVIEWS.has(slug)) {
-      const introduction = doc.body?.trim().split(/\n\s*\n/, 1)[0]
+      const introduction = doc.body
+        ?.trim()
+        .split(/\n\s*\n/)
+        .find((paragraph) => !paragraph.startsWith("import "))
       if (!introduction) throw new Error(`Missing overview introduction in llms.txt: ${slug}`)
       return [`${introduction}\n`]
     }
@@ -37,13 +40,10 @@ export const GET: APIRoute = async ({ site }) => {
     return [`- [${linkLabel(doc.data.title)}](${url.href})${description}`]
   }
 
-  const content = (entries: SidebarEntry[]): string[] =>
-    entries.flatMap((entry) => (entry.items ? content(entry.items) : entry.slug ? pageContent(entry.slug) : []))
-
   const additional: string[] = []
   for (const entry of sidebar as SidebarEntry[]) {
     if (entry.items) {
-      const pages = content(entry.items)
+      const pages = sidebarSlugs(entry.items).flatMap(pageContent)
       if (pages.length) sections.push(`## ${entry.label}`, pages.join("\n"))
     } else if (entry.slug) {
       additional.push(...pageContent(entry.slug))

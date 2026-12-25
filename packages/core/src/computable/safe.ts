@@ -1,11 +1,19 @@
-import { Missing$, type ComputeStep } from "./definition"
+import { AppComposeError } from "@error"
+import { Missing$, type Transform } from "./definition"
 
-export const safe =
-  (fn: (value: any) => unknown): ComputeStep =>
+const safe =
+  (fn: (value: any) => unknown): Transform.Fn =>
   (value) => {
     try {
-      return value !== Missing$ ? /* USERLAND */ fn(value) : Missing$
-    } catch {
-      return Missing$
+      return value === Missing$ ? Missing$ : /* USERLAND */ fn(value)
+    } catch (error) {
+      switch (true) {
+        case error instanceof AppComposeError:
+          throw error
+        default:
+          return Missing$
+      }
     }
   }
+
+export { safe }

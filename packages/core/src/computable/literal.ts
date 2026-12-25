@@ -1,7 +1,7 @@
-import { type Spot, type SpotInternal, Compute$, Literal$, Optional$, Spot$ } from "./definition"
+import { Literal$, type Spot, Spot$, type SpotInternal } from "./definition"
 
 const literal = <const T>(value: T): Spot<T> => {
-  const spot: SpotInternal<T> = { [Spot$]: true, [Literal$]: value, [Compute$]: [], [Optional$]: false }
+  const spot: SpotInternal<T> = { [Spot$]: "literal", [Literal$]: value }
 
   return spot
 }

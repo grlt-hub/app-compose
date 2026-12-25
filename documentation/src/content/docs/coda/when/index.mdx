@@ -1,195 +1,109 @@
 ---
 title: when
-description: "Bundles `every`, `some`, and `not` into a `{ context, fn: Boolean }` accepted by task.enabled or task.run."
+description: Builds conditions for the run and enabled options of a Task.
 ---
 
-`when` bundles `every`, `some`, and `not` into `{ context: Spot<boolean>, fn: typeof Boolean }` — accepted by `task.enabled` and `task.run`.
+`when` builds conditions for `run` and `enabled` using [every](/coda/every/), [some](/coda/some/), and [not](/coda/not/).
 
-## when.every
-
-Same as `every`.
+Use `enabled` to control whether a Task runs. Here, the Task runs only when `loggedIn` is `false`.
 
 ```ts del={4-7} ins={13}
 createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
+  meta: { name: "promptLogin" },
+  run: { fn: () => console.log("Please sign in.") },
   enabled: {
-    context: every([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
+    context: not(loggedIn),
     fn: Boolean,
   },
 })
 
 createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: when.every([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
+  meta: { name: "promptLogin" },
+  run: { fn: () => console.log("Please sign in.") },
+  enabled: when.not(loggedIn),
 })
+```
+
+Use `run` to return the condition’s result. The following Task returns `true` if both Tasks succeed and `false` otherwise.
+
+```ts
+const allDone = createTask({
+  meta: { name: "allDone" },
+  run: when.every.status([fetchUser, fetchOrder], "done"),
+})
+```
+
+Each helper returns an object of type `{ context: Spot<boolean>, fn: typeof Boolean }`.
+If a required Spot is unavailable, the Task is skipped, even with `when.not`.
+
+## when.every
+
+Checks whether all items meet a condition.
+
+```ts
+when.every([fetchUser.result, fetchOrder.result], (result) => result.id % 2 === 0)
 ```
 
 ## when.every.status
 
-Same as `every.status`.
+Checks whether all Tasks have the specified status.
 
-```ts del={4-7} ins={13}
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: {
-    context: every.status([fetchUser, fetchOrder], "done"),
-    fn: Boolean,
-  },
-})
-
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: when.every.status([fetchUser, fetchOrder], "done"),
-})
+```ts
+when.every.status([fetchUser, fetchOrder], "done")
 ```
 
 ## when.some
 
-Same as `some`.
+Checks whether at least one item meets a condition.
 
-```ts del={4-7} ins={13}
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: {
-    context: some([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
-    fn: Boolean,
-  },
-})
-
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: when.some([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
-})
+```ts
+when.some([fetchUser.result, fetchOrder.result], (result) => result.id % 2 === 0)
 ```
 
 ## when.some.status
 
-Same as `some.status`.
+Checks whether at least one Task has the specified status.
 
-```ts del={4-7} ins={13}
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: {
-    context: some.status([fetchUser, fetchOrder], "fail"),
-    fn: Boolean,
-  },
-})
-
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: when.some.status([fetchUser, fetchOrder], "fail"),
-})
+```ts
+when.some.status([fetchUser, fetchOrder], "fail")
 ```
 
 ## when.not
 
-Same as `not`.
+Checks whether a Spot’s value is falsy.
 
-```ts del={4-7} ins={13}
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: {
-    context: not(fetchUser.result),
-    fn: Boolean,
-  },
-})
-
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: when.not(fetchUser.result),
-})
+```ts
+when.not(loggedIn)
 ```
 
 ## when.not.every
 
-Inverts `every`.
+Checks whether at least one item fails the condition.
 
-```ts del={4-7} ins={13}
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: {
-    context: not(every([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0)),
-    fn: Boolean,
-  },
-})
-
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: when.not.every([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
-})
+```ts
+when.not.every([fetchUser.result, fetchOrder.result], (result) => result.id % 2 === 0)
 ```
 
 ## when.not.every.status
 
-Inverts `every.status`.
+Checks whether at least one Task does not have the specified status.
 
-```ts del={4-7} ins={13}
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: {
-    context: not(every.status([fetchUser, fetchOrder], "done")),
-    fn: Boolean,
-  },
-})
-
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: when.not.every.status([fetchUser, fetchOrder], "done"),
-})
+```ts
+when.not.every.status([fetchUser, fetchOrder], "done")
 ```
 
 ## when.not.some
 
-Inverts `some`.
+Checks whether no items meet the condition.
 
-```ts del={4-7} ins={13}
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: {
-    context: not(some([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0)),
-    fn: Boolean,
-  },
-})
-
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: when.not.some([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0),
-})
+```ts
+when.not.some([fetchUser.result, fetchOrder.result], (result) => result.id % 2 === 0)
 ```
 
 ## when.not.some.status
 
-Inverts `some.status`.
+Checks whether no Task has the specified status.
 
-```ts del={4-7} ins={13}
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: {
-    context: not(some.status([fetchUser, fetchOrder], "fail")),
-    fn: Boolean,
-  },
-})
-
-createTask({
-  meta: { name: "_" },
-  run: { fn: console.log },
-  enabled: when.not.some.status([fetchUser, fetchOrder], "fail"),
-})
+```ts
+when.not.some.status([fetchUser, fetchOrder], "fail")
 ```

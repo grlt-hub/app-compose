@@ -1,9 +1,40 @@
 ---
 title: Overview
-description: Pattern guides for App-Compose — one common task per page, from light to deep.
+description: Learn how to organize, test, and debug App Compose applications with interactive examples.
 tableOfContents: false
 ---
 
-Each guide covers one App-Compose pattern. Listed from light to deep — read in order or jump in.
+import { CardGrid, LinkCard } from "@astrojs/starlight/components"
+
+See how to solve common problems with App Compose.
+
+<CardGrid>
+  <LinkCard title="Optional values" href="/guides/optional/" />
+  <LinkCard title="Mapping values" href="/guides/mapping/" />
+  <LinkCard title="Organizing your composition" href="/guides/nesting/" />
+  <LinkCard title="Debugging your composition" href="/guides/debug/" />
+  <LinkCard title="Testing your composition" href="/guides/guard/" />
+  <LinkCard title="Fallback on critical failures" href="/guides/fallback/" />
+  <LinkCard title="Load only enabled features" href="/guides/code-splitting/" />
+  <LinkCard title="Composing a React app" href="/guides/react/" />
+  <LinkCard title="Observing your composition" href="/guides/observability/" />
+  <LinkCard title="Adding custom metadata" href="/guides/custom-metadata/" />
+  <LinkCard title="Inspecting your composition" href="/guides/graph/" />
+</CardGrid>
 
 Missing one? [Tell us](/community/) or send a PR.
+
+<style>{`
+  .card-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr));
+    gap: 1rem;
+  }
+
+  .sl-link-card {
+    align-items: center;
+  }
+
+  .sl-link-card .title {
+    font-size: var(--sl-text-base);
+  }
+`}</style>

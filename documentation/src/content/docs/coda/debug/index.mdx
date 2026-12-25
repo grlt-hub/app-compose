@@ -1,28 +1,32 @@
 ---
 title: debug
-description: A runtime inspection Task — logs Tasks, Tags, and Spots to the console.
+description: Log Tasks and Spots to the console.
 ---
 
-`debug` returns a Task that prints state of Tasks, Tags, and Spots to the console — grouped per target. Without it, you'd write that Task by hand and wrap every read in `optional`:
+`debug` returns a Task that logs the state of other Tasks and the values of Spots to the console.
 
-```ts del={1-21} ins={23}
+Without `debug`, you'd have to write this yourself.
+
+```ts del={1-23} ins={25}
 createTask({
   meta: { name: "debug" },
   run: {
     context: {
       auth: {
-        status: auth.status,
+        status: optional(auth.status),
         result: optional(auth.result),
         error: optional(auth.error),
       },
-      userId: optional(userId.value),
+      userId: optional(userId),
     },
     fn: (ctx) => {
-      console.group("[Task]: auth")
+      console.groupCollapsed("[coda] debug")
+      console.group("Task(auth)")
       console.info(ctx.auth)
       console.groupEnd()
-      console.group("[Tag]: userId")
+      console.group("Spot(userId)")
       console.info(ctx.userId)
+      console.groupEnd()
       console.groupEnd()
     },
   },
@@ -35,40 +39,32 @@ debug(auth, userId)
 
 ```text
 ▾ [coda] debug
-  ▾ [Task]: auth
-    { status: …, result: …, error: … }
-  ▾ [Tag]: userId
-    …
+  ▾ Task(auth)
+    { status: "done", result: { id: 42 }, error: undefined }
+  ▾ Spot(userId)
+    42
 ```
 
 ## Arguments
 
-`targets` — Tasks, Tags, and Spots to inspect. A mix is fine.
+- `options` (optional) — pass `{ name: string }` before the targets to name the console group.
+- `targets` — one or more Tasks or Spots to inspect.
 
 ## Returns
 
-`Task` — a Task you compose with `.step(...)`.
+A Task you can add to your composition with `.step()`.
 
 ## With options
 
-Pass an options object first to set the console group label:
+Pass a name to identify the group in the console.
 
 ```ts del={1} ins={3}
-debug(auth, fetchOrder)
+debug(auth, userId)
 
-debug({ name: "post-login" }, auth, fetchOrder)
+debug({ name: "post-login" }, auth, userId)
 ```
 
 ```text
 ▾ [coda] debug post-login
   …
 ```
-
-### Arguments
-
-- `options` — `{ name: string }` sets the group label in the console.
-- `targets` — Tasks, Tags, and Spots to inspect. A mix is fine.
-
-### Returns
-
-`Task` — a Task you compose with `.step(...)`.

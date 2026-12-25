@@ -1,44 +1,41 @@
-import { createWire, literal, compose, tag, createTask } from "@app-compose/core"
+import { compose, createTask, literal, spot, wire } from "@app-compose/core"
 
-const apiUrl = tag("apiUrl")
+const apiUrl = spot("apiUrl")
+const baseUrl = spot("baseUrl")
 
 const auth = createTask({
   meta: { name: "auth" },
   run: {
-    context: { url: apiUrl.value },
-    fn: ({ url }) => ({ token: "secret", url }),
+    context: apiUrl,
+    fn: (url) => ({ url, token: "example" }),
   },
 })
 
 const dashboard = createTask({
   meta: { name: "dashboard" },
   run: {
-    context: { token: auth.result.token },
-    fn: ({ token }) => console.log(`token=${token}`),
+    context: auth.result.token,
+    fn: (token) => ({ loggedIn: Boolean(token) }),
   },
 })
 
-const orphanTag = tag("orphan")
+const wiring = wire({ source: literal("/api"), target: apiUrl })
 
-const app = compose()
-  // 👇 comment out — apiUrl never gets wired
-  .step(createWire({ meta: { name: "apiUrl" }, source: literal("<url>"), target: apiUrl }))
-
-  // 👇 uncomment — apiUrl wired twice
-  // .step(createWire({ meta: { name: "apiUrl" }, source: literal("<other-url>"), target: apiUrl }))
-
+// oxfmt-ignore
+const definition = compose()
   .step(auth)
-
-  // 👇 uncomment — auth registered twice
+  // Uncomment to add the same Task twice.
   // .step(auth)
-
-  // 👇 uncomment — orphan Wire (nothing reads it)
-  // .step(createWire({ meta: { name: "orphan" }, source: literal(null), target: orphanTag }))
-
   .step(dashboard)
+  // Uncomment to supply apiUrl twice.
+  // .link(wire({ source: literal("/v2"), target: apiUrl }))
+  // Uncomment to supply a Spot that no Task reads.
+  // .link(wire({ source: literal("/"), target: baseUrl }))
+  // Comment out to leave apiUrl without a source.
+  .link(wiring)
 
-describe("app configuration", () => {
+describe("app composition", () => {
   it("is valid", () => {
-    expect(() => app.guard()).not.toThrow()
+    expect(() => definition.guard()).not.toThrow()
   })
 })

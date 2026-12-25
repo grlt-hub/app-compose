@@ -8,7 +8,7 @@ exports[`debug — tag target > renders a filled tag alongside an unfilled one 1
   ],
   [
     "console.group",
-    "[Tag]: filled",
+    "Spot(filled)",
   ],
   [
     "console.info",
@@ -19,7 +19,7 @@ exports[`debug — tag target > renders a filled tag alongside an unfilled one 1
   ],
   [
     "console.group",
-    "[Tag]: unfilled",
+    "Spot(unfilled)",
   ],
   [
     "console.info",
@@ -42,7 +42,7 @@ exports[`debug — tag target > renders a filled tag with its value 1`] = `
   ],
   [
     "console.group",
-    "[Tag]: api-url",
+    "Spot(api-url)",
   ],
   [
     "console.info",
@@ -65,7 +65,7 @@ exports[`debug — tag target > renders a tag fed by a task result 1`] = `
   ],
   [
     "console.group",
-    "[Tag]: env",
+    "Spot(env)",
   ],
   [
     "console.info",
@@ -90,7 +90,7 @@ exports[`debug — tag target > renders an unfilled tag as undefined 1`] = `
   ],
   [
     "console.group",
-    "[Tag]: missing",
+    "Spot(missing)",
   ],
   [
     "console.info",

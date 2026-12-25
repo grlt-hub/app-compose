@@ -1,4 +1,4 @@
-import { compose, createTask, createWire, literal, optional, tag } from "@app-compose/core"
+import { compose, createTask, wire, literal, optional, spot } from "@app-compose/core"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { when } from "../index"
 
@@ -9,7 +9,7 @@ describe("when.some", () => {
     const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 1 }) } })
     const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 99 }) } })
 
-    const result = when.some([login, logout], (s) => s.result.id < 5)
+    const result = when.some([login, logout], (s) => s.status === "done" && s.result.id < 5)
 
     const scope = await compose().step(login).step(logout).run()
 
@@ -20,7 +20,7 @@ describe("when.some", () => {
     const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 10 }) } })
     const logout = createTask({ meta: { name: "logout" }, run: { fn: () => ({ id: 99 }) } })
 
-    const result = when.some([login, logout], (s) => s.result.id < 5)
+    const result = when.some([login, logout], (s) => s.status === "done" && s.result.id < 5)
 
     const scope = await compose().step(login).step(logout).run()
 
@@ -28,41 +28,43 @@ describe("when.some", () => {
   })
 
   it("returns true when predicate holds for at least one tag", async () => {
-    const userId = tag<number>("userId")
-    const sessionId = tag<number>("sessionId")
+    const userId = spot<number>("userId")
+    const sessionId = spot<number>("sessionId")
 
     const result = when.some([userId, sessionId], (x) => x > 0)
 
     const scope = await compose()
-      .step(createWire({ meta: { name: "userId" }, source: literal(1), target: userId }))
-      .step(createWire({ meta: { name: "sessionId" }, source: literal(-1), target: sessionId }))
+      .link(wire({ source: literal(1), target: userId }))
+      .link(wire({ source: literal(-1), target: sessionId }))
       .run()
 
     expect(scope.get(result.context)).toBe(true)
   })
 
   it("returns false when predicate fails for all tags", async () => {
-    const userId = tag<number>("userId")
-    const sessionId = tag<number>("sessionId")
+    const userId = spot<number>("userId")
+    const sessionId = spot<number>("sessionId")
 
     const result = when.some([userId, sessionId], (x) => x > 0)
 
     const scope = await compose()
-      .step(createWire({ meta: { name: "userId" }, source: literal(-1), target: userId }))
-      .step(createWire({ meta: { name: "sessionId" }, source: literal(-2), target: sessionId }))
+      .link(wire({ source: literal(-1), target: userId }))
+      .link(wire({ source: literal(-2), target: sessionId }))
       .run()
 
     expect(scope.get(result.context)).toBe(false)
   })
 
   it("supports mixed tags and tasks in the list", async () => {
-    const userId = tag<number>("userId")
+    const userId = spot<number>("userId")
     const login = createTask({ meta: { name: "login" }, run: { fn: () => ({ id: 7 }) } })
 
-    const result = when.some([userId, login], (s) => (typeof s === "number" ? s > 0 : s.result.id < 10))
+    const result = when.some([userId, login], (s) =>
+      typeof s === "number" ? s > 0 : s.status === "done" && s.result.id < 10,
+    )
 
     const scope = await compose()
-      .step(createWire({ meta: { name: "userId" }, source: literal(-1), target: userId }))
+      .link(wire({ source: literal(-1), target: userId }))
       .step(login)
       .run()
 
@@ -75,7 +77,7 @@ describe("when.some", () => {
 
     const result = when.some([login, optional(logout.result)], (x) => {
       if (!x) return false
-      return "result" in x ? x.result.id < 5 : x.id < 5
+      return "status" in x ? x.status === "done" && x.result.id < 5 : x.id < 5
     })
 
     const scope = await compose().step(login).step(logout).run()

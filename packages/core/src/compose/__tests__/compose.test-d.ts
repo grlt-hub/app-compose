@@ -1,12 +1,16 @@
-import { compose, type Composable, type Composer } from "@compose"
+import { type Composable, type Composer, compose } from "@compose"
+import { literal, spot, wire } from "@computable"
 import { describe, expectTypeOf, it } from "vitest"
+
+const link = wire({ source: literal(1), target: spot<number>("target") })
 
 describe("compose", () => {
   it("stays sequential through usage", () => {
     const app = compose()
       .meta({ name: "app" })
-      .observe(() => undefined)
       .step([compose.concurrent()])
+      .link(link)
+      .observe(() => undefined)
 
     expectTypeOf(app).toEqualTypeOf<Composer.Seq>()
   })
@@ -22,9 +26,10 @@ describe("compose.concurrent", () => {
   it("stays concurrent through usage", () => {
     const app = compose
       .concurrent()
-      .observe(() => {})
       .meta({ name: "app" })
       .branch(compose())
+      .link(link)
+      .observe(() => undefined)
 
     expectTypeOf(app).toEqualTypeOf<Composer.Con>()
   })
@@ -48,6 +53,7 @@ describe("Composer", () => {
   it("stays closed through decoration", () => {
     const app = preset()
       .meta({ name: "app" })
+      .link(link)
       .observe(() => undefined)
 
     expectTypeOf(app).toEqualTypeOf<Composer>()

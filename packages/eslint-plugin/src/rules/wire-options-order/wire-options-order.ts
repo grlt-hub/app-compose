@@ -2,11 +2,11 @@ import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Node } from
 import { PACKAGE_NAME, UNITS } from "@/shared/constants"
 import { createRule } from "@/shared/create"
 
-const ORDER = ["meta", "source", "map", "target"]
+const ORDER = ["source", "target"]
 
 const selector = {
   import: `ImportDeclaration[source.value=${PACKAGE_NAME.CORE}]`,
-  method: `ImportSpecifier[imported.name=${UNITS.CREATE_WIRE}]`,
+  method: `ImportSpecifier[imported.name=${UNITS.WIRE}]`,
   call: `[callee.type="Identifier"][arguments.length=1]`,
   argument: `ObjectExpression.arguments`,
 }
@@ -16,7 +16,7 @@ export default createRule({
   meta: {
     type: "problem",
     docs: {
-      description: `Enforce options order for ${UNITS.CREATE_WIRE}`,
+      description: `Require source before target in ${UNITS.WIRE}()`,
     },
     messages: {
       invalidOrder: `Order of options should be \`{{ correctOrder }}\`, but found \`{{ currentOrder }}\`.`,

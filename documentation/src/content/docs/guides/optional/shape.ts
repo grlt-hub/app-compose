@@ -1,6 +1,6 @@
-import { compose, createTask, createWire, optional, shape, tag } from "@app-compose/core"
+import { compose, createTask, optional, shape, spot, wire } from "@app-compose/core"
 
-const userName = tag<string>("userName")
+const userName = spot<string>("userName")
 
 const user = createTask({
   meta: { name: "user" },
@@ -10,29 +10,21 @@ const user = createTask({
 const greeting = createTask({
   meta: { name: "greeting" },
   run: {
-    context: {
-      name: userName.value,
-    },
-    fn: ({ name }) => console.log(`Welcome back, ${name}`),
+    context: userName,
+    fn: (name) => console.log(`Hello, ${name}`),
   },
 })
 
-// oxfmt-ignore
-const userNameShape = shape(
-  optional(user.result.name), // 👈
-  (name) => name ?? "<unknown-user>"
-)
-
-const userNameWire = createWire({
-  meta: { name: "userName" },
-  source: userNameShape,
+const wiring = wire({
+  source: shape(optional(user.result.name), (name) => name ?? "Guest"), // 👈
   target: userName,
 })
 
+// Comment out .step(user) to see "Hello, Guest".
 // oxfmt-ignore
-compose()
-  // 👇 comment — greeting → "<unknown-user>"
+const definition = compose()
   .step(user)
-  .step(userNameWire)
   .step(greeting)
-  .run()
+  .link(wiring)
+
+definition.run()

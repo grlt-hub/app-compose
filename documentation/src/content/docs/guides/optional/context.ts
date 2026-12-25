@@ -2,9 +2,7 @@ import { compose, createTask, optional } from "@app-compose/core"
 
 const user = createTask({
   meta: { name: "user" },
-  run: {
-    fn: () => ({ name: "John" }),
-  },
+  run: { fn: () => ({ name: "John" }) },
 })
 
 const location = createTask({
@@ -16,34 +14,28 @@ const greeting = createTask({
   meta: { name: "greeting" },
   run: {
     context: { user: optional(user.result) }, // 👈
-    fn: ({ user }) => {
-      console.log(`Hello, ${user?.name ?? "<unknown-user>"}`)
-    },
+    fn: ({ user }) => console.log(`Hello, ${user?.name ?? "Guest"}`),
   },
 })
 
 const recommendations = createTask({
   meta: { name: "recommendations" },
-  run: {
-    fn: () => console.log("recommendations loaded"),
-  },
+  run: { fn: () => console.log("recommendations loaded") },
   enabled: {
     context: [
       optional(user.result), // 👈
       optional(location.result), // 👈
     ],
-    fn: (ctx) => ctx.some((x) => x !== undefined),
+    fn: (values) => values.some((value) => value !== undefined),
   },
 })
 
-// Try commenting a step:
-//   .step(user)      → "<unknown-user>", recommendations run
-//   .step(location)  → "Hello, John", recommendations run
-//   both             → "<unknown-user>", recommendations skip
+// Try commenting out .step(user), .step(location), or both.
 // oxfmt-ignore
-compose()
+const definition = compose()
   .step(user)
   .step(greeting)
   .step(location)
   .step(recommendations)
-  .run()
+
+definition.run()

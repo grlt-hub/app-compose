@@ -1,12 +1,12 @@
 import { createTask } from "@app-compose/core"
 import { useStore } from "@nanostores/react"
 import { useEffect } from "react"
-import { selectedTheme } from "./shared-tags"
+import { selectedTheme } from "./shared-spots"
 
-const ThemeProvider = createTask({
+const task = createTask({
   meta: { name: "ThemeProvider" },
   run: {
-    context: { $theme: selectedTheme.value },
+    context: { $theme: selectedTheme },
     fn: (ctx) => {
       const Provider = ({ children }) => {
         const theme = useStore(ctx.$theme)
@@ -19,9 +19,13 @@ const ThemeProvider = createTask({
         return <>{children}</>
       }
 
-      return { ui: { Provider } }
+      return Provider
     },
   },
 })
+
+const ThemeProvider = {
+  task,
+}
 
 export { ThemeProvider }

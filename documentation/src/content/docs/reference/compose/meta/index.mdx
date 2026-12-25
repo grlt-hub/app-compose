@@ -1,0 +1,45 @@
+---
+title: meta
+description: Set the name of a composition. Look up the ComposerMeta and RunnableMeta types.
+---
+
+`.meta()` sets the name of a composition.
+
+```ts
+const definition = compose().meta({ name: "app" }).step(auth)
+
+definition.graph().meta.name // "app"
+```
+
+## Arguments
+
+`.meta(meta)` accepts [ComposerMeta](#composermeta).
+
+The name appears in the [graph](/reference/compose/graph/), in error messages that include the path to a Task, and in [observer events](/reference/compose/observe/) for this composition.
+
+## Returns
+
+A new Composer of the same type (`Composer.Seq` or `Composer.Con`) with the updated metadata.
+A new name replaces the previous one. Passing `{}` keeps the current name.
+
+## ComposerMeta
+
+Metadata for a sequential or concurrent composition.
+
+```ts
+interface ComposerMeta {
+  name?: string
+}
+```
+
+## RunnableMeta
+
+Metadata for a Task.
+
+```ts
+interface RunnableMeta {
+  name: string
+}
+```
+
+See [Adding custom metadata](/guides/custom-metadata/) to add fields to either interface.

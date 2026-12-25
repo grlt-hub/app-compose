@@ -4,28 +4,32 @@ slug: coda/default-to
 description: Uses a fallback value when a Spot resolves to null or undefined.
 ---
 
-`defaultTo` uses a fallback value when a Spot resolves to `null` or `undefined`. Without it, you'd build the same `shape` by hand:
+`defaultTo` uses a fallback value when a Spot resolves to `null` or `undefined`.
 
-```ts
-// without defaultTo
+```ts del={1} ins={3}
 const userName = shape(fetchUser.result.name, (name) => name ?? "Guest")
-// with defaultTo
-const userName = defaultTo(fetchUser.result.name, "Guest")
 
-// without defaultTo
+const userName = defaultTo(fetchUser.result.name, "Guest")
+```
+
+Use [optionalOr](/coda/optional-or/) if you want `"Guest"` even when `fetchUser` fails or is skipped.
+
+You can also use another Spot as the fallback.
+
+```ts del={1-4} ins={6}
 const userName = shape(
-  { name: fetchUser.result.name, fallback: defaultName.value },
+  { name: fetchUser.result.name, fallback: defaultName },
   ({ name, fallback }) => name ?? fallback,
 )
-// with defaultTo
-const userName = defaultTo(fetchUser.result.name, defaultName.value)
+
+const userName = defaultTo(fetchUser.result.name, defaultName)
 ```
 
 ## Arguments
 
 - `spot: Spot<T>` — the source Spot.
-- `fallback: P | Spot<P>` — a fallback value, or a Spot that provides it.
+- `fallback: P | Spot<P>` — a value or a Spot. If you pass a Spot, it must be available even when the source has a value.
 
 ## Returns
 
-`Spot<NonNullable<T> | P>` — the source value when it is not `null` or `undefined`; otherwise, the fallback value.
+`Spot<NonNullable<T> | P>` — a Spot that provides the source value unless it is `null` or `undefined`. In that case, it provides the fallback.

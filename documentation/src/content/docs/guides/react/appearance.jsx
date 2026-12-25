@@ -1,6 +1,6 @@
-import { createTask, tag } from "@app-compose/core"
+import { createTask, spot } from "@app-compose/core"
 import { useStore } from "@nanostores/react"
-import { selectedLanguage } from "./shared-tags"
+import { selectedLanguage } from "./shared-spots"
 
 const titles = {
   en: "Appearance",
@@ -10,15 +10,14 @@ const titles = {
   fr: "Apparence",
 }
 
-// tag: { Widget, key }[]
-const appearanceWidgets = tag("appearanceWidgets")
+const widgets = spot("appearanceWidgets")
 
-const Appearance = createTask({
+const task = createTask({
   meta: { name: "Appearance" },
   run: {
     context: {
-      widgets: appearanceWidgets.value,
-      $selectedLanguage: selectedLanguage.value,
+      widgets,
+      $selectedLanguage: selectedLanguage,
     },
     fn: (ctx) => {
       const Layout = () => {
@@ -28,17 +27,22 @@ const Appearance = createTask({
           <section>
             <h1>{titles[lang]}</h1>
             <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "center" }}>
-              {ctx.widgets.map(({ Widget, key }) => (
-                <Widget key={key} />
+              {ctx.widgets.map((Widget, index) => (
+                <Widget key={index} />
               ))}
             </div>
           </section>
         )
       }
 
-      return { ui: { Layout } }
+      return Layout
     },
   },
 })
 
-export { appearanceWidgets, Appearance }
+const Appearance = {
+  task,
+  widgets,
+}
+
+export { Appearance }

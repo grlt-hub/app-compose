@@ -1,5 +1,5 @@
-import { literal, optional, type Spot, type SpotValue } from "@computable"
-import { createTask, tag, type Task, type TaskStatus } from "@runnable"
+import { type Spot, type SpotValue, literal, optional, spot, wire } from "@computable"
+import { type Task, type TaskStatus, createTask } from "@runnable"
 import { describe, expectTypeOf, it } from "vitest"
 
 const meta = { name: "test" }
@@ -156,6 +156,15 @@ describe("createTask", () => {
       expectTypeOf(task).toEqualTypeOf<Task<number | string>>()
     })
 
+    it("accepts a generic Spot", () => {
+      const create = <S extends Spot<unknown>>(x: S) =>
+        createTask({ meta, run: { context: { x }, fn: (ctx) => ctx.x } })
+
+      const task = create(literal<number>(42))
+
+      expectTypeOf(task).toEqualTypeOf<Task<number>>()
+    })
+
     it("rejects bare values", () => {
       // @ts-expect-error - bare primitive not allowed
       const task = createTask({ meta, run: { fn: () => null, context: 1 } })
@@ -163,18 +172,24 @@ describe("createTask", () => {
       expectTypeOf(task).toExtend<Task<null>>()
     })
 
-    it("rejects a tag", () => {
-      const total = tag<number>("total")
+    it("reads a tag directly", () => {
+      const total = spot<number>("total")
+
+      const task = createTask({ meta, run: { context: total, fn: (value) => value } })
+
+      expectTypeOf(task).toEqualTypeOf<Task<number>>()
+    })
+
+    it("rejects a wire", () => {
+      const total = spot<number>("total")
+      const link = wire({ source: literal(1), target: total })
 
       const task = createTask({
         meta,
         run: {
           fn: () => null,
-          context: {
-            value: total.value,
-            // @ts-expect-error - a tag is not a Spot, its value is
-            total,
-          },
+          // @ts-expect-error - a wire is not a Spot
+          context: { link },
         },
       })
 
@@ -186,11 +201,8 @@ describe("createTask", () => {
         meta,
         run: {
           fn: () => null,
-          context: {
-            value: dependency.result,
-            // @ts-expect-error - a task is not a Spot, its result is
-            dependency,
-          },
+          // @ts-expect-error - a task is not a Spot, its result is
+          context: { dependency },
         },
       })
 
@@ -204,11 +216,8 @@ describe("createTask", () => {
         meta,
         run: {
           fn: () => null,
-          context: {
-            value: literal(42),
-            // @ts-expect-error - symbol keys are not read
-            [key]: literal(42),
-          },
+          // @ts-expect-error - symbol keys are not read
+          context: { [key]: literal(42) },
         },
       })
 
@@ -276,10 +285,8 @@ describe("createTask", () => {
         run,
         enabled: {
           fn: () => true,
-          context: {
-            // @ts-expect-error - nested bare values not allowed
-            a: [1, 2],
-          },
+          // @ts-expect-error - nested bare values not allowed
+          context: { a: [1, 2] },
         },
       })
 

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="app-compose">
-  <title>app-compose</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="App Compose">
+  <title>App Compose</title>
 
   <style><![CDATA[
     svg { --cycle: 6.5s; }

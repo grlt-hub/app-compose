@@ -8,7 +8,7 @@ exports[`debug — task target > renders a done task with status and result 1`] 
   ],
   [
     "console.group",
-    "[Task]: source",
+    "Task(source)",
   ],
   [
     "console.info",
@@ -37,7 +37,7 @@ exports[`debug — task target > renders a failed task with status and error 1`]
   ],
   [
     "console.group",
-    "[Task]: source",
+    "Task(source)",
   ],
   [
     "console.info",
@@ -64,7 +64,7 @@ exports[`debug — task target > renders a healthy task alongside a failing one 
   ],
   [
     "console.group",
-    "[Task]: good",
+    "Task(good)",
   ],
   [
     "console.info",
@@ -79,7 +79,7 @@ exports[`debug — task target > renders a healthy task alongside a failing one 
   ],
   [
     "console.group",
-    "[Task]: bad",
+    "Task(bad)",
   ],
   [
     "console.info",
@@ -106,7 +106,7 @@ exports[`debug — task target > renders a skipped task 1`] = `
   ],
   [
     "console.group",
-    "[Task]: source",
+    "Task(source)",
   ],
   [
     "console.info",

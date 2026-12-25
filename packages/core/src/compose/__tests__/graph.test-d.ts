@@ -4,7 +4,7 @@ import { describe, expectTypeOf, it } from "vitest"
 
 describe("GraphNode", () => {
   it("exposes the kind of a run node", () => {
-    expectTypeOf<GraphNode>().extract<{ type: "run" }>().toHaveProperty("kind").toEqualTypeOf<"task" | "wire">()
+    expectTypeOf<GraphNode>().extract<{ type: "run" }>().toHaveProperty("kind").toEqualTypeOf<"task">()
   })
 
   it("exposes readonly metadata on a run node", () => {

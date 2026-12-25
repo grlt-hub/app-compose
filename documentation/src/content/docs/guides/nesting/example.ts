@@ -1,55 +1,43 @@
-import { compose, createTask, tag, createWire, literal } from "@app-compose/core"
+import { compose, createTask, literal, wire } from "@app-compose/core"
+import { Auth } from "./auth"
 
-/** preset */
-
-const apiUrl = tag<string>("api-url")
-
-const auth = createTask({
-  meta: { name: "auth" },
+const getApiUrl = createTask({
+  meta: { name: "get-api-url" },
   run: {
-    context: { url: apiUrl.value },
-    fn: () => ({ id: 1 }),
+    // 👇 Try "/v2" instead of "/api"
+    fn: () => "/api",
   },
 })
-
-const fetchUser = createTask({
-  meta: { name: "fetch-user" },
-  run: {
-    context: { id: auth.result.id },
-    fn: (ctx) => {
-      console.log(`User: id=${ctx.id}; name="John"`)
-    },
-  },
-})
-
-const fetchPermissions = createTask({
-  meta: { name: "fetch-permissions" },
-  run: {
-    context: { id: auth.result.id },
-    fn: () => {
-      console.log(`Permissions fetched`)
-    },
-  },
-})
-
-// or as a function: (url: string) => compose()...
-const authPreset = compose()
-  .step(createWire({ meta: { name: "apiUrl" }, source: literal("https://api"), target: apiUrl }))
-  .step(auth)
-  .step([fetchUser, fetchPermissions])
-
-/** composition */
 
 const loadTranslations = createTask({
   meta: { name: "load-translations" },
-  run: {
-    fn: () => console.log(`Translations fetched`),
-  },
+  run: { fn: () => console.log("Translations loaded") },
 })
 
 const dashboard = createTask({
   meta: { name: "dashboard" },
-  run: { fn: () => console.log("Dashboard ready") },
+  run: {
+    context: Auth.task.result,
+    fn: ({ user, can }) => {
+      console.log(`Welcome, ${user.name}!`)
+      console.log(can("edit") ? "Editing enabled" : "View only")
+    },
+  },
 })
 
-compose().step([loadTranslations, authPreset]).step(dashboard).run()
+const authConfig = wire({
+  source: {
+    apiUrl: getApiUrl.result,
+    // 👇 Try "settings", then "profile"
+    page: literal("dashboard"),
+  },
+  target: Auth.params,
+})
+
+// oxfmt-ignore
+compose()
+  .step(getApiUrl)
+  .step([loadTranslations, Auth.preset])
+  .step(dashboard)
+  .link(authConfig)
+  .run()

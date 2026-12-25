@@ -1,6 +1,6 @@
 ---
 title: Optional values
-description: Mark a value as not required — wherever it flows between Tasks and Wires. The Task still runs when the source is missing.
+description: Use optional to handle missing values in a Task, a Wire, or a shape.
 ---
 
 import Sandbox from "../../../../components/sandbox/index.astro"
@@ -8,11 +8,15 @@ import context from "./context.ts?raw"
 import wire from "./wire.ts?raw"
 import shape from "./shape.ts?raw"
 
-Values flow between Tasks and Wires. Every value a Task reads is required by default. `optional` marks one as not required — when the source is missing, the Task still runs and the field is `undefined`.
+By default, App Compose skips a Task if a required context value is missing.
+With [optional](/reference/optional/), the Task receives `undefined` for that value instead.
 
 ## Inside a context
 
-`optional` works in both `run.context` and `enabled.context`.
+You can use `optional` in both `run.context` and `enabled.context`.
+
+The greeting uses `"Guest"` if the user is unavailable.
+Recommendations run if either the user or the location is available.
 
 <Sandbox
   anchor="context"
@@ -23,7 +27,8 @@ Values flow between Tasks and Wires. Every value a Task reads is required by def
 
 ## Inside a Wire
 
-`optional` works in `createWire.source`. The destination tag carries `T | undefined`.
+If the user is unavailable, the Wire supplies `undefined` to `userName`.
+The greeting uses `"Guest"` as the fallback.
 
 <Sandbox
   anchor="wire"
@@ -34,7 +39,8 @@ Values flow between Tasks and Wires. Every value a Task reads is required by def
 
 ## Inside a shape
 
-`optional` works in `shape`. The callback receives `T | undefined`.
+The [shape](/reference/shape/) callback replaces `undefined` with `"Guest"` before the Wire supplies the name to the greeting.
+The greeting always receives a string.
 
 <Sandbox
   anchor="shape"

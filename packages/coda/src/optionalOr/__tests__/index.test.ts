@@ -1,4 +1,4 @@
-import { compose, createTask, createWire, literal, optional, tag } from "@app-compose/core"
+import { compose, createTask, wire, literal, optional, spot } from "@app-compose/core"
 import { describe, expect, it, vi } from "vitest"
 import { optionalOr } from "../index"
 
@@ -32,8 +32,8 @@ describe("optionalOr", () => {
     { kind: "null", fallback: null, expected: null },
     { kind: "undefined", fallback: undefined, expected: undefined },
   ])("uses the $kind fallback when the source is not registered", async ({ fallback, expected }) => {
-    const source = tag<string>("source")
-    const result = optionalOr(source.value, fallback)
+    const source = spot<string>("source")
+    const result = optionalOr(source, fallback)
     const fn = vi.fn((value: unknown) => value)
     const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(consumer).run()
@@ -69,17 +69,17 @@ describe("optionalOr", () => {
     { kind: "object", fallback: { value: 42 } },
     { kind: "array", fallback: [1, 2] },
   ])("preserves the $kind fallback reference for a missing source", async ({ fallback }) => {
-    const source = tag<string>("source")
-    const result = optionalOr(source.value, fallback)
+    const source = spot<string>("source")
+    const result = optionalOr(source, fallback)
     const scope = await compose().run()
 
     expect(scope.get(result)).toBe(fallback)
   })
 
   it("returns a function fallback without calling it", async () => {
-    const source = tag<string>("source")
+    const source = spot<string>("source")
     const fallback = vi.fn(() => 42)
-    const result = optionalOr(source.value, fallback)
+    const result = optionalOr(source, fallback)
     const scope = await compose().run()
 
     expect(scope.get(result)).toBe(fallback)
@@ -87,12 +87,12 @@ describe("optionalOr", () => {
   })
 
   it("reads a tag fallback for a missing source", async () => {
-    const source = tag<string>("source")
-    const fallback = tag<number>("fallback")
-    const result = optionalOr(source.value, fallback.value)
+    const source = spot<string>("source")
+    const fallback = spot<number>("fallback")
+    const result = optionalOr(source, fallback)
     const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn: (value) => value } })
     const scope = await compose()
-      .step(createWire({ meta: { name: "fallback" }, source: literal(42), target: fallback }))
+      .link(wire({ source: literal(42), target: fallback }))
       .step(consumer)
       .run()
 
@@ -101,7 +101,7 @@ describe("optionalOr", () => {
 
   it.each([
     { state: "present", source: literal("source") },
-    { state: "missing", source: tag<string>("source").value },
+    { state: "missing", source: spot<string>("source") },
   ])("keeps the fallback required when the source is $state", async ({ source }) => {
     const fallback = createTask({
       meta: { name: "fallback" },
@@ -118,8 +118,8 @@ describe("optionalOr", () => {
   })
 
   it.each([null, undefined])("preserves a spot fallback of %s for a missing source", async (value) => {
-    const source = tag<string>("source")
-    const result = optionalOr(source.value, literal(value))
+    const source = spot<string>("source")
+    const result = optionalOr(source, literal(value))
     const fn = vi.fn((value: unknown) => value)
     const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(consumer).run()
@@ -129,9 +129,9 @@ describe("optionalOr", () => {
   })
 
   it("returns undefined when both sources are missing and the fallback is optional", async () => {
-    const source = tag<string>("source")
-    const fallback = tag<string>("fallback")
-    const result = optionalOr(source.value, optional(fallback.value))
+    const source = spot<string>("source")
+    const fallback = spot<string>("fallback")
+    const result = optionalOr(source, optional(fallback))
     const fn = vi.fn((value: unknown) => value)
     const consumer = createTask({ meta: { name: "consumer" }, run: { context: result, fn } })
     const scope = await compose().step(consumer).run()

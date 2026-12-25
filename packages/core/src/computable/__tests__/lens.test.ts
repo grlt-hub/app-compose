@@ -1,8 +1,19 @@
-import { createComputer, Missing$, optional, reference, type Registry, type SpotInternal } from "@computable"
+import {
+  type LinkTable,
+  Missing$,
+  type Registry,
+  type SpotInternal,
+  createComputer,
+  optional,
+  reference,
+} from "@computable"
+import { ReadonlySpotError } from "@error"
 import { describe, expect, it } from "vitest"
 
+const link: LinkTable = new Map()
 const registry: Registry = new Map()
-const { compute } = createComputer(registry)
+
+const { compute } = createComputer({ link, registry })
 
 describe("reference.lensed", () => {
   it("reads a nested field", () => {
@@ -42,6 +53,6 @@ describe("reference.lensed", () => {
     // @ts-expect-error - fields are readonly, so this exercises the runtime guard
     const assign = () => (spot.a = reference<number>(key))
 
-    expect(assign).toThrow("Modifying a Reference is not allowed.")
+    expect(assign).toThrow(ReadonlySpotError)
   })
 })

@@ -1,6 +1,6 @@
 # @app-compose/coda
 
-Helper utilities for [App-Compose](https://app-compose.dev). Named helpers for Task and Wire patterns you'd otherwise spell out by hand.
+Helper utilities for [App Compose](https://app-compose.dev). Named helpers for Task and Wire patterns you'd otherwise spell out by hand.
 
 [![npm version](https://img.shields.io/npm/v/%40app-compose%2Fcoda?color=orange)](https://www.npmjs.com/package/@app-compose/coda)
 ![npm license](https://img.shields.io/npm/l/%40app-compose%2Fcoda?color=blue)
@@ -9,7 +9,7 @@ Helper utilities for [App-Compose](https://app-compose.dev). Named helpers for T
 [![npm provenance](https://img.shields.io/badge/provenance-yes-brightgreen?logo=npm)](https://www.npmjs.com/package/@app-compose/coda)
 [![llms.txt](https://img.shields.io/badge/llms.txt-ready-blue)](https://app-compose.dev/llms.txt)
 
-[Docs](https://app-compose.dev/coda) | [App-Compose](https://app-compose.dev)
+[Docs](https://app-compose.dev/coda) | [App Compose](https://app-compose.dev)
 
 ## Installation
 
@@ -23,10 +23,10 @@ Requires `@app-compose/core` 3+.
 
 | Name                                                   | Description                                                                         |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| [debug](https://app-compose.dev/coda/debug)            | A runtime inspection Task — logs Tasks, Tags, and Spots to the console.             |
+| [debug](https://app-compose.dev/coda/debug)            | Returns a Task that logs Task states and Spot values to the console.                |
 | [defaultTo](https://app-compose.dev/coda/default-to)   | Uses a fallback value when a Spot resolves to null or undefined.                    |
-| [every](https://app-compose.dev/coda/every)            | All-of quantifier for Tasks, Tags, and Spots — by predicate or Task status.         |
-| [some](https://app-compose.dev/coda/some)              | Any-of quantifier for Tasks, Tags, and Spots — by predicate or Task status.         |
+| [every](https://app-compose.dev/coda/every)            | Checks whether every Task or Spot in a list meets a condition.                      |
+| [some](https://app-compose.dev/coda/some)              | Checks whether at least one Task or Spot in a list meets a condition.               |
 | [not](https://app-compose.dev/coda/not)                | Inverts a Spot into its boolean opposite.                                           |
 | [optionalOr](https://app-compose.dev/coda/optional-or) | Uses a fallback value when the source is missing or its value is null or undefined. |
 | [when](https://app-compose.dev/coda/when)              | Wraps `every`, `some`, and `not` into `{ context, fn: Boolean }`.                   |

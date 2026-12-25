@@ -1,22 +1,9 @@
 ---
 title: createTask
-description: Creates a Task — one unit of work with a name, a run function, and optional inputs.
-tableOfContents: false
+description: Creates a Task with a name, a function to run, and an optional condition.
 ---
 
-Creates a Task — one unit of work with `meta.name` and `run.fn`.
-
-- `createTask(config)` — Returns a Task
-- `config.meta.name` — Required string used in errors and `task.meta.name`
-- `config.run.fn` — Required function; receives `config.run.context` resolved, returns the Task's value. Sync or async
-- `config.run.context` — Optional `Spot`, or record or array of Spots
-- `config.enabled.fn` — Optional function; receives `config.enabled.context` resolved, returns a boolean. `false` skips the Task. Sync or async
-- `config.enabled.context` — Optional `Spot`, or record or array of Spots
-- `task.meta.name` — Mirror of `config.meta.name`
-- `task.kind` — Literal string `"task"`
-- `task.result` — What `run.fn` returns
-- `task.status` — `Spot<"done" | "fail" | "skip">`
-- `task.error` — `Spot<unknown>`; set when status is `"fail"`
+`createTask` creates a Task with a name, a function to run, and an optional condition.
 
 ```ts
 createTask({
@@ -24,19 +11,70 @@ createTask({
   run: { fn: () => "pong" },
 })
 
-createTask({
+const userId = spot<number>("userId")
+
+const fetchUser = createTask({
   meta: { name: "fetchUser" },
   run: {
-    context: userId.value,
-    fn: (id) => fetch(`/users/${id}`).then((r) => r.json()),
+    context: userId,
+    fn: (id) => fetch(`/users/${id}`).then((response) => response.json()),
   },
 })
 
+const featureFlag = spot<{ profile: boolean }>("featureFlag")
+
 createTask({
   meta: { name: "loadProfile" },
-  run: { context: user.result, fn: (u) => u.profile },
-  enabled: { context: featureFlag.value, fn: (f) => f.profile },
+  run: { context: fetchUser.result, fn: (user) => user.profile },
+  enabled: { context: featureFlag, fn: (flags) => flags.profile },
 })
 ```
 
-Status is `"fail"` when `run.fn` or `enabled.fn` throws, `"skip"` when `enabled.fn` returns `false` or any required context is missing, `"done"` otherwise.
+## Arguments
+
+`createTask(config)` requires `meta` and `run`. If you omit `enabled`, the Task is enabled by default.
+
+- `config.meta.name: string` — the required Task name used in error messages. See [RunnableMeta](/reference/compose/meta/#runnablemeta).
+- `config.run.context` (optional) — the input for `run.fn`.
+- `config.run.fn` — a required function that receives the resolved value of `run.context` and returns `T` or `Promise<T>`.
+- `config.enabled.context` (optional) — the input for `enabled.fn`.
+- `config.enabled.fn` — required if you provide `enabled`. It receives the resolved value of `enabled.context` and returns `boolean` or `Promise<boolean>`.
+
+Both context fields accept a Spot, a record of Spots, or an array of Spots. Records and arrays can be nested.
+You can omit `context` if the corresponding function takes no arguments.
+
+## Returns
+
+`Task<T>` — a Task where `T` is the resolved return type of `run.fn`. Use `Task<unknown>` for a parameter that accepts a Task with any result type. Each Task implements `Runnable`, which exposes its `kind` and `meta`.
+
+- `task.meta.name` — the name from `config.meta.name`. `createTask` freezes the original `config.meta` object with `Object.freeze`.
+- `task.kind` — always `"task"`.
+- `task.result: Spot<T>` — provides the value returned by `run.fn` after any promise resolves. Available only when the status is `"done"`.
+- `task.status: Spot<TaskStatus>` — provides `"done"`, `"fail"`, or `"skip"`.
+- `task.error: Spot<unknown>` — provides the thrown value or rejection reason. Available only when the status is `"fail"`.
+
+If the result is a record, you can access its fields as Spots, such as `fetchUser.result.profile`.
+
+## TaskResult
+
+`TaskResult<T>` extracts the resolved result type from a Task.
+
+```ts
+import { createTask, type TaskResult } from "@app-compose/core"
+
+const loadUser = createTask({
+  meta: { name: "loadUser" },
+  run: { fn: async () => ({ id: 1 }) },
+})
+
+type User = TaskResult<typeof loadUser> // { id: number }
+```
+
+## Task status
+
+App Compose resolves both contexts before calling either function. If a required value is missing, it skips both functions.
+If you provide `enabled.fn`, App Compose calls `run.fn` only when the check passes. It awaits promises from both functions.
+
+- `"done"` — `run.fn` completes successfully.
+- `"fail"` — `run.fn` or `enabled.fn` throws or returns a rejected promise.
+- `"skip"` — a required context value is missing or the result of `enabled.fn` is `false`.
