@@ -36,6 +36,7 @@ export const sidebar = [
       { slug: "reference/create-task" },
       { slug: "reference/is" },
       { slug: "reference/literal" },
+      { slug: "reference/observe" },
       { slug: "reference/optional" },
       { slug: "reference/shape" },
       { slug: "reference/tag" },

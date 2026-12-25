@@ -1,42 +1,21 @@
 ---
 title: Observing your composition
-description: Attach lifecycle hooks to a compose chain — onStart, onComplete, onTaskFail — for logs and metrics.
+description: Use an observer to log Task failures across a composition and its nested steps.
 ---
 
 import Sandbox from "../../../../components/sandbox/index.astro"
-import start from "./start.ts?raw"
-import complete from "./complete.ts?raw"
 import fail from "./fail.ts?raw"
 
-A compose chain emits lifecycle events: start, complete, task failure. `.meta({ name, hooks })` attaches callbacks for each: `onStart`, `onComplete`, `onTaskFail`. The `name` identifies each chain in logs and metrics.
+An observer receives events as App Compose runs your composition.
+Log errors, measure execution time, collect traces — what you do with these events is up to you.
 
-## Hooks
+Attach an observer with `.observe()`. It receives events from the composition itself and every node inside it, including nested compositions.
 
-### onStart
+## Logging Task failures
 
-Fires when the compose chain starts.
+App Compose emits an `enter` event before each Task and an `exit` event after it, even if the Task fails or is skipped.
 
-<Sandbox
-  anchor="start"
-  template="vanilla-ts"
-  code={start}
-  options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 70 }}
-/>
-
-### onComplete
-
-Fires when the compose chain completes.
-
-<Sandbox
-  anchor="complete"
-  template="vanilla-ts"
-  code={complete}
-  options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 70 }}
-/>
-
-### onTaskFail
-
-Fires when a task inside the compose chain fails.
+The `onTaskFail` observer checks the Task’s status on `exit`. If the Task failed, it logs the Task’s name and error.
 
 <Sandbox
   anchor="fail"
@@ -45,6 +24,12 @@ Fires when a task inside the compose chain fails.
   options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 70 }}
 />
 
-## Nested compose
+App Compose doesn’t wait for observers to finish. If an observer throws, the composition continues.
 
-### Event bubbling
+## Writing your own observer
+
+You can write your own observer or give your AI agent a prompt like this one.
+
+> Write an App Compose observer that measures how long each Task takes and logs the three slowest Tasks when the composition finishes.
+
+See the [observe reference](/reference/observe/).
