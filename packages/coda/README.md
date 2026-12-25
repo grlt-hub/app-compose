@@ -23,10 +23,10 @@ Requires `@app-compose/core` 3+.
 
 | Name                                                   | Description                                                                         |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| [debug](https://app-compose.dev/coda/debug)            | A runtime inspection Task — logs Tasks, Tags, and Spots to the console.             |
+| [debug](https://app-compose.dev/coda/debug)            | Returns a Task that logs Task states and Spot values to the console.                |
 | [defaultTo](https://app-compose.dev/coda/default-to)   | Uses a fallback value when a Spot resolves to null or undefined.                    |
-| [every](https://app-compose.dev/coda/every)            | All-of quantifier for Tasks, Tags, and Spots — by predicate or Task status.         |
-| [some](https://app-compose.dev/coda/some)              | Any-of quantifier for Tasks, Tags, and Spots — by predicate or Task status.         |
+| [every](https://app-compose.dev/coda/every)            | Checks whether every Task or Spot in a list meets a condition.                      |
+| [some](https://app-compose.dev/coda/some)              | Checks whether at least one Task or Spot in a list meets a condition.               |
 | [not](https://app-compose.dev/coda/not)                | Inverts a Spot into its boolean opposite.                                           |
 | [optionalOr](https://app-compose.dev/coda/optional-or) | Uses a fallback value when the source is missing or its value is null or undefined. |
 | [when](https://app-compose.dev/coda/when)              | Wraps `every`, `some`, and `not` into `{ context, fn: Boolean }`.                   |
