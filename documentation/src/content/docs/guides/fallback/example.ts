@@ -4,16 +4,12 @@ const auth = createTask({
   meta: { name: "auth" },
   run: {
     fn: () => {
-      // uncomment to make auth fail
-      // console shows "fallback shown" instead of "dashboard ready"
-      // 👇
-      // throw new Error("[auth]: failed")
+      // throw new Error("Authentication failed")
       return { id: 1 }
     },
   },
 })
 
-// critical to the app
 const dashboard = createTask({
   meta: { name: "dashboard" },
   run: {
@@ -22,7 +18,6 @@ const dashboard = createTask({
   },
 })
 
-// runs when dashboard doesn't reach "done"
 const fallback = createTask({
   meta: { name: "fallback" },
   run: { fn: () => console.log("fallback shown") },
@@ -32,9 +27,6 @@ const fallback = createTask({
   },
 })
 
-// oxfmt-ignore
-compose()
-  .step(auth)
-  .step(dashboard)
-  .step(fallback)
-  .run()
+const definition = compose().step(auth).step(dashboard).step(fallback)
+
+definition.run()

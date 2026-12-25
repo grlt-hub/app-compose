@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 161 40" role="img" aria-label="app-compose">
-  <title>app-compose</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 161 40" role="img" aria-label="App Compose">
+  <title>App Compose</title>
 
   <svg x="6" y="6" width="28" height="28" viewBox="0 0 64 64">
     <g stroke="#7dd3fc" stroke-width="7" stroke-linecap="round" fill="none">
@@ -16,5 +16,5 @@
     </g>
   </svg>
 
-  <text x="42" y="26" font-family="ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, 'Roboto Mono', Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="600" fill="#7dd3fc" letter-spacing="-0.2">app-compose</text>
+  <text x="42" y="26" font-family="ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, 'Roboto Mono', Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="600" fill="#7dd3fc" letter-spacing="-0.2">App Compose</text>
 </svg>

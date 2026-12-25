@@ -1,26 +1,28 @@
 ---
 title: not
-description: Inverts a Spot into its boolean opposite.
+description: Applies the JavaScript logical NOT operator to the value of a Spot.
 ---
 
-`not` inverts a Spot into its boolean opposite. Without it, you'd build the same `shape` by hand:
+`not` applies the JavaScript `!` operator to the value of a Spot.
 
-```ts
-// without not
-const userMissing = shape(fetchUser.result, (user) => !user)
-// with not
-const userMissing = not(fetchUser.result)
+```ts del={1} ins={3}
+const isGuest = shape(isLoggedIn, (loggedIn) => !loggedIn)
 
-// without not
+const isGuest = not(isLoggedIn)
+```
+
+You can also use `not` with [every.status](/coda/every/#everystatus).
+
+```ts del={1} ins={3}
 const notAllDone = shape(every.status([fetchUser, fetchOrder], "done"), (allDone) => !allDone)
-// with not
+
 const notAllDone = not(every.status([fetchUser, fetchOrder], "done"))
 ```
 
 ## Arguments
 
-- `value: Spot<T>` — a Spot, coerced to a boolean and inverted.
+- `value: Spot<unknown>` — a Spot of any type.
 
 ## Returns
 
-`Spot<boolean>` — `true` when the input is falsy; `false` otherwise.
+`Spot<boolean>` — `true` if the value is falsy, `false` otherwise.

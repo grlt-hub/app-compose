@@ -1,14 +1,22 @@
 ---
 title: optional
-description: Marks a value as not required — works inside run.context, enabled.context, createWire.source, and shape.
-tableOfContents: false
+description: Provides undefined when the source Spot is unavailable.
 ---
 
-Marks a value as not required — the Task still runs when the source is missing.
-
-`optional<T>(spot)` — Wraps a `Spot<T>` and returns a `Spot<T | undefined>`. Works inside `run.context`, `enabled.context`, `createWire.source`, and `shape`
+`optional` makes a Spot optional. If the source is unavailable, it provides `undefined`.
 
 ```ts
-optional(user.result)
-optional(myTag.value)
+const apiUrl = spot<string>("apiUrl")
+
+optional(apiUrl)
+optional(fetchUser.result)
+optional(fetchUser.error)
 ```
+
+## Arguments
+
+- `spot: Spot<T>` — the source Spot.
+
+## Returns
+
+`Spot<T | undefined>` — a Spot that provides the source value or `undefined`.

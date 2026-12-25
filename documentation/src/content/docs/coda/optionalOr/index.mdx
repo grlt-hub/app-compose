@@ -4,25 +4,30 @@ slug: coda/optional-or
 description: Uses a fallback value when the source is missing or its value is null or undefined.
 ---
 
-`optionalOr` is [`defaultTo`](/coda/default-to) with the source Spot wrapped in [`optional`](/reference/optional). It uses the fallback when the source is missing or its value is `null` or `undefined`.
+`optionalOr` uses a fallback value when the source is missing or its value is `null` or `undefined`.
+It combines [optional](/reference/optional/) and [defaultTo](/coda/default-to/).
 
-```ts
-// without optionalOr
+```ts del={1} ins={3}
 const userName = defaultTo(optional(fetchUser.result.name), "Guest")
-// with optionalOr
-const userName = optionalOr(fetchUser.result.name, "Guest")
 
-// without optionalOr
-const userName = defaultTo(optional(fetchUser.result.name), defaultName.value)
-// with optionalOr
-const userName = optionalOr(fetchUser.result.name, defaultName.value)
+const userName = optionalOr(fetchUser.result.name, "Guest")
+```
+
+Here, `userName` provides `"Guest"` even when `fetchUser` fails or is skipped.
+
+You can also use another Spot as the fallback.
+
+```ts del={1} ins={3}
+const userName = defaultTo(optional(fetchUser.result.name), defaultName)
+
+const userName = optionalOr(fetchUser.result.name, defaultName)
 ```
 
 ## Arguments
 
 - `spot: Spot<T>` — the source Spot, treated as optional.
-- `fallback: P | Spot<P>` — a fallback value, or a Spot that provides it.
+- `fallback: P | Spot<P>` — a value or a Spot. If you pass a Spot, it must be available even when the source has a value.
 
 ## Returns
 
-`Spot<NonNullable<T> | P>` — the source value when available and not `null` or `undefined`; otherwise, the fallback value.
+`Spot<NonNullable<T> | P>` — a Spot that provides the source value or the fallback.

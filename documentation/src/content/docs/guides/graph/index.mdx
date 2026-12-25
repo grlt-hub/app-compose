@@ -1,33 +1,25 @@
 ---
-title: Inspecting your app
-description: Inspect your composition as JSON — log it, render it as a diagram, or snapshot it to catch unintended changes.
+title: Inspecting your composition
+description: Use .graph() to inspect the order of Tasks and how they share data without running them.
 ---
 
 import Sandbox from "../../../../components/sandbox/index.astro"
 import example from "./example.ts?raw"
 
-Your composition spans many files. `.graph()` returns it as a JSON tree — log it, render it as a diagram, feed it to an LLM. Or snapshot it to catch unintended changes.
+`.graph()` returns a tree that describes your composition without running any Tasks.
+You can log it as JSON, turn it into a diagram, pass it to an LLM, or save it as a snapshot in a test.
 
-## Inspecting
+## Reading the graph
 
-Call `.graph()` to get the tree without executing Tasks.
+Each node represents a Task (`run`), a sequence of steps (`seq`), or a group of concurrent steps (`con`).
 
-**Output:**
+Each Task has an `id`. Its `required` and `optional` lists contain the IDs of Tasks that supply its context.
+The graph follows Wires back to the source Tasks, so Wires don’t appear as separate nodes.
 
-```json
-{
-  "type": "seq",
-  "meta": {},
-  "children": [
-    {
-      "type": "run",
-      "meta": { "name": "alpha", "kind": "task" },
-      "id": 0,
-      "dependencies": { "required": [], "optional": [] }
-    }
-  ]
-}
-```
+In this example, `alpha` has ID `0`. `beta` requires `alpha.result.title` through a Wire, so `0` appears in its `required` list.
+`gamma` can run without `alpha.result.list`, so `0` appears in its `optional` list.
+
+Comment out `.step(alpha)`. The graph shows `"unmet-dependency"` for `beta` and an empty `optional` list for `gamma`.
 
 <Sandbox
   anchor="example"
@@ -38,15 +30,13 @@ Call `.graph()` to get the tree without executing Tasks.
 
 ## Snapshotting the graph
 
-Snapshot `.graph()` in a test to catch unintended changes.
+Use a snapshot test to catch unintended changes to Task order, grouping, or context sources.
 
 ```ts
-import { describe, expect, it } from "vitest"
-import { app } from "./app"
+import { expect, it } from "vitest"
+import { definition } from "./definition"
 
-describe("app graph", () => {
-  it("matches snapshot", () => {
-    expect(app.graph()).toMatchSnapshot()
-  })
+it("matches the composition snapshot", () => {
+  expect(definition.graph()).toMatchSnapshot()
 })
 ```

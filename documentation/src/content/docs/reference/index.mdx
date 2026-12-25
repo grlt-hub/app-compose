@@ -1,9 +1,34 @@
 ---
 title: Overview
-description: Public API reference for App-Compose — one page per function, type, or helper.
+description: Public API reference for App Compose — one page per function, type, or helper.
 tableOfContents: false
 ---
 
+import { CardGrid, LinkCard } from "@astrojs/starlight/components"
+
 Each page documents one piece of the public API. Use it to look something up, not to learn a pattern.
+
+<CardGrid>
+  <LinkCard
+    title="compose"
+    href="/reference/compose/"
+    description="Arrange Tasks in sequential steps and concurrent branches."
+  />
+  <LinkCard
+    title="createTask"
+    href="/reference/create-task/"
+    description="Define a Task’s name, function, context, and optional <code>enabled</code> check."
+  />
+  <LinkCard title="is" href="/reference/is/" description="Check whether a value is a Spot, Wire, Runnable, or Task." />
+  <LinkCard title="literal" href="/reference/literal/" description="Provide a fixed value as a Spot." />
+  <LinkCard
+    title="optional"
+    href="/reference/optional/"
+    description="Use <code>undefined</code> when a Spot’s value is unavailable."
+  />
+  <LinkCard title="shape" href="/reference/shape/" description="Combine or transform values from one or more Spots." />
+  <LinkCard title="spot" href="/reference/spot/" description="Create a named Spot that gets its value from a Wire." />
+  <LinkCard title="wire" href="/reference/wire/" description="Map values from source Spots to writable Spots." />
+</CardGrid>
 
 Missing one? [Tell us](/community/) or send a PR.

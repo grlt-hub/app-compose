@@ -1,47 +1,43 @@
 ---
 title: some
-description: Any-of quantifier for Tasks, Tags, and Spots — by predicate or by Task status.
+description: Checks whether at least one item in a list meets a condition.
 ---
 
-`some` checks a list of Tasks, Tags, or Spots for any item that matches one condition. Without it, you'd build the same `shape` by hand:
+`some` checks whether at least one item in a list meets a condition.
 
-```ts
-// without some
+```ts del={1} ins={3}
 const anyEven = shape([fetchUser.result, fetchOrder.result], (results) => results.some((result) => result.id % 2 === 0))
 
-// with some
-const anyEven = some([fetchUser, fetchOrder], (task) => task.result.id % 2 === 0)
+const anyEven = some([fetchUser.result, fetchOrder.result], (result) => result.id % 2 === 0)
 ```
+
+Both results must be available before `some` checks the condition.
+If either Task fails or is skipped, `anyEven` is unavailable.
 
 ## Arguments
 
-- `list` — Tasks, Tags, and Spots to check. A mix is fine.
-- `predicate` — runs once per item. A Task is unwrapped to `{ result, status, error }`; a Tag or Spot, to its value. Must return a `boolean`.
+- `list` — a list of Tasks, Spots, or both.
+- `predicate` — a function that returns a `boolean`. It receives the value of a Spot or `{ result, status, error }` for a Task. `some` stops calling it as soon as it returns `true`.
 
 ## Returns
 
-`Spot<boolean>` — `true` when any item satisfies `predicate`; `false` otherwise.
+`Spot<boolean>` — `true` if at least one item meets the condition, `false` otherwise.
 
 ## some.status
 
-`some.status` checks whether any Task in a list reached a given status. Without it, you'd write that as the `some` predicate by hand:
+`some.status` checks whether at least one Task has the specified status.
 
-```ts
-// without some
-const anyDone = shape([fetchUser.status, fetchOrder.status], (statuses) => statuses.some((status) => status === "done"))
-
-// with some
+```ts del={1} ins={3}
 const anyDone = some([fetchUser, fetchOrder], (task) => task.status === "done")
 
-// with some.status
 const anyDone = some.status([fetchUser, fetchOrder], "done")
 ```
 
 ### Arguments
 
-- `list` — Tasks
-- `status` — the `TaskStatus` at least one Task must reach.
+- `items` — a list of Tasks, Spots of type `Spot<TaskStatus | undefined>`, or both.
+- `status: TaskStatus` — the status to check for (`"done"`, `"fail"`, or `"skip"`).
 
 ### Returns
 
-`Spot<boolean>` — `true` when any Task reached `status`; `false` otherwise.
+`Spot<boolean>` — `true` if at least one status matches `status`, `false` otherwise.

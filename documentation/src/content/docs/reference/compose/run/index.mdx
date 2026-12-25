@@ -1,0 +1,29 @@
+---
+title: run
+description: Run the composition and get the Scope for this run.
+---
+
+`.run()` checks the composition and runs its Tasks.
+
+```ts
+const definition = compose().step(loadUser)
+
+const scope = await definition.run()
+
+scope.get(loadUser.status) // "done"
+scope.get(loadUser.result.id) // the user ID
+```
+
+## Returns
+
+A `Promise<Scope>` that resolves when all steps finish.
+Each call creates a new [Scope](/reference/compose/scope/). You can read Spot values from it during the run in an [observer](/reference/compose/observe/) or after the promise resolves.
+
+## Errors
+
+Before execution, `.run()` performs the same checks as [guard](/reference/compose/guard/).
+It logs a warning with `console.warn` for each unused Wire target.
+If any other check fails, the promise rejects before any Task starts.
+
+If a Task throws or returns a rejected promise, its [status](/reference/create-task/#task-status) becomes `"fail"`.
+The composition continues and the promise still resolves. Use `scope.get(task.error)` to read the error.

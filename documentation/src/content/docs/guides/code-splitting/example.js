@@ -4,7 +4,6 @@ import { themeSelectFeature } from "./theme-select"
 const themeSelect = createTask({
   meta: { name: "theme-select" },
   run: { fn: () => themeSelectFeature() },
-  // Task is disabled — but the static import above already loaded the module
   enabled: { fn: () => false },
 })
 
@@ -13,13 +12,13 @@ const languageSelect = createTask({
   run: {
     fn: async () => {
       const { languageSelectFeature } = await import("./language-select")
-      languageSelectFeature()
+      return languageSelectFeature()
     },
   },
-  // Task is disabled — the dynamic import never runs, so the module never loads
+  // Change false to true to load the language module.
   enabled: { fn: () => false },
-  // 👇 uncomment to enable — the module will load
-  // enabled: { fn: () => true },
 })
 
-compose().step([themeSelect, languageSelect]).run()
+const definition = compose().step([themeSelect, languageSelect])
+
+definition.run()

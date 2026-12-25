@@ -4,7 +4,6 @@ App Compose helps you build front-end applications from isolated tasks with expl
 
 [![npm version](https://img.shields.io/npm/v/%40app-compose%2Fcore?color=orange)](https://www.npmjs.com/package/@app-compose/core)
 ![bundle size](https://deno.bundlejs.com/badge?q=@app-compose/core&treeshake=[*])
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/grlt-hub/app-compose)
 [![llms.txt](https://img.shields.io/badge/llms.txt-ready-blue)](https://app-compose.dev/llms.txt)
 
 [Learn](https://app-compose.dev/learn/quick-start/) | [Guides](https://app-compose.dev/guides/) | [Reference](https://app-compose.dev/reference/)
@@ -26,12 +25,12 @@ App Compose helps you build front-end applications from isolated tasks with expl
 
 ## Adopt it gradually
 
-If you want to use App-Compose for a part of your existing app, you don't have to rewrite the rest. Add it to your stack, and bring in more when you're ready.
+If you want to use App Compose for a part of your existing app, you don't have to rewrite the rest. Add it to your stack, and bring in more when you're ready.
 
 ## See it run
 
-A minimal example built on the three key pieces: Task, Spot, and Wire (how they connect).
 Two features share data without knowing about each other.
+See how Task, Spot, and Wire work together to make this possible.
 
 ```ts
 import { compose, createTask, spot, wire } from "@app-compose/core"
@@ -51,9 +50,11 @@ const greeting = createTask({
   },
 })
 
-const link = wire({ source: user.result.name, target: name })
+const wiring = wire({ source: user.result.name, target: name })
 
-await compose().step(user).step(greeting).link(link).run() // Hello, World!
+const definition = compose().step(user).step(greeting).link(wiring)
+
+await definition.run() // Hello, World!
 ```
 
 ## Get started
@@ -70,10 +71,6 @@ Continue with the [Quick Start](https://app-compose.dev/learn/quick-start/).
 ## AI tools
 
 Give your coding assistant the [documentation index](https://app-compose.dev/llms.txt) to find the pages relevant to your task.
-
-### DeepWiki
-
-Open [deepwiki](https://deepwiki.com/grlt-hub/app-compose) and ask anything about the codebase.
 
 ## License
 

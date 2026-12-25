@@ -40,7 +40,7 @@ App Compose is a next-generation lightweight IoC library for composing modular f
 
 ### Core Packages (`packages/`)
 
-- `core` - The IoC runtime: tasks, tags, wires, context, and application composition
+- `core` - The IoC runtime for tasks, spots, wires, context, and application composition
 - `coda` - Reusable helpers built on top of `core`, including conditions and runtime debugging
 - `eslint-plugin` - ESLint rules that enforce App Compose usage conventions
 

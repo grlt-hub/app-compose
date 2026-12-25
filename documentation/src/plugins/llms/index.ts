@@ -11,6 +11,11 @@ export function llmsPlugin(): AstroIntegration {
           prerender: true,
         })
         injectRoute({
+          pattern: "/llms-full.txt",
+          entrypoint: new URL("./llms-full.txt.ts", import.meta.url),
+          prerender: true,
+        })
+        injectRoute({
           pattern: "/[...slug].txt",
           entrypoint: new URL("./page.txt.ts", import.meta.url),
           prerender: true,

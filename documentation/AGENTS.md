@@ -5,6 +5,7 @@ This file extends the repository-level `AGENTS.md` for everything under `documen
 ## Language and Register
 
 - Write for B1–B2 ESL developers. No idioms, no literary turns, no abstract metaphors.
+- Use plain text for link labels. Never use backticks around links or inside link labels, even for API names and CLI flags.
 - Say "context", not "dependencies", in user-facing copy. Internal code may say "dependencies".
 - `Scope`, `Context`, and `Spot` are codebase terms — never use them as casual nouns in prose; it creates a false anchor to the term.
 - Do not use a term (e.g. "Task", "Wire") in copy that renders above the section where the term is introduced. Reference pages are the exception: reader maturity is assumed there.

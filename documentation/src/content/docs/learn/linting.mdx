@@ -1,11 +1,11 @@
 ---
 title: Linting
-description: Enforce App-Compose conventions with the ESLint plugin.
+description: Enforce App Compose conventions with the ESLint plugin.
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components"
 
-An ESLint plugin enforces App-Compose conventions in TypeScript code. It requires ESLint 9+.
+An ESLint plugin enforces App Compose conventions in TypeScript code. It requires ESLint 9+.
 
 ## Installation
 
@@ -78,7 +78,7 @@ You can also configure it manually.
 
 <hr />
 
-In a `shape()` callback, async work runs outside the chain, and App-Compose cannot order it. The plugin reports
+In a `shape()` callback, async work runs outside the chain, and App Compose cannot order it. The plugin reports
 every callback that returns a `Promise`.
 
 ```ts
@@ -129,7 +129,7 @@ composition.
 `scope.get()` can lead to imperative work outside the composition: surrounding code reads a value and decides what
 runs next. Put the work in a Task and pass the values it needs through the Task's `context`.
 
-The plugin reports every call to `scope.get()` on the App-Compose `Scope` type, including values returned by `run()`
+The plugin reports every call to `scope.get()` on the App Compose `Scope` type, including values returned by `run()`
 and values received by observers. Other objects with a method named `get` are not reported.
 
 ```ts
@@ -153,12 +153,12 @@ await compose().step(login).step(showUser).run()
 
 ⚠️ This rule warns in the `recommended` config.
 
-🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
+💡 This rule can suggest a fix in your editor. ESLint won't apply it with `--fix`.
 
 <hr />
 
-This order matches how a Task reads top-to-bottom: `meta` first, then `run` before the optional `enabled`. Inside both,
-`context` comes before `fn`. The plugin reports when the order differs.
+In `createTask()`, put `meta` first, then `run`, then `enabled` if you use it.
+Inside both `run` and `enabled`, put `context` before `fn`.
 
 ```ts
 // ❌ Wrong
@@ -166,10 +166,10 @@ createTask({
   meta: { name: "alpha" },
   enabled: {
     fn: check,
-    context: { authorized: authorizedTag },
+    context: { authorized },
   },
   run: {
-    context: { timeout: timeoutTag },
+    context: { timeout },
     fn: init,
   },
 })
@@ -178,11 +178,11 @@ createTask({
 createTask({
   meta: { name: "alpha" },
   run: {
-    context: { timeout: timeoutTag },
+    context: { timeout },
     fn: init,
   },
   enabled: {
-    context: { authorized: authorizedTag },
+    context: { authorized },
     fn: check,
   },
 })
@@ -192,23 +192,21 @@ createTask({
 
 ⚠️ This rule warns in the `recommended` config.
 
-🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
+💡 This rule can suggest a fix in your editor. ESLint won't apply it with `--fix`.
 
 <hr />
 
-The expected order is `meta`, `source`, optional `map`, then `target`. The plugin reports when the order differs.
+In `wire()`, put `source` before `target`.
 
 ```ts
 // ❌ Wrong
-createWire({
-  meta: { name: "apiUrl" },
+wire({
   target: apiUrl,
   source: literal("https://api.example.com"),
 })
 
 // ✅ Correct
-createWire({
-  meta: { name: "apiUrl" },
+wire({
   source: literal("https://api.example.com"),
   target: apiUrl,
 })

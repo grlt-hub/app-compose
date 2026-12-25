@@ -1,0 +1,24 @@
+---
+title: step
+description: Add a Task, a nested composition, or a concurrent group to a sequential Composer.
+---
+
+`.step()` adds the next step to a Composer created with [compose](/reference/compose/).
+
+```ts
+const definition = compose().step([dashboard, navigation]).step(showApp)
+```
+
+`dashboard` and `navigation` run concurrently. `showApp` waits for both to finish.
+
+## Arguments
+
+`.step(child: Composable | Composable[])` accepts one child or an array of children. A `Composable` is a `Composer` or a `Runnable`, such as a Task.
+
+Each step can read values from earlier steps. For arrays, see [which values concurrent branches can read](/reference/compose/branch/#reading-values).
+
+Passing a Wire throws an error. Use [link](/reference/compose/link/) to add a Wire.
+
+## Returns
+
+A new `Composer.Seq` with the step added.

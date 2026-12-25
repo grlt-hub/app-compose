@@ -1,6 +1,6 @@
 ---
 title: Mapping values
-description: Use shape to pick, derive, or merge values flowing between Tasks and Wires.
+description: Use shape to transform or combine values in a Task’s context or a Wire.
 ---
 
 import Sandbox from "../../../../components/sandbox/index.astro"
@@ -8,11 +8,15 @@ import context from "./context.ts?raw"
 import wire from "./wire.ts?raw"
 import several from "./several.ts?raw"
 
-Values flow between Tasks and Wires. `shape` transforms a value between them — picking a piece of it, deriving a new one from it, or merging several into one. Its input is one or several sources. The transform lives in `shape`, not in `fn`.
+[shape](/reference/shape/) transforms the value of a Spot or combines several values into one.
+You can use it in a Task’s context or as the source of a Wire.
 
 ## Inside a context
 
-`shape` works in both `run.context` and `enabled.context`.
+You can use `shape` in both `run.context` and `enabled.context`.
+
+The greeting displays the user’s name in uppercase.
+The admin panel runs only for users with the `"admin"` role.
 
 <Sandbox
   anchor="context"
@@ -23,7 +27,7 @@ Values flow between Tasks and Wires. `shape` transforms a value between them —
 
 ## Inside a Wire
 
-`shape` works in `createWire.source`.
+The Wire supplies the uppercase name to `userName`. The greeting receives the transformed value directly.
 
 <Sandbox
   anchor="wire"
@@ -32,9 +36,11 @@ Values flow between Tasks and Wires. `shape` transforms a value between them —
   options={{ layout: "console", showConsoleButton: false, editorWidthPercentage: 70 }}
 />
 
-## Several sources
+## Combining values
 
-Pass an array or an object instead of a single source — either works:
+Pass an object or an array of Spots to `shape`. The callback receives their values in the same structure.
+
+Here, `shape` combines the first and last names into a full name.
 
 <Sandbox
   anchor="several"
@@ -45,9 +51,9 @@ Pass an array or an object instead of a single source — either works:
 
 ## Failure behavior
 
-When `shape` fails, the downstream Task skips. Two cases:
+If a required source is unavailable, `shape` skips the callback and the resulting Spot is unavailable.
+If the callback throws, the resulting Spot is also unavailable.
 
-- The source Task fails
-- The `shape` callback throws an error
+App Compose skips Tasks that require this Spot. Other Tasks continue as usual.
 
-The rest of the composition runs as usual.
+Use [optional](/guides/optional/) to receive `undefined` or [optionalOr](/coda/optional-or/) from `@app-compose/coda` to provide a fallback value.

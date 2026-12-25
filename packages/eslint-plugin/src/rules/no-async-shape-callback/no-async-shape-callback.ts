@@ -15,7 +15,7 @@ export default createRule({
       description: `Disallow async callbacks in \`${UNITS.SHAPE}()\``,
     },
     messages: {
-      asyncCallback: `Unexpected async callback in \`${UNITS.SHAPE}()\` — async work runs outside the chain, and App-Compose cannot order it.`,
+      asyncCallback: `Unexpected async callback in \`${UNITS.SHAPE}()\` — async work runs outside the chain, and App Compose cannot order it.`,
     },
     schema: [],
     hasSuggestions: false,

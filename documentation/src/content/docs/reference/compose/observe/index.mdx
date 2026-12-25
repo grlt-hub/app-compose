@@ -1,0 +1,124 @@
+---
+title: observe
+description: Register an observer for events from a composition and all its nested nodes.
+---
+
+`.observe()` registers an observer that receives events from the composition itself and every node inside it.
+
+```ts
+import { compose, createTask, type ComposeObserver } from "@app-compose/core"
+
+const auth = createTask({
+  meta: { name: "auth" },
+  run: { fn: () => ({ id: 1 }) },
+})
+
+const observer: ComposeObserver = (event) => {
+  console.log(event.type, event.phase)
+}
+
+const definition = compose().step(auth).observe(observer)
+
+definition.run()
+```
+
+```text
+seq enter
+run enter
+run exit
+seq exit
+```
+
+## Arguments
+
+`.observe(observer)` takes one callback.
+
+```ts
+type ComposeObserver = (event: ComposeEvent, path: readonly ComposeNode.Any[]) => void
+```
+
+- `event` contains the node, its type, the current phase, and the Scope for this run.
+- `path` lists the nodes from the current node to the composition where you registered the observer.
+
+## Returns
+
+A new Composer of the same type (`Composer.Seq` or `Composer.Con`) with the observer attached.
+The original Composer stays unchanged.
+
+## ComposeEvent
+
+```ts
+type ComposeEvent =
+  | { type: "seq"; phase: "enter"; node: ComposeNode.Seq; scope: Scope }
+  | { type: "seq"; phase: "exit"; node: ComposeNode.Seq; scope: Scope }
+  | { type: "con"; phase: "enter"; node: ComposeNode.Con; scope: Scope }
+  | { type: "con"; phase: "exit"; node: ComposeNode.Con; scope: Scope }
+  | { type: "run"; phase: "enter"; node: ComposeNode.Run; scope: Scope }
+  | { type: "run"; phase: "exit"; node: ComposeNode.Run; scope: Scope }
+```
+
+- `event.type` identifies a sequence (`"seq"`), a concurrent group (`"con"`), or a Task (`"run"`).
+- `event.phase` is `"enter"` when App Compose enters the node and `"exit"` when it leaves.
+- `event.node` is the same object on `"enter"` and `"exit"`. Use it to match the two events within a run.
+- `event.scope` is the [Scope](/reference/compose/scope/) shared by all events in this run. Use it to tell overlapping runs apart.
+
+For a Task, `"enter"` comes before App Compose checks `enabled`. App Compose emits `"exit"` even if the Task fails or is skipped.
+For a group, `"enter"` comes before the first child starts and `"exit"` comes after all children finish.
+
+## ComposeNode
+
+`ComposeNode.Any` is the union of the three node types.
+
+- `ComposeNode.Seq` represents a composition created with `compose()`.
+- `ComposeNode.Con` represents a composition created with `compose.concurrent()` or a group created by passing an array to `.step()`.
+- `ComposeNode.Run` holds the Task in `node.runnable`. Use [is.task](/reference/is/) to access its `status`, `result`, and `error` in TypeScript.
+
+For `"seq"` and `"con"` events, `event.node.meta.name` is the [composition name](/reference/compose/meta/), or `undefined` if omitted.
+For `"run"` events, `event.node.runnable.meta.name` is the Task name. Wires have no nodes and emit no events.
+
+## Scope
+
+Use [scope.get](/reference/compose/scope/#scopeget) to read a Spot’s value when the observer runs.
+
+On `"enter"`, the current Task’s status, result, and error are unavailable.
+On `"exit"`, call `event.scope.get(task.status)` to check the [Task status](/reference/create-task/#task-status).
+
+## Path
+
+Each observer receives its own path, starting at the node that emitted the event.
+
+- `path[0]` is `event.node`.
+- `path[1]` is its parent if `path.length > 1`.
+- `path.at(-1)` is the node where you registered the observer.
+- `path.length === 1` means the event belongs to the observed composition itself.
+
+Here, both compositions use the same callback to log the path when `auth` finishes.
+
+```ts
+const logPath: ComposeObserver = (event, path) => {
+  if (event.type === "run" && event.phase === "exit") {
+    console.log(path.map((node) => node.type).join(" → "))
+  }
+}
+
+const inner = compose().step(auth).observe(logPath)
+const outer = compose().step(inner).observe(logPath)
+
+outer.run()
+```
+
+```text
+run → seq
+run → seq → seq
+```
+
+The first path ends at `inner`. The second continues to `outer`.
+An observer on `inner` receives no events from its parent or sibling branches.
+
+## Execution behavior
+
+- If the configuration check fails before execution, `.run()` rejects without emitting any events.
+- For the same event, App Compose calls observers on inner compositions before those on outer compositions.
+- On each composition, observers run in registration order. Registering the same callback twice calls it twice per event.
+- App Compose ignores return values and doesn’t wait for promises returned by observers.
+- If an observer throws or returns a rejected promise, App Compose logs the error with `console.error`. Other observers and the composition continue.
