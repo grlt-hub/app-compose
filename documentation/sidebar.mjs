@@ -16,7 +16,6 @@ export const sidebar = [
       { slug: "guides" },
       { slug: "guides/optional" },
       { slug: "guides/mapping" },
-      { slug: "guides/managing-tags" },
       { slug: "guides/nesting" },
       { slug: "guides/debug" },
       { slug: "guides/guard" },
