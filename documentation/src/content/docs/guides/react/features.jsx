@@ -1,7 +1,7 @@
 import { createTask } from "@app-compose/core"
 import { atom } from "nanostores"
 
-const ThemeSelect = createTask({
+const themeTask = createTask({
   meta: { name: "ThemeSelect" },
   run: {
     fn: () => {
@@ -24,7 +24,7 @@ const ThemeSelect = createTask({
   },
 })
 
-const LanguageSelect = createTask({
+const languageTask = createTask({
   meta: { name: "LanguageSelect" },
   run: {
     fn: () => {
@@ -48,5 +48,8 @@ const LanguageSelect = createTask({
     },
   },
 })
+
+const ThemeSelect = { task: themeTask }
+const LanguageSelect = { task: languageTask }
 
 export { LanguageSelect, ThemeSelect }
