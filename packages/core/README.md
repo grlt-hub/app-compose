@@ -11,9 +11,9 @@ App Compose helps you build front-end applications from isolated tasks with expl
 > [!NOTE]
 > **Beta:** This project is currently in beta. The API may change before the stable release.
 >
-> - `@app-compose/core@3.0.0-beta.12`
-> - `@app-compose/eslint-plugin@3.0.0-beta.12`
-> - `@app-compose/coda@3.0.0-beta.12`
+> - `@app-compose/core@3.0.0-beta.13`
+> - `@app-compose/eslint-plugin@3.0.0-beta.13`
+> - `@app-compose/coda@3.0.0-beta.13`
 
 ## Features
 
