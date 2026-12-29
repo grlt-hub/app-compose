@@ -31,7 +31,7 @@ type Tag<in out T> = { [Spot$]: "link"; [Phantom$]?: PhantomType.Invariant<T> }
 type SpotProvider<T> = [T] extends [never]
   ? Spot<T>
   : [T] extends [Exclude<T & object, BuiltInObject | readonly unknown[]>]
-    ? { readonly [Key in keyof T as Exclude<Key, symbol>]: SpotProvider<T[Key]> } & Spot<T>
+    ? { readonly [Key in keyof T as Exclude<Key, symbol>]-?: SpotProvider<T[Key]> } & Spot<T>
     : Spot<T>
 
 namespace Transform {

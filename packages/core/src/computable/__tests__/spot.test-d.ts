@@ -32,6 +32,12 @@ describe("spot", () => {
 
     expectTypeOf(state.user.id).toEqualTypeOf<Spot<number>>()
   })
+
+  it("exposes optional fields as Spots", () => {
+    const state = spot<{ user: { id?: number } }>("state")
+
+    expectTypeOf(state.user.id).toEqualTypeOf<Spot<number | undefined>>()
+  })
 })
 
 describe("spot.readonly", () => {
