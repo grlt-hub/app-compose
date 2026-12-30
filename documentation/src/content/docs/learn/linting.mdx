@@ -174,6 +174,41 @@ compose().step(login).step(debug(login)).run()
 compose().step(login).run()
 ```
 
+### no-inline-wire
+
+⚠️ This rule warns in the `recommended` config.
+
+💭 This rule requires [typed linting](https://typescript-eslint.io/getting-started/typed-linting/).
+
+<hr />
+
+Assign the [Wire](/reference/wire/) to a variable before passing it to [link](/reference/compose/link/).
+The rule reports `wire()` calls passed directly to `.link()`.
+
+```ts
+import { compose, wire } from "@app-compose/core"
+
+// ❌ Wrong
+compose()
+  .meta({ name: "profile" })
+
+  .step(loadUser)
+  .step(showUser)
+
+  .link(wire({ source: loadUser.result, target: userContext }))
+
+// ✅ Correct
+const userWire = wire({ source: loadUser.result, target: userContext })
+
+compose()
+  .meta({ name: "profile" })
+
+  .step(loadUser)
+  .step(showUser)
+
+  .link(userWire)
+```
+
 ### no-scope-get
 
 This rule is not enabled in the `recommended` config. Enable it explicitly to keep application work inside the
