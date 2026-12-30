@@ -6,6 +6,8 @@ This file extends the repository-level `AGENTS.md` for `@app-compose/eslint-plug
 
 - One directory per rule: `src/rules/<rule-name>/` holds `<rule-name>.ts` and `<rule-name>.test.ts` side by side (no `__tests__/` here).
 - Rules are built with `createRule` from `@/shared/create` and match nodes via esquery selectors. Symbol and package names come from `UNITS` / `PACKAGE_NAME` in `@/shared/constants` — never hard-code them.
+- Never traverse the AST manually. Use ESLint visitors and esquery selectors for all traversal.
+- Keep autofixes limited to the reported violation. When adding or removing blank lines, use `\n` and leave indentation and line ending normalization to Prettier or Oxfmt. Test the direct output of `--fix`.
 - Imports are tracked by collecting `ImportSpecifier` locals into a `Set` (this covers aliased imports); call sites are guarded by callee name against that set.
 - Type-aware rules use `ESLintUtils.getParserServices(context)` and keep the checker surface minimal. Checks against built-in types (e.g. Promise) go through `@typescript-eslint/type-utils`.
 - Tests use `RuleTester` from `@typescript-eslint/rule-tester` with `projectService.allowDefaultProject`; code samples are written with the `ts` template tag from `@/shared/tag`.

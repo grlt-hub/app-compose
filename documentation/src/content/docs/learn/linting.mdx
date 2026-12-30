@@ -70,6 +70,71 @@ You can also configure it manually.
 
 ## Rules
 
+### composer-group-spacing
+
+⚠️ This rule warns in the `recommended` config.
+
+🔧 ESLint adds missing blank lines with `--fix`. It keeps existing blank lines and comments.
+
+<hr />
+
+This rule checks multiline `compose()` and `compose.concurrent()` chains when a method appears more than once,
+even if another method comes between the calls.
+Leave a blank line between groups of `.meta()`, `.step()` or `.branch()`, `.link()`, and `.observe()` calls.
+Also leave a blank line before `.run()`, `.guard()`, or `.graph()`.
+You can use blank lines to group related steps within one composition.
+
+```ts
+// ❌ Wrong
+compose()
+  .meta({ name: "app" })
+  .step(login)
+  .step(fetchUser)
+
+  .step(loadSettings)
+  .step(loadTranslations)
+  .link(userIdWire)
+  .run()
+
+// ✅ All steps stay together.
+compose()
+  .meta({ name: "app" })
+
+  .step(login)
+  .step(fetchUser)
+  .step(loadSettings)
+  .step(loadTranslations)
+
+  .link(userIdWire)
+
+  .run()
+
+// ✅ A blank line separates two groups of steps.
+compose()
+  .meta({ name: "app" })
+
+  .step(login)
+  .step(fetchUser)
+
+  .step(loadSettings)
+  .step(loadTranslations)
+
+  .link(userIdWire)
+
+  .run()
+
+// ✅ A single line is fine, even with two steps.
+compose().meta(meta).step(login).step(fetchUser).link(userIdWire).run()
+
+// ✅ Each method appears only once.
+compose()
+  .meta(meta)
+  .step([fetchUser, loadSettings]) // Both tasks share one step.
+  .link(userIdWire)
+  .observe(logger)
+  .run()
+```
+
 ### no-async-shape-callback
 
 ❗ This rule errors in the `recommended` config.
@@ -166,7 +231,9 @@ compose().meta({ name: "app" }).step(compose().step(login))
 compose().meta({ name: "app" }).step(login)
 
 // ✅ Both compositions have metadata.
-compose().meta({ name: "app" }).step(compose().meta({ name: "auth" }).step(login))
+compose()
+  .meta({ name: "app" })
+  .step(compose().meta({ name: "auth" }).step(login))
 ```
 
 ### task-options-order

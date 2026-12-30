@@ -42,13 +42,15 @@ Or wire the plugin manually:
 
 - ⚠️ — set to `warn` in the `recommended` config
 - ❗ — set to `error` in the `recommended` config
+- 🔧 — ESLint can apply the fix with `--fix`.
 - 💡 — can suggest a fix in your editor. ESLint won't apply it with `--fix`.
 
-| Name                                                                                      | Description                                       | ⚠️  | ❗  | Suggestion |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------- | --- | --- | ---------- |
-| [no-async-shape-callback](https://app-compose.dev/learn/linting/#no-async-shape-callback) | Disallow async callbacks in `shape()`             |     | ❗  |            |
-| [no-coda-debug](https://app-compose.dev/learn/linting/#no-coda-debug)                     | Disallow `debug()` calls from `@app-compose/coda` |     | ❗  |            |
-| [no-scope-get](https://app-compose.dev/learn/linting/#no-scope-get)                       | Disallow `scope.get()` calls                      |     |     |            |
-| [require-compose-meta](https://app-compose.dev/learn/linting/#require-compose-meta)       | Require a `.meta()` call on each composition      | ⚠️  |     |            |
-| [task-options-order](https://app-compose.dev/learn/linting/#task-options-order)           | Enforce option order in `createTask()`            | ⚠️  |     | 💡         |
-| [wire-options-order](https://app-compose.dev/learn/linting/#wire-options-order)           | Require `source` before `target` in `wire()`      | ⚠️  |     | 💡         |
+| Name                                                                                      | Description                                       | ⚠️  | ❗  | Fix |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------- | --- | --- | --- |
+| [composer-group-spacing](https://app-compose.dev/learn/linting/#composer-group-spacing)   | Separate method groups with a blank line          | ⚠️  |     | 🔧  |
+| [no-async-shape-callback](https://app-compose.dev/learn/linting/#no-async-shape-callback) | Disallow async callbacks in `shape()`             |     | ❗  |     |
+| [no-coda-debug](https://app-compose.dev/learn/linting/#no-coda-debug)                     | Disallow `debug()` calls from `@app-compose/coda` |     | ❗  |     |
+| [no-scope-get](https://app-compose.dev/learn/linting/#no-scope-get)                       | Disallow `scope.get()` calls                      |     |     |     |
+| [require-compose-meta](https://app-compose.dev/learn/linting/#require-compose-meta)       | Require a `.meta()` call on each composition      | ⚠️  |     |     |
+| [task-options-order](https://app-compose.dev/learn/linting/#task-options-order)           | Enforce option order in `createTask()`            | ⚠️  |     | 💡  |
+| [wire-options-order](https://app-compose.dev/learn/linting/#wire-options-order)           | Require `source` before `target` in `wire()`      | ⚠️  |     | 💡  |

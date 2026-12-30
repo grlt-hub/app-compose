@@ -1,5 +1,6 @@
 import type { TSESLint } from "@typescript-eslint/utils"
 import { name, version } from "../package.json"
+import composerGroupSpacing from "./rules/composer-group-spacing/composer-group-spacing"
 import noAsyncShapeCallback from "./rules/no-async-shape-callback/no-async-shape-callback"
 import noCodaDebug from "./rules/no-coda-debug/no-coda-debug"
 import noScopeGet from "./rules/no-scope-get/no-scope-get"
@@ -11,6 +12,7 @@ import { ruleset } from "./ruleset"
 const base = {
   meta: { name, version, namespace: "app-compose" },
   rules: {
+    "composer-group-spacing": composerGroupSpacing,
     "no-async-shape-callback": noAsyncShapeCallback,
     "no-coda-debug": noCodaDebug,
     "no-scope-get": noScopeGet,
