@@ -48,6 +48,7 @@ Or wire the plugin manually:
 | Name                                                                                      | Description                                       | ⚠️  | ❗  | Fix |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------- | --- | --- | --- |
 | [composer-group-spacing](https://app-compose.dev/learn/linting/#composer-group-spacing)   | Separate method groups with a blank line          | ⚠️  |     | 🔧  |
+| [composer-methods-order](https://app-compose.dev/learn/linting/#composer-methods-order)   | Enforce method order in composition chains        | ⚠️  |     | 💡  |
 | [no-async-shape-callback](https://app-compose.dev/learn/linting/#no-async-shape-callback) | Disallow async callbacks in `shape()`             |     | ❗  |     |
 | [no-coda-debug](https://app-compose.dev/learn/linting/#no-coda-debug)                     | Disallow `debug()` calls from `@app-compose/coda` |     | ❗  |     |
 | [no-inline-wire](https://app-compose.dev/learn/linting/#no-inline-wire)                   | Disallow passing `wire()` directly to `.link()`   | ⚠️  |     |     |
