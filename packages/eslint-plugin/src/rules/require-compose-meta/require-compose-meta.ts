@@ -1,4 +1,5 @@
 import { AST_NODE_TYPES as NodeType, type TSESTree as Node } from "@typescript-eslint/utils"
+import type { ChainedCall, ComposeCall } from "@/shared/compose"
 import { PACKAGE_NAME, UNITS } from "@/shared/constants"
 import { createRule } from "@/shared/create"
 
@@ -23,13 +24,6 @@ export default createRule({
     const imports = new Set<string>()
     const withMeta = new WeakSet<Node.CallExpression>()
 
-    type ChainedCall = Node.CallExpression & {
-      callee: Node.MemberExpression & { object: Node.CallExpression; computed: false }
-    }
-    type FactoryCall = Node.CallExpression & {
-      callee: Node.Identifier | (Node.MemberExpression & { object: Node.Identifier })
-    }
-
     return {
       [`${importSelector} > ${specifierSelector}`]: (node: Node.ImportSpecifier) => void imports.add(node.local.name),
 
@@ -38,7 +32,7 @@ export default createRule({
         if (node.callee.property.name === "meta" || withMeta.has(node)) withMeta.add(node.callee.object)
       },
 
-      [`${composeSelector}, ${concurrentSelector}`]: (node: FactoryCall) => {
+      [`${composeSelector}, ${concurrentSelector}`]: (node: ComposeCall) => {
         const { callee } = node
         const factory = callee.type === NodeType.Identifier ? callee : callee.object
         if (!imports.has(factory.name) || withMeta.has(node)) return
