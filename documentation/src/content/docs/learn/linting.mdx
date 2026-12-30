@@ -135,6 +135,45 @@ compose()
   .run()
 ```
 
+### composer-methods-order
+
+⚠️ This rule warns in the `recommended` config.
+
+💡 This rule can suggest a fix in your editor. ESLint won't apply it with `--fix`.
+
+<hr />
+
+In `compose()` and `compose.concurrent()` chains, put `.meta()` first, then `.step()` or `.branch()`, then `.link()`,
+and finally `.observe()`. You can skip groups. The rule checks each nested composition separately.
+
+The suggestion keeps repeated calls to the same method in their original order. If the chain contains comments,
+the rule warns without suggesting a fix.
+
+```ts
+// ❌ Wrong
+compose()
+  .step(login)
+
+  .meta({ name: "app" })
+
+  .observe(logger)
+
+  .link(userIdWire)
+
+  .step(fetchUser)
+
+// ✅ Correct
+compose()
+  .meta({ name: "app" })
+
+  .step(login)
+  .step(fetchUser)
+
+  .link(userIdWire)
+
+  .observe(logger)
+```
+
 ### no-async-shape-callback
 
 ❗ This rule errors in the `recommended` config.

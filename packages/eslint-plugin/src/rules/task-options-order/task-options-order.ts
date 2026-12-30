@@ -2,6 +2,7 @@ import { type TSESTree as Node, AST_NODE_TYPES as NodeType, type TSESLint } from
 import { isPlainProp, isSpread } from "@/shared/ast"
 import { PACKAGE_NAME, UNITS } from "@/shared/constants"
 import { createRule } from "@/shared/create"
+import { rank } from "@/shared/order"
 
 const ORDER = {
   task: ["meta", "run", "enabled"],
@@ -73,11 +74,6 @@ export default createRule({
 
 type Element = Node.ObjectExpression["properties"][number]
 type Option = Node.Property & { key: Node.Identifier }
-
-const rank = (key: string, order: readonly string[]) => {
-  const index = order.indexOf(key)
-  return index === -1 ? order.length : index
-}
 
 const sort = (properties: Option[], order: readonly string[]) =>
   properties.toSorted((a, b) => rank(a.key.name, order) - rank(b.key.name, order))

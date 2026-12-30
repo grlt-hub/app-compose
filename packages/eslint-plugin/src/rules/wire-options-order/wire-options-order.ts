@@ -1,6 +1,7 @@
 import { AST_NODE_TYPES as NodeType, type TSESLint, type TSESTree as Node } from "@typescript-eslint/utils"
 import { PACKAGE_NAME, UNITS } from "@/shared/constants"
 import { createRule } from "@/shared/create"
+import { isOrdered, rank } from "@/shared/order"
 
 const ORDER = ["source", "target"]
 
@@ -46,9 +47,9 @@ export default createRule({
         const properties = config.properties as Option[]
         const current = properties.map(({ key }) => key.name)
 
-        if (isOrdered(current)) return
+        if (isOrdered(current, ORDER)) return
 
-        const ordered = properties.toSorted((a, b) => rank(a.key.name) - rank(b.key.name))
+        const ordered = properties.toSorted((a, b) => rank(a.key.name, ORDER) - rank(b.key.name, ORDER))
         const parts = ordered.map((prop) => source.getText(prop))
 
         const canSuggest = source.getCommentsInside(config).length === 0
@@ -80,21 +81,4 @@ const isPropertyWeird = (prop: Node.ObjectLiteralElement): boolean => {
   if (prop.key.type !== NodeType.Identifier) return true
   if (prop.kind !== "init") return true
   return false
-}
-
-const rank = (key: string) => {
-  const index = ORDER.indexOf(key)
-  return index === -1 ? ORDER.length : index
-}
-
-const isOrdered = (keys: string[]) => {
-  let previous = -1
-
-  for (const key of keys) {
-    const next = rank(key)
-    if (next < previous) return false
-    else previous = next
-  }
-
-  return true
 }
