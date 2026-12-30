@@ -214,6 +214,31 @@ const showUser = createTask({
 await compose().step(login).step(showUser).run()
 ```
 
+### prefer-static-wire
+
+❗ This rule errors in the `recommended` config.
+
+<hr />
+
+Call [wire](/reference/wire/) outside functions. Define a [preset](/guides/nesting/#presets) once and let each
+composition link its own Wire.
+
+```ts
+import { compose, type Spot, wire } from "@app-compose/core"
+
+// ❌ Wrong
+const createPreset = (source: Spot<User>) =>
+  compose()
+    .step(showUser)
+    .link(wire({ source, target: userContext }))
+
+// ✅ Correct
+const preset = compose().step(showUser)
+const userWire = wire({ source: loadUser.result, target: userContext })
+
+compose().step(loadUser).step(preset).link(userWire)
+```
+
 ### require-compose-meta
 
 ⚠️ This rule warns in the `recommended` config.

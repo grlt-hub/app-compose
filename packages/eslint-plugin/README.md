@@ -51,6 +51,7 @@ Or wire the plugin manually:
 | [no-async-shape-callback](https://app-compose.dev/learn/linting/#no-async-shape-callback) | Disallow async callbacks in `shape()`             |     | ❗  |     |
 | [no-coda-debug](https://app-compose.dev/learn/linting/#no-coda-debug)                     | Disallow `debug()` calls from `@app-compose/coda` |     | ❗  |     |
 | [no-scope-get](https://app-compose.dev/learn/linting/#no-scope-get)                       | Disallow `scope.get()` calls                      |     |     |     |
+| [prefer-static-wire](https://app-compose.dev/learn/linting/#prefer-static-wire)           | Disallow `wire()` calls inside functions          |     | ❗  |     |
 | [require-compose-meta](https://app-compose.dev/learn/linting/#require-compose-meta)       | Require a `.meta()` call on each composition      | ⚠️  |     |     |
 | [task-options-order](https://app-compose.dev/learn/linting/#task-options-order)           | Enforce option order in `createTask()`            | ⚠️  |     | 💡  |
 | [wire-options-order](https://app-compose.dev/learn/linting/#wire-options-order)           | Require `source` before `target` in `wire()`      | ⚠️  |     | 💡  |
