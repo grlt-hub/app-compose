@@ -1,0 +1,81 @@
+---
+title: Naming conventions
+description: How to name page compositions, presets, Tasks, and Spots.
+---
+
+Every Task has a `meta.name`. For compositions, `meta.name` is optional. You name a Spot when you call `spot()`.
+
+Choosing a name isn’t always easy. Here are a few conventions we recommend.
+
+**What kind of composition is it?**
+
+<dl class="naming">
+  <dt>Page</dt>
+  <dd>Use its route, for example `/dashboard`.</dd>
+  <dt>Preset</dt>
+  <dd>Use `preset(<name>)`, for example `preset(auth)`.</dd>
+</dl>
+
+---
+
+**What kind of Task is it?**
+
+<dl class="naming">
+  <dt>Feature</dt>
+  <dd>Use PascalCase, for example `UserMenu`.</dd>
+  <dt>Entity</dt>
+  <dd>Use the `$$` prefix, for example `$$user`.</dd>
+  <dt>Action</dt>
+  <dd>Start with a verb and use hyphens, for example `fetch-permissions`.</dd>
+</dl>
+
+---
+
+**What does the Spot represent?**
+
+<dl class="naming">
+  <dt>A shared value</dt>
+  <dd>Name it after the value, for example `locale`.</dd>
+  <dt>The whole context</dt>
+  <dd>Add `:ctx`, for example `UserMenu:ctx` or `preset(auth):ctx`.</dd>
+  <dt>One context field</dt>
+  <dd>Add `:ctx.<key>`, for example `UserMenu:ctx.role` or `preset(auth):ctx.apiUrl`.</dd>
+</dl>
+
+<style>{`
+  p:has(+ .naming) {
+    margin-top: 1.5rem;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 3px solid var(--sl-color-accent);
+    color: var(--sl-color-white);
+  }
+
+  .naming {
+    display: grid;
+    grid-template-columns: 11.5rem minmax(0, 1fr);
+    gap: 0.55rem 1rem;
+  }
+
+  .naming dt {
+    margin: 0;
+    color: var(--sl-color-white);
+    font-weight: 500;
+  }
+
+  .naming dd {
+    margin: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 40rem) {
+    .naming {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
+    }
+
+    .naming dd + dt {
+      margin-top: 0.65rem;
+    }
+  }
+`}</style>

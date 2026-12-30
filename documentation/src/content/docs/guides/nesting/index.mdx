@@ -147,7 +147,7 @@ For readability, we recommend grouping method calls by the question they answer.
 
 ```ts
 const app = compose()
-  .meta({ name: "dashboard" })
+  .meta({ name: "/dashboard" })
 
   .step(getApiUrl)
   .step([loadTranslations, Auth.preset])
