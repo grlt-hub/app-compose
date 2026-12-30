@@ -149,6 +149,26 @@ const showUser = createTask({
 await compose().step(login).step(showUser).run()
 ```
 
+### require-compose-meta
+
+⚠️ This rule warns in the `recommended` config.
+
+Add `.meta(...)` anywhere in each composition chain, including nested ones.
+
+```ts
+// ❌ Missing metadata.
+compose().step(login)
+
+// ❌ The nested composition needs its own .meta() call.
+compose().meta({ name: "app" }).step(compose().step(login))
+
+// ✅
+compose().meta({ name: "app" }).step(login)
+
+// ✅ Both compositions have metadata.
+compose().meta({ name: "app" }).step(compose().meta({ name: "auth" }).step(login))
+```
+
 ### task-options-order
 
 ⚠️ This rule warns in the `recommended` config.
