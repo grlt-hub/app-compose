@@ -3,6 +3,7 @@ import { name, version } from "../package.json"
 import composerGroupSpacing from "./rules/composer-group-spacing/composer-group-spacing"
 import noAsyncShapeCallback from "./rules/no-async-shape-callback/no-async-shape-callback"
 import noCodaDebug from "./rules/no-coda-debug/no-coda-debug"
+import noInlineWire from "./rules/no-inline-wire/no-inline-wire"
 import noScopeGet from "./rules/no-scope-get/no-scope-get"
 import preferStaticWire from "./rules/prefer-static-wire/prefer-static-wire"
 import requireComposeMeta from "./rules/require-compose-meta/require-compose-meta"
@@ -16,6 +17,7 @@ const base = {
     "composer-group-spacing": composerGroupSpacing,
     "no-async-shape-callback": noAsyncShapeCallback,
     "no-coda-debug": noCodaDebug,
+    "no-inline-wire": noInlineWire,
     "no-scope-get": noScopeGet,
     "prefer-static-wire": preferStaticWire,
     "require-compose-meta": requireComposeMeta,
